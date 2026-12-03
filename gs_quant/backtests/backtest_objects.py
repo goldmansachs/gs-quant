@@ -406,7 +406,11 @@ class BackTest(BaseBacktest):
         - **Annualised Return**: total return annualised assuming the given annualisation_factor
         - **Annualised Volatility**: standard deviation of daily P&L changes, annualised
         - **Sharpe Ratio**: annualised return / annualised volatility (assumes zero risk-free rate)
-        - **Sortino Ratio**: annualised return / annualised downside deviation
+        - **Sortino Ratio**: annualised return / annualised downside deviation, where downside
+          deviation is the root mean square of min(daily PnL, 0) over all periods (zero target,
+          consistent with the zero risk-free rate assumed for the Sharpe Ratio). Note that the
+          Sharpe denominator is the demeaned sample standard deviation (N-1) while the downside
+          deviation is undemeaned over N, the standard convention for each ratio.
         - **Max Drawdown**: largest peak-to-trough decline in the Total series
         - **Max Drawdown Duration (days)**: longest period (calendar days) spent in drawdown
         - **Calmar Ratio**: annualised return / |max drawdown|
