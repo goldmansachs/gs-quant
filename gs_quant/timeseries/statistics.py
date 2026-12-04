@@ -9,6 +9,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+# Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 #
 #
 # Marquee Plot Service will attempt to make public functions (not prefixed with _) from this module available.
@@ -523,7 +524,7 @@ def product(x: pd.Series, w: Union[Window, int, str] = Window(None, 0)) -> pd.Se
     assert x.index.is_monotonic_increasing
     if isinstance(w.w, pd.DateOffset):
         values = (
-            rolling_offset(x, w.w, np.nanprod, 'prod')
+            rolling_offset(x, w.w, np.nanprod)
             if isinstance(x, pd.Series)
             else [x.loc[(x.index > (idx - w.w).date()) & (x.index <= idx)].prod() for idx in x.index]
         )
