@@ -1012,5 +1012,19 @@ def test_product_day_window():
     np.testing.assert_allclose(result.values, expected, rtol=1e-12)
 
 
+def test_cov_day_window_datetime_index():
+    rng = np.random.default_rng(3)
+    dates = pd.date_range('2020-01-01', periods=30, freq='D')
+    x = pd.Series(rng.normal(size=30), index=dates)
+    y = pd.Series(rng.normal(size=30), index=dates)
+
+    result = cov(x, y, Window('5d', 0))
+    expected = [
+        np.cov(x.iloc[max(0, i - 4) : i + 1], y.iloc[max(0, i - 4) : i + 1], ddof=1)[0][1] if i > 0 else np.nan
+        for i in range(30)
+    ]
+    np.testing.assert_allclose(result.values, expected, rtol=1e-9, equal_nan=True)
+
+
 if __name__ == "__main__":
     pytest.main(args=["test_statistics.py"])
