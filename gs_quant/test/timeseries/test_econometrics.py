@@ -54,6 +54,7 @@ from gs_quant.timeseries.econometrics import (
     corr_swap_correlation,
     excess_returns,
     excess_returns_,
+    excess_returns_pure,
     sharpe_ratio,
     vol_swap_volatility,
 )
@@ -765,6 +766,54 @@ def test_max_drawdown():
     result = max_drawdown(series, Window('2d', 0))
     expected = pd.Series([0.0, 0.0, 0.0, -0.2, 0.0, -0.75], index=daily_dates)
     assert_series_equal(result, expected, obj="Max drawdown window 2d")
+
+
+def test_excess_returns_pure():
+    dates = [
+        dt.date(2019, 1, 1),
+        dt.date(2019, 1, 2),
+        dt.date(2019, 1, 3),
+        dt.date(2019, 1, 4),
+    ]
+    prices = pd.Series([100.0, 110.0, 99.0, 108.0], index=dates)
+
+    # A flat benchmark contributes no return of its own, so the excess return index reproduces the price series
+    flat_benchmark = pd.Series([50.0, 50.0, 50.0, 50.0], index=dates)
+    assert_series_equal(
+        excess_returns_pure(prices, flat_benchmark), prices, check_names=False, atol=1e-9
+    )
+
+    # A benchmark equal to the asset leaves no excess, so the index holds at its starting level
+    expected_no_excess = pd.Series([100.0, 100.0, 100.0, 100.0], index=dates)
+    assert_series_equal(
+        excess_returns_pure(prices, prices), expected_no_excess, check_names=False, atol=1e-9
+    )
+
+    # Known answer for a concrete benchmark, compounding 1 + asset_return - benchmark_return each step
+    benchmark = pd.Series([100.0, 101.0, 102.0, 101.0], index=dates)
+    expected = pd.Series([100.0, 109.0, 97.0207920792, 106.7920483225], index=dates)
+    assert_series_equal(
+        excess_returns_pure(prices, benchmark), expected, check_names=False, atol=1e-9
+    )
+
+    # Only the intersection of the two indices is used
+    benchmark_dates = [
+        dt.date(2019, 1, 2),
+        dt.date(2019, 1, 3),
+        dt.date(2019, 1, 4),
+        dt.date(2019, 1, 9),
+    ]
+    sparse_benchmark = pd.Series([101.0, 102.0, 101.0, 105.0], index=benchmark_dates)
+    expected_intersection = pd.Series(
+        [110.0, 97.9108910891, 107.7717918851],
+        index=[dt.date(2019, 1, 2), dt.date(2019, 1, 3), dt.date(2019, 1, 4)],
+    )
+    assert_series_equal(
+        excess_returns_pure(prices, sparse_benchmark),
+        expected_intersection,
+        check_names=False,
+        atol=1e-9,
+    )
 
 
 def test_excess_returns():
