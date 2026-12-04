@@ -9,6 +9,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+# Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 #
 #
 # Chart Service will attempt to make public functions (not prefixed with _) from this module available. Such functions
@@ -1101,6 +1102,14 @@ def beta(x: pd.Series, b: pd.Series, w: Union[Window, int, str] = Window(None, 0
     return apply_ramp(interpolate(result, x, Interpolate.NAN), w)
 
 
+def _window_max_drawdown(values: np.ndarray) -> float:
+    """Maximum peak to trough drawdown (as a ratio, <= 0) using only the observations passed in."""
+    values = values[~np.isnan(values)]
+    if values.size == 0:
+        return np.nan
+    return float(np.min(values / np.maximum.accumulate(values) - 1))
+
+
 @plot_function
 def max_drawdown(x: pd.Series, w: Union[Window, int, str] = Window(None, 0)) -> pd.Series:
     """
@@ -1129,16 +1138,15 @@ def max_drawdown(x: pd.Series, w: Union[Window, int, str] = Window(None, 0)) -> 
     w = normalize_window(x, w)
     if isinstance(w.w, pd.DateOffset):
         if pd.api.types.is_datetime64_dtype(x.index):
-            scores = pd.Series(
-                [x[idx] / x.loc[(x.index > (idx - w.w)) & (x.index <= idx)].max() - 1 for idx in x.index], index=x.index
-            )
             result = pd.Series(
-                [scores.loc[(scores.index > (idx - w.w)) & (scores.index <= idx)].min() for idx in scores.index],
-                index=scores.index,
+                [
+                    _window_max_drawdown(x.loc[(x.index > (idx - w.w)) & (x.index <= idx)].values)
+                    for idx in x.index
+                ],
+                index=x.index,
             )
         else:
             raise TypeError('Please pass in list of dates as index')
     else:
-        rolling_max = x.rolling(w.w, 0).max()
-        result = (x / rolling_max - 1).rolling(w.w, 0).min()
+        result = x.rolling(w.w, 0).apply(_window_max_drawdown, raw=True)
     return apply_ramp(result, w)
