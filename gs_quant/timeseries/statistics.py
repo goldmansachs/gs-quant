@@ -9,6 +9,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+# Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 #
 #
 # Marquee Plot Service will attempt to make public functions (not prefixed with _) from this module available.
@@ -40,6 +41,7 @@ from .helper import (
     plot_method,
     rolling_apply,
     rolling_offset,
+    window_cutoff,
 )
 
 """
@@ -523,7 +525,7 @@ def product(x: pd.Series, w: Union[Window, int, str] = Window(None, 0)) -> pd.Se
     assert x.index.is_monotonic_increasing
     if isinstance(w.w, pd.DateOffset):
         values = (
-            rolling_offset(x, w.w, np.nanprod, 'prod')
+            rolling_offset(x, w.w, np.nanprod)
             if isinstance(x, pd.Series)
             else [x.loc[(x.index > (idx - w.w).date()) & (x.index <= idx)].prod() for idx in x.index]
         )
@@ -717,7 +719,7 @@ def cov(x: pd.Series, y: pd.Series, w: Union[Window, int, str] = Window(None, 0)
     w = normalize_window(x, w)
     assert x.index.is_monotonic_increasing, "series index is monotonic increasing"
     if isinstance(w.w, pd.DateOffset):
-        values = [x.loc[(x.index > (idx - w.w).date()) & (x.index <= idx)].cov(y) for idx in x.index]
+        values = [x.loc[(x.index > window_cutoff(idx, w.w)) & (x.index <= idx)].cov(y) for idx in x.index]
         return apply_ramp(pd.Series(values, index=x.index, dtype=np.dtype(float)), w)
     else:
         return apply_ramp(x.rolling(w.w, 0).cov(y), w)

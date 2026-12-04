@@ -9,6 +9,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+# Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 #
 #
 # Chart Service will attempt to make public functions (not prefixed with _) from this module available. Such functions
@@ -495,11 +496,13 @@ def index(x: pd.Series, initial: int = 1) -> pd.Series:
 
     """
     i = x.first_valid_index()
+    if i is None:
+        return pd.Series(dtype=float)
     if not x[i]:
         raise MqValueError(
             'Divide by zero error. Ensure that the first value of series passed to index(...) is non-zero'
         )
-    return pd.Series(dtype=float) if i is None else initial * x / x[i]
+    return initial * x / x[i]
 
 
 @plot_function
@@ -1075,6 +1078,11 @@ def beta(x: pd.Series, b: pd.Series, w: Union[Window, int, str] = Window(None, 0
         ret_values = np.array(ret_series.values, dtype=np.double)
         benchmark_values = np.array(benchmark_series.values, dtype=np.double)
 
+        # use only paired observations, so covariance and variance are computed over the same points
+        paired = ~(np.isnan(ret_values) | np.isnan(benchmark_values))
+        ret_values = np.where(paired, ret_values, np.nan)
+        benchmark_values = np.where(paired, benchmark_values, np.nan)
+
         cov_results = np.empty(size, dtype=np.double)
         var_results = np.empty(size, dtype=np.double)
 
@@ -1087,14 +1095,22 @@ def beta(x: pd.Series, b: pd.Series, w: Union[Window, int, str] = Window(None, 0
                     start = idx
                     break
 
-            sub_benchmark_values = benchmark_values[start : i + 1]
+            sub_paired = paired[start : i + 1]
+            sub_benchmark_values = benchmark_values[start : i + 1][sub_paired]
+            sub_ret_values = ret_values[start : i + 1][sub_paired]
+            if len(sub_benchmark_values) < 2:
+                var_results[i] = np.nan
+                cov_results[i] = np.nan
+                continue
             var_results[i] = np.var(sub_benchmark_values, ddof=1)
-            cov_results[i] = np.cov(ret_values[start : i + 1], sub_benchmark_values, ddof=1)[0][1]
+            cov_results[i] = np.cov(sub_ret_values, sub_benchmark_values, ddof=1)[0][1]
 
         result = pd.Series(cov_results / var_results, index=series_index, dtype=np.double)
     else:
+        # use only paired observations, so covariance and variance are computed over the same points
+        paired_benchmark = ret_benchmark.where(ret_series.notna())
         cov = ret_series.rolling(w.w, 0).cov(ret_benchmark)
-        result = cov / ret_benchmark.rolling(w.w, 0).var()
+        result = cov / paired_benchmark.rolling(w.w, 0).var()
 
     # do not compute initial values as they may be extreme when sample size is small
     result[0:3] = np.nan

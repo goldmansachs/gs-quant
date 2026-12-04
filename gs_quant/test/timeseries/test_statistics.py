@@ -12,6 +12,7 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -994,6 +995,35 @@ def test_seir_model():
     assert (seir1.predict_e() == seir2.predict_e()).all()
     assert (seir1.predict_r() == seir2.predict_r()).all()
     assert (seir1.predict_s() == seir2.predict_s()).all()
+
+
+def test_product_day_window():
+    dates = pd.date_range('2020-01-01', periods=10, freq='D')
+    values = [1.5, 2.0, np.nan, 0.5, 3.0, 1.2, 0.9, 2.5, 1.1, 0.8]
+    x = pd.Series(values, index=dates)
+
+    result = product(x, Window('3d', 0))
+    expected = [np.nanprod(values[max(0, i - 2) : i + 1]) for i in range(10)]
+    np.testing.assert_allclose(result.values, expected, rtol=1e-12)
+
+    # same on an index of datetime.date
+    x_dates = pd.Series(values, index=[d.date() for d in dates])
+    result = product(x_dates, Window('3d', 0))
+    np.testing.assert_allclose(result.values, expected, rtol=1e-12)
+
+
+def test_cov_day_window_datetime_index():
+    rng = np.random.default_rng(3)
+    dates = pd.date_range('2020-01-01', periods=30, freq='D')
+    x = pd.Series(rng.normal(size=30), index=dates)
+    y = pd.Series(rng.normal(size=30), index=dates)
+
+    result = cov(x, y, Window('5d', 0))
+    expected = [
+        np.cov(x.iloc[max(0, i - 4) : i + 1], y.iloc[max(0, i - 4) : i + 1], ddof=1)[0][1] if i > 0 else np.nan
+        for i in range(30)
+    ]
+    np.testing.assert_allclose(result.values, expected, rtol=1e-9, equal_nan=True)
 
 
 if __name__ == "__main__":
