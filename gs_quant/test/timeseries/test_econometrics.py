@@ -12,6 +12,7 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -836,6 +837,30 @@ def test_sharpe_ratio():
         er_df['ER'], 0.0175, 0, day_count_convention=DayCountConvention.ACTUAL_360, curve_type=CurveType.EXCESS_RETURNS
     )
     np.testing.assert_almost_equal(actual.values, er_df['SR'].values, decimal=5)
+
+
+def test_beta_uses_paired_observations_with_nans():
+    rng = np.random.default_rng(7)
+    dates = pd.date_range('2020-01-01', periods=60, freq='D')
+    x = pd.Series(rng.normal(0, 0.01, 60), index=dates)
+    b = pd.Series(rng.normal(0, 0.01, 60), index=dates)
+    x.iloc[[10, 30, 31]] = np.nan
+    b.iloc[[20, 45]] = np.nan
+
+    def expected_beta(window):
+        out = []
+        for t in range(len(dates)):
+            xs = x.iloc[max(0, t - window + 1) : t + 1]
+            bs = b.iloc[max(0, t - window + 1) : t + 1]
+            mask = xs.notna() & bs.notna()
+            xv, bv = xs[mask].values, bs[mask].values
+            out.append(np.cov(xv, bv, ddof=1)[0][1] / np.var(bv, ddof=1) if len(xv) > 1 else np.nan)
+        return np.array(out)
+
+    for w in (Window(20, 0), Window('20d', 0)):
+        result = beta(x, b, w, prices=False)
+        reference = expected_beta(20)
+        np.testing.assert_allclose(result.values[3:], reference[3:], rtol=1e-9, equal_nan=True)
 
 
 if __name__ == "__main__":

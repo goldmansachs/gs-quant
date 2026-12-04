@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 """
 
 import copy
@@ -1671,7 +1673,7 @@ def test_beta():
     timeseries = {
         pd.Timestamp('2020-01-05 00:00:00'): 0.00118,
         pd.Timestamp('2020-01-06 00:00:00'): 0.00070,
-        pd.Timestamp('2020-01-07 00:00:00'): 0.00106,
+        pd.Timestamp('2020-01-07 00:00:00'): 0.0008,
     }
 
     mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
