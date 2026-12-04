@@ -863,5 +863,12 @@ def test_beta_uses_paired_observations_with_nans():
         np.testing.assert_allclose(result.values[3:], reference[3:], rtol=1e-9, equal_nan=True)
 
 
+def test_index_all_nan():
+    dates = pd.date_range('2020-01-01', periods=3, freq='D')
+    result = index(pd.Series([np.nan, np.nan, np.nan], index=dates))
+    assert result.empty
+    assert index(pd.Series(dtype=float)).empty
+
+
 if __name__ == "__main__":
     pytest.main(args=["test_econometrics.py"])
