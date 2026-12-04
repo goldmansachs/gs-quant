@@ -12,6 +12,7 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -757,7 +758,7 @@ def test_max_drawdown():
     assert_series_equal(result, expected, obj="Max drawdown")
 
     result = max_drawdown(series, Window(2, 0))
-    expected = pd.Series([0.0, 0.0, 0.0, -0.2, -0.2, -0.75], index=daily_dates)
+    expected = pd.Series([0.0, 0.0, 0.0, -0.2, 0.0, -0.75], index=daily_dates)
     assert_series_equal(result, expected, obj="Max drawdown window 2")
 
     with pytest.raises(TypeError):
@@ -765,6 +766,29 @@ def test_max_drawdown():
     result = max_drawdown(series, Window('2d', 0))
     expected = pd.Series([0.0, 0.0, 0.0, -0.2, 0.0, -0.75], index=daily_dates)
     assert_series_equal(result, expected, obj="Max drawdown window 2d")
+
+
+def test_max_drawdown_ignores_peaks_before_window():
+    # a peak older than the window must not contribute to the drawdown reported for that window
+    dates = pd.date_range('2019-01-01', periods=6, freq='D')
+    series = pd.Series([100.0, 50.0, 50.0, 50.0, 40.0, 60.0], index=dates)
+
+    def reference(values):
+        peak, worst = values[0], 0.0
+        for v in values:
+            peak = max(peak, v)
+            worst = min(worst, v / peak - 1)
+        return worst
+
+    w = 3
+    expected = pd.Series([reference(series.values[i - w + 1 : i + 1]) for i in range(w - 1, len(series))],
+                         index=dates[w - 1 :])
+    result = max_drawdown(series, Window(w, w - 1))
+    assert_series_equal(result, expected, obj="Max drawdown window 3")
+    assert result.iloc[1] == 0.0  # window [50, 50, 50]: the peak of 100 is outside the window
+
+    result = max_drawdown(series, Window('3d', 2))
+    assert result.iloc[1] == 0.0
 
 
 def test_excess_returns():
