@@ -14,6 +14,8 @@ specific language governing permissions and limitations
 under the License.
 """
 
+# Portions copyright Xamit Kadirbekov. Licensed under Apache 2.0 license.
+
 import datetime as dt
 import math
 import re
@@ -1610,7 +1612,7 @@ def _get_risk_free_rate(risk_free_id, start_date, end_date):
     risk_free = SecurityMaster.get_asset(risk_free_id, AssetIdentifier.MARQUEE_ID)
     risk_free_pricing_data = risk_free.get_data_coordinate('yield')
     risk_free_rate = risk_free_pricing_data.get_series(start=start_date, end=end_date)
-    return risk_free_rate.drop_duplicates()
+    return risk_free_rate
 
 
 def _replay_historical_factor_moves_on_latest_positions(

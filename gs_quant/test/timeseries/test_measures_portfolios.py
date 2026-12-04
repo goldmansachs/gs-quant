@@ -14,8 +14,11 @@ specific language governing permissions and limitations
 under the License.
 """
 
+# Portions copyright Xamit Kadirbekov. Licensed under Apache 2.0 license.
+
 import copy
 import datetime as dt
+from statistics import mean, stdev
 
 import numpy as np
 import pandas as pd
@@ -24,6 +27,7 @@ from testfixtures import Replacer
 from testfixtures.mock import Mock
 
 import gs_quant.timeseries.measures_portfolios as mp
+import gs_quant.timeseries.measures_reports as mr
 from gs_quant.api.gs.assets import GsTemporalXRef
 from gs_quant.api.gs.data import MarketDataResponseFrame
 from gs_quant.common import ReportParameters, XRef
@@ -938,7 +942,7 @@ def test_sharpe_ratio():
     timeseries = {
         pd.Timestamp('2020-01-01'): np.nan,
         pd.Timestamp('2020-01-02'): np.nan,
-        pd.Timestamp('2020-01-03'): np.nan,
+        pd.Timestamp('2020-01-03'): 614.2366930147964,
         pd.Timestamp('2020-01-04'): 32.60231,
         pd.Timestamp('2020-01-05'): 33.77863,
     }
@@ -966,6 +970,41 @@ def test_sharpe_ratio():
         returned = mp.portfolio_sharpe_ratio("test", 'test', 2)
         assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
     replace.restore()
+
+
+@pytest.mark.parametrize(
+    'rates',
+    [
+        [0.0] * 5,
+        [0.04] * 5,
+        [0.04, 0.0401, 0.04, 0.0402, 0.0403],
+        [0.04, 0.0401, 0.04015, 0.0402, 0.0403],
+    ],
+    ids=['constant-zero', 'constant-nonzero', 'repeated-nonconsecutive', 'unique-control'],
+)
+def test_sharpe_ratio_preserves_dates_with_equal_risk_free_rates(monkeypatch, rates):
+    dates = pd.bdate_range('2026-01-05', periods=5)
+    daily_returns = pd.Series([0.001, 0.002, -0.01, 0.0015, 0.0025], index=dates)
+    rate_series = pd.Series(rates, index=dates)
+    asset = Mock()
+    asset.get_data_coordinate.return_value.get_series.return_value = rate_series
+    monkeypatch.setattr(mr.SecurityMaster, 'get_asset', lambda *args, **kwargs: asset)
+    monkeypatch.setattr(mr, '_get_daily_pnl', lambda report_id: daily_returns.copy())
+
+    # Independently evaluate every consecutive three-date window. A repeated
+    # yield on a different date must not remove that day's portfolio return.
+    excess = [r - ((1 + rf) ** (1 / 252) - 1) for r, rf in zip(daily_returns, rates)]
+    expected = pd.Series(np.nan, index=dates)
+    for end in range(2, len(dates)):
+        window = excess[end - 2 : end + 1]
+        expected.iloc[end] = mean(window) / stdev(window) * np.sqrt(252)
+
+    with DataContext(dates[0].date(), dates[-1].date()):
+        actual_rates = mr._get_risk_free_rate('risk-free', dates[0].date(), dates[-1].date())
+        actual = mr.portfolio_sharpe_ratio('report', 'risk-free', 3)
+
+    pd.testing.assert_series_equal(actual_rates, rate_series)
+    pd.testing.assert_series_equal(actual, expected, check_freq=False, rtol=1e-10, atol=1e-10)
 
 
 def test_calmar_ratio():
