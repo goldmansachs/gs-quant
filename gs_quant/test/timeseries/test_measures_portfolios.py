@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 """
 
 import copy
@@ -24,6 +26,7 @@ from testfixtures import Replacer
 from testfixtures.mock import Mock
 
 import gs_quant.timeseries.measures_portfolios as mp
+import gs_quant.timeseries.measures_reports as mr
 from gs_quant.api.gs.assets import GsTemporalXRef
 from gs_quant.api.gs.data import MarketDataResponseFrame
 from gs_quant.common import ReportParameters, XRef
@@ -36,6 +39,8 @@ from gs_quant.markets.securities import Bond, Stock
 from gs_quant.models.risk_model import FactorRiskModel as Factor_Risk_Model
 from gs_quant.target.reports import PositionSourceType, Report, ReportType
 from gs_quant.target.risk_models import RiskModel, RiskModelCoverage, RiskModelTerm, RiskModelUniverseIdentifier
+from gs_quant.timeseries.econometrics import max_drawdown
+from gs_quant.timeseries.measures_reports import aum as report_aum
 
 risk_model = RiskModel(
     coverage=RiskModelCoverage.Country,
@@ -846,9 +851,9 @@ def test_tracking_error_bull():
     timeseries = {
         pd.Timestamp('2020-01-01'): np.nan,
         pd.Timestamp('2020-01-02'): np.nan,
-        pd.Timestamp('2020-01-03'): 0.71771,
-        pd.Timestamp('2020-01-04'): 0.70357,
-        pd.Timestamp('2020-01-05'): 0.34648,
+        pd.Timestamp('2020-01-03'): 0.003397,
+        pd.Timestamp('2020-01-04'): 0.003603,
+        pd.Timestamp('2020-01-05'): 0.010537,
     }
 
     mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
@@ -983,7 +988,8 @@ def test_calmar_ratio():
         pd.Timestamp('2020-01-05'): 0.03,
     }
 
-    timeseries = {pd.Timestamp('2020-01-04 00:00:00'): 16.20658, pd.Timestamp('2020-01-05 00:00:00'): 30.31192}
+    # annualized compounded return over each 3-day window, divided by the 3-day max drawdown of the AUM
+    annualized_return = {pd.Timestamp('2020-01-04'): 292.994946, pd.Timestamp('2020-01-05'): 620.285536}
 
     aum_data = {'2020-01-01': 1.00, '2020-01-02': 0.95, '2020-01-03': 1.05, '2020-01-04': 1.03, '2020-01-05': 1.065}
 
@@ -1007,8 +1013,9 @@ def test_calmar_ratio():
     mock = replace('gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report', Mock())
     mock.return_value = PerformanceReport()
 
-    expected = pd.Series(timeseries)
     with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
+        drawdown = max_drawdown(report_aum("test"), 3)
+        expected = pd.Series(annualized_return) / drawdown.reindex(list(annualized_return)).abs()
         returned = mp.portfolio_calmar_ratio("test", 3)
         assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
     replace.restore()
@@ -1513,7 +1520,7 @@ def test_treynor_measure():
     }
 
     timeseries = {
-        pd.Timestamp('2020-01-04 00:00:00'): -0.01426,
+        pd.Timestamp('2020-01-04 00:00:00'): -4.000562,
     }
 
     benchmark_data = {
@@ -1589,9 +1596,9 @@ def test_alpha():
     }
 
     timeseries = {
-        pd.Timestamp('2020-01-05 00:00:00'): -1.61319,
-        pd.Timestamp('2020-01-06 00:00:00'): -3.73679,
-        pd.Timestamp('2020-01-07 00:00:00'): -1.38878,
+        pd.Timestamp('2020-01-05 00:00:00'): 0.008701,
+        pd.Timestamp('2020-01-06 00:00:00'): 0.006000,
+        pd.Timestamp('2020-01-07 00:00:00'): 0.004045,
     }
 
     aum_data = {
@@ -1669,9 +1676,9 @@ def test_beta():
     }
 
     timeseries = {
-        pd.Timestamp('2020-01-05 00:00:00'): 0.00118,
-        pd.Timestamp('2020-01-06 00:00:00'): 0.00070,
-        pd.Timestamp('2020-01-07 00:00:00'): 0.00106,
+        pd.Timestamp('2020-01-05 00:00:00'): 0.056374,
+        pd.Timestamp('2020-01-06 00:00:00'): 0.034388,
+        pd.Timestamp('2020-01-07 00:00:00'): 0.049106,
     }
 
     mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
@@ -1920,3 +1927,37 @@ def test_custom_aum():
 
 if __name__ == '__main__':
     pytest.main(args=[__file__])
+
+
+def test_benchmark_relative_measures_for_portfolio_identical_to_benchmark():
+    """A portfolio whose daily return equals the benchmark's daily return must have beta 1, alpha 0
+    and zero bull/bear tracking error; the benchmark must be compared as daily returns."""
+    rng = np.random.default_rng(7)
+    dates = pd.bdate_range('2021-01-01', periods=60)
+    daily = pd.Series(rng.normal(0.0004, 0.01, len(dates)), index=dates)
+    benchmark_prices = 100 * (1 + daily).cumprod()
+
+    replace = Replacer()
+    replace('gs_quant.timeseries.measures_reports._get_daily_pnl', Mock(return_value=daily.copy()))
+    replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock(return_value=Index("test", 'test', "test")))
+    replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock(return_value=DataCoordinate("test")))
+    replace(
+        'gs_quant.data.coordinate.DataCoordinate.get_series', Mock(side_effect=lambda **kwargs: benchmark_prices.copy())
+    )
+
+    with DataContext(dt.date(2021, 1, 1), dt.date(2021, 3, 31)):
+        portfolio_beta = mr.portfolio_beta('report', 'benchmark', 20).dropna()
+        portfolio_alpha = mr.alpha('report', 'benchmark', 20).dropna()
+        error_bull = mr.tracking_error_bull('report', 'benchmark', 20).dropna()
+        error_bear = mr.tracking_error_bear('report', 'benchmark', 20).dropna()
+    replace.restore()
+
+    assert len(portfolio_beta) > 0 and np.allclose(portfolio_beta, 1.0)
+    assert len(portfolio_alpha) > 0 and np.allclose(portfolio_alpha, 0.0, atol=1e-12)
+    assert len(error_bull) > 0 and np.allclose(error_bull, 0.0, atol=1e-12)
+    assert len(error_bear) > 0 and np.allclose(error_bear, 0.0, atol=1e-12)
+
+
+def test_annualized_window_return_compounds_with_252_power():
+    daily = pd.Series([0.001] * 5, index=pd.bdate_range('2021-01-04', periods=5))
+    assert mr._annualized_window_return(daily.to_numpy()) == pytest.approx(1.001**252 - 1)
