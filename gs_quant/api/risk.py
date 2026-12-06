@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Omar Rizwan. Licensed under Apache 2.0 license
 """
 
 import asyncio
@@ -57,6 +59,13 @@ class RiskApi(GenericRiskApi, metaclass=ABCMeta):
     __SHUTDOWN_SENTINEL = Sentinel('QueueListenerShutdown')
 
     @classmethod
+    def _keys_for_provider(
+        cls, pending: dict[tuple[RiskKey, Priceable], PricingFuture]
+    ) -> list[tuple[RiskKey, Priceable]]:
+        # PricingContext shares one pending map across providers.
+        return [key for key in pending if key[0].provider == cls]
+
+    @classmethod
     def populate_pending_futures(
         cls, requests: list, session: GsSession, pending: dict[tuple[RiskKey, Priceable], PricingFuture], **kwargs
     ):
@@ -69,9 +78,9 @@ class RiskApi(GenericRiskApi, metaclass=ABCMeta):
             with session:
                 cls.run(requests, results, max_concurrent, progress_bar, timeout=timeout, span=span)
         except Exception as e:
-            cls.enqueue(results, ((k, e) for k in pending.keys()))
+            cls.enqueue(results, ((key, e) for key in cls._keys_for_provider(pending)))
 
-        while pending and not done:
+        while cls._keys_for_provider(pending) and not done:
             done, chunk_results = cls.drain_queue(results)
             for (risk_key_, priceable_), result in chunk_results:
                 future = pending.pop((risk_key_, priceable_), None)
@@ -82,9 +91,11 @@ class RiskApi(GenericRiskApi, metaclass=ABCMeta):
                         cache_impl.put(risk_key_, priceable_, result)
 
         if not is_async:
-            # In async mode we can't tell if we've completed, we could be re-used
-            while pending:
-                (risk_key_, _), future = pending.popitem()
+            # In async mode we can't tell if we've completed, we could be re-used.
+            # Only this provider's futures are unresolved; another provider may still be in flight.
+            for key in cls._keys_for_provider(pending):
+                risk_key_, _ = key
+                future = pending.pop(key)
                 future.set_result(ErrorValue(risk_key_, 'No result returned'))
 
     @classmethod

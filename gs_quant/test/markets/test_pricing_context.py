@@ -12,9 +12,13 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Omar Rizwan. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
+import threading
+from contextlib import contextmanager
 from time import sleep
 from unittest.mock import ANY, patch
 
@@ -28,10 +32,11 @@ from gs_quant.base import RiskKey
 from gs_quant.common import Currency, PayReceive, PricingLocation
 from gs_quant.datetime import business_day_offset, today
 from gs_quant.errors import MqValueError
-from gs_quant.instrument import EqOption, IRSwap
+from gs_quant.instrument import EqOption, Instrument, IRSwap
 from gs_quant.markets import CloseMarket, MarketDataCoordinate, OverlayMarket, PricingContext
 from gs_quant.markets.portfolio import Portfolio
-from gs_quant.risk import RollFwd
+from gs_quant.risk import ErrorValue, RollFwd
+from gs_quant.session import GsSession
 from gs_quant.test.utils.mock_calc import MockCalc
 
 WEEKEND_DATE = dt.date(2022, 3, 19)
@@ -396,6 +401,101 @@ def test_use_context_for_inheritance():
                 assert pc3.active_context == pc3
                 with PricingContext() as pc4:
                     assert pc4.active_context == pc3
+
+
+class _DummySession:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return False
+
+    def is_internal(self):
+        return False
+
+
+@contextmanager
+def _risk_session():
+    dummy = _DummySession()
+    was_set = GsSession.current_is_set
+    previous = GsSession.current if was_set else None
+    GsSession.current = dummy
+    RiskApi.set_session(dummy)
+    try:
+        yield
+    finally:
+        RiskApi.set_session(None)
+        if was_set:
+            GsSession.current = previous
+        else:
+            GsSession.pop()
+
+
+def _number_result(value):
+    def calc_multi(requests):
+        return {request: [[[{'$type': 'NumberAndUnit', 'value': value, 'unit': 'USD'}]]] for request in requests}
+
+    return calc_multi
+
+
+def test_two_providers_keep_each_others_unfetched_futures():
+    # The slower provider is still inside calc_multi when the faster one finishes.
+    # The fast provider must not resolve that still-pending future as a missing result.
+    slow_started = threading.Event()
+
+    class FastApi(RiskApi):
+        @classmethod
+        def calc(cls, request):
+            return cls.calc_multi([request])[request]
+
+        @classmethod
+        def calc_multi(cls, requests):
+            assert slow_started.wait(5)
+            return _number_result(11.0)(requests)
+
+        @classmethod
+        async def get_results(cls, *args, **kwargs):
+            return None
+
+    class SlowApi(RiskApi):
+        @classmethod
+        def calc(cls, request):
+            return cls.calc_multi([request])[request]
+
+        @classmethod
+        def calc_multi(cls, requests):
+            slow_started.set()
+            sleep(0.5)
+            return _number_result(22.0)(requests)
+
+        @classmethod
+        async def get_results(cls, *args, **kwargs):
+            return None
+
+    providers = {}
+    original_provider = Instrument.provider
+
+    def provider(self):
+        return providers.get(id(self), original_provider.fget(self))
+
+    fast = IRSwap('Pay', '1y', 'USD', name='fast')
+    slow = IRSwap('Receive', '1y', 'EUR', name='slow')
+    providers[id(fast)] = FastApi
+    providers[id(slow)] = SlowApi
+    Instrument.provider = property(provider)
+    try:
+        with _risk_session():
+            with PricingContext(is_batch=False, pricing_date=dt.date(2020, 1, 2), market_data_location='LDN'):
+                fast_future = fast.price()
+                slow_future = slow.price()
+            fast_result = fast_future.result()
+            slow_result = slow_future.result()
+    finally:
+        Instrument.provider = original_provider
+
+    assert fast_result == 11.0
+    assert slow_result == 22.0
+    assert not isinstance(slow_result, ErrorValue)
 
 
 @patch.object(PricingContext, '_calc')
