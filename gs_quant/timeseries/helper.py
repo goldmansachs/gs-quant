@@ -99,6 +99,13 @@ def _create_enum(name, members):
     return Enum(name, {n.upper(): n.lower() for n in members}, module=__name__)
 
 
+def _enum_member(enum: type[Enum], value) -> Enum:
+    try:
+        return enum(value)
+    except ValueError:
+        raise MqValueError(f'{value!r} is not one of {[e.value for e in enum]}') from None
+
+
 def _create_int_enum(name, mappings):
     return IntEnum(name, {k.upper(): v for k, v in mappings.items()})
 

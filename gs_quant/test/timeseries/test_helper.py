@@ -43,6 +43,7 @@ from gs_quant.timeseries.helper import (
     plot_function,
     plot_measure,
     plot_method,
+    window_cutoff,
 )
 
 # TODO test the instance of IntEnum when we have any.
@@ -244,6 +245,14 @@ def test_apply_ramp_raises_on_edge_cases():
     with pytest.raises(ValueError):
         x = ts.generate_series(10)
         apply_ramp(x, Window(2, 11))
+
+
+def test_window_cutoff():
+    offset = pd.DateOffset(weeks=1)
+    assert window_cutoff(pd.Timestamp('2024-03-08'), offset) == pd.Timestamp('2024-03-01')
+    cutoff = window_cutoff(dt.date(2024, 3, 8), offset)
+    assert type(cutoff) is dt.date
+    assert cutoff == dt.date(2024, 3, 1)
 
 
 def test_get_df_with_retries():

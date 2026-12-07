@@ -30,7 +30,15 @@ from ..data import DataContext
 from ..errors import MqTypeError, MqValueError
 from ..models.epidemiology import SEIR, SIR, EpidemicModel
 from .algebra import ceil, floor
-from .datetime import interpolate
+from .datetime import (
+    DateBound,
+    Extrapolate,
+    _check_time_series,
+    _line_series,
+    _timestamps,
+    _within,
+    interpolate,
+)
 from .helper import (
     Interpolate,
     Window,
@@ -1078,6 +1086,69 @@ def percentile(x: pd.Series, n: float, w: Union[Window, int, str] = None) -> Uni
     else:
         res = x.rolling(w.w, 0).quantile(n)
     return apply_ramp(res, w)
+
+
+@plot_function
+def linear_trend(
+    x: pd.Series,
+    start_date: DateBound = None,
+    end_date: DateBound = None,
+    extrapolate: Extrapolate = Extrapolate.NONE,
+    domain: Optional[pd.Series] = None,
+) -> pd.Series:
+    """
+    Straight line fitted to a series by least squares
+
+    :param x: series indexed by dates or by numbers
+    :param start_date: first date to fit over, inclusive, or a relative date such as "-1y". Time series only.
+        Defaults to the start of the series
+    :param end_date: last date to fit over, inclusive, or a relative date such as "-1m". Time series only. Defaults
+        to the end of the series
+    :param extrapolate: extend the trend beyond the fitted range: none, forward, backward or both (default: none)
+    :param domain: series whose dates (or numbers) to evaluate the trend on. Defaults to every calendar day for a
+        time series, or to the points of x for a series indexed by numbers
+    :return: series of the fitted line
+
+    **Usage**
+
+    Fits :math:`X_t = a + b t` by ordinary least squares over the observations between the start and end dates,
+    with :math:`t` in calendar days, and returns the fitted line over that range. Extrapolating extends it to the
+    start and/or end of the chart's date range, or of the domain series, for example to project a trend forward.
+
+    **Examples**
+
+    Trend over the last year, projected to the end of the chart:
+
+    >>> x = generate_series(1000)
+    >>> linear_trend(x, '-1y', extrapolate=Extrapolate.FORWARD)
+
+    **See also**
+
+    :func:`line` :func:`trend` :class:`LinearRegression`
+
+    """
+    numeric = len(x) > 0 and pd.api.types.is_numeric_dtype(x.index)
+    if numeric:
+        if start_date is not None or end_date is not None:
+            raise MqValueError('start_date and end_date only apply to series indexed by dates')
+        fit = x.dropna().sort_index()
+        domain = x if domain is None else domain
+    else:
+        _check_time_series(x)
+        fit = x.loc[_within(x, start_date, end_date)].dropna().sort_index()
+    if len(fit) < 2:
+        raise MqValueError('at least two valid observations are needed to fit a trend')
+
+    if numeric:
+        positions = np.asarray(fit.index, dtype=float)
+        origin, last = positions[0], positions[-1]
+        offsets = positions - origin
+    else:
+        stamps = _timestamps(fit.index)
+        origin, last = stamps[0], stamps[-1]
+        offsets = np.asarray((stamps - origin) / pd.Timedelta(days=1), dtype=float)
+    slope, level = np.polyfit(offsets, fit.to_numpy(dtype=float), 1)
+    return _line_series(origin, level, slope, origin, last, extrapolate, domain)
 
 
 class LinearRegression:

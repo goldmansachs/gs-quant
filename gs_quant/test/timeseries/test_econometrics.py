@@ -215,6 +215,20 @@ def test_index():
         result = index(x)
 
 
+def test_index_at_date():
+    x = pd.Series(
+        [200.0, 400.0, np.nan, 100.0], index=pd.to_datetime(['2019-01-01', '2019-01-02', '2019-01-04', '2019-01-07'])
+    )
+
+    assert_series_equal(index(x, 100, dt.date(2019, 1, 2)), x / 4, obj='rebased on an observed date')
+    assert_series_equal(index(x, 1, dt.date(2019, 1, 5)), x / 400, obj='rebased between observations')
+    assert_series_equal(index(x, 1, dt.date(2018, 12, 1)), x / 200, obj='rebased before the series starts')
+    assert index(pd.Series([np.nan], index=pd.to_datetime(['2019-01-01']))).empty
+
+    with pytest.raises(MqValueError):
+        index(pd.Series([0.0, 1.0], index=pd.to_datetime(['2019-01-01', '2019-01-02'])), 1, dt.date(2019, 1, 1))
+
+
 def test_change():
     dates = [
         dt.date(2019, 1, 1),
@@ -658,9 +672,8 @@ def test_corr_swap_correlation():
         zero_mean_corr_swap_corr = corr_swap_correlation(x, y, n_days=window_size + 1)
         assert not np.allclose(corr_swap_corr.values, zero_mean_corr_swap_corr.values, rtol=1e-10)
 
-        zero_mean_corr_swap_corr = zero_mean_corr_swap_corr.iloc[1:]  # drop the first NaN
         assert np.all(zero_mean_corr_swap_corr.between(-1.0, 1.0))
-        # manually verify the first valid correlation (originally at index 1, now at iloc[0])
+        # manually verify the first full-window correlation
         ret_x = np.log(x / x.shift(1)).dropna()
         ret_y = np.log(y / y.shift(1)).dropna()
         window_x = ret_x.iloc[0:window_size].values
@@ -671,7 +684,7 @@ def test_corr_swap_correlation():
         covar = np.sum(window_x * window_y) / denom
         if var_x > 0 and var_y > 0:
             expected_zero_mean_corr = covar / (np.sqrt(var_x) * np.sqrt(var_y))
-            actual_zero_mean_corr = zero_mean_corr_swap_corr.iloc[0]
+            actual_zero_mean_corr = zero_mean_corr_swap_corr.iloc[1]
             np.testing.assert_almost_equal(
                 actual_zero_mean_corr,
                 expected_zero_mean_corr,
@@ -680,10 +693,66 @@ def test_corr_swap_correlation():
             )
 
 
+def _random_walk(n: int, seed: int) -> pd.Series:
+    rng = np.random.default_rng(seed)
+    return pd.Series(100 * np.cumprod(1 + rng.normal(0, 0.01, n)), index=pd.bdate_range('2024-01-01', periods=n))
+
+
+@pytest.mark.parametrize('w', [Window(10, 0), Window('2w', 0)])
+def test_correlation_aligns_prices_before_returns(w):
+    x = _random_walk(60, 1)
+    y = x.drop(x.index[[5, 17, 30]])
+    np.testing.assert_allclose(correlation(x, y, w).dropna(), 1.0)
+
+
+def test_correlation_dedupes_prices_before_returns():
+    x = _random_walk(30, 2)
+    with_duplicate = pd.concat([x.iloc[:10], x.iloc[[9]] * 1.05, x.iloc[10:]])
+    np.testing.assert_allclose(correlation(with_duplicate, x, 5).dropna(), 1.0)
+
+
+def test_correlation_and_beta_without_common_dates_are_nan():
+    x = _random_walk(20, 10)
+    y = _random_walk(40, 11).iloc[20:]
+    for result in [correlation(x, y, '1w'), beta(x, y, '1w')]:
+        assert not result.empty
+        assert result.isna().all()
+
+
+def test_correlation_ramp_counts_common_dates():
+    x = _random_walk(60, 3)
+    y = _random_walk(60, 4).iloc[45:]
+    assert correlation(x, y, Window(10, 10)).first_valid_index() == x.index[55]
+
+
+def test_correlation_of_constant_window_is_nan():
+    dates = pd.bdate_range('2024-01-01', periods=8)
+    x = pd.Series([0.01, -0.02, 0.03, 0.004, 0.004, 0.004, 0.004, 0.004], index=dates)
+    y = pd.Series([0.02, 0.01, -0.01, 0.03, -0.02, 0.01, 0.005, -0.01], index=dates)
+    result = correlation(x, y, Window(4, 0), type_=SeriesType.RETURNS)
+    assert np.isfinite(result.iloc[1:6]).all()
+    assert result.iloc[6:].isna().all()
+
+
+def test_correlation_zero_mean():
+    x = _random_walk(60, 5)
+    y = _random_walk(60, 6)
+    ret_x, ret_y = x.pct_change().dropna(), y.pct_change().dropna()
+    expected = (ret_x * ret_y).sum() / np.sqrt((ret_x**2).sum() * (ret_y**2).sum())
+    assert correlation(x, y, assume_zero_mean=True).iloc[-1] == pytest.approx(expected)
+
+    ramped = correlation(x, y, Window(10, 10), assume_zero_mean=True)
+    assert ramped.index[0] == x.index[10]
+    assert np.isfinite(ramped.iloc[0])
+
+    assert np.isfinite(correlation(x.iloc[::3], y.iloc[::3], 5, assume_zero_mean=True).iloc[-1])
+
+
 def test_beta():
     x = pd.Series(dtype=float)
     assert_series_equal(pd.Series(dtype=float), beta(x, x))
     assert_series_equal(pd.Series(dtype=float), beta(x, x, 1))
+    assert_series_equal(pd.Series(dtype=float), beta(x, x, '1m'))
 
     daily_dates = [
         dt.date(2019, 1, 1),
@@ -739,6 +808,40 @@ def test_beta():
         beta(x, y, '2d', 1)
 
 
+@pytest.mark.parametrize('w', [Window(4, 0), Window('6d', 0)])
+def test_beta_aligns_prices_before_returns(w):
+    b = _random_walk(40, 7)
+    np.testing.assert_allclose(beta(3 * b, b.drop(b.index[[9, 20]]), w).dropna(), 1.0)
+
+
+def test_beta_benchmark_variance_uses_paired_dates():
+    b = _random_walk(80, 8)
+    listed_later = 3 * b.iloc[30:]
+    np.testing.assert_allclose(beta(listed_later, b, Window(20, 0)).dropna(), 1.0)
+    np.testing.assert_allclose(beta(listed_later, b).dropna(), 1.0)
+
+    ret_b = b.pct_change()
+    ret_x = 2 * ret_b
+    ret_x.iloc[10] = np.nan
+    for w in [Window(5, 0), Window('7d', 0)]:
+        np.testing.assert_allclose(beta(ret_x, ret_b, w, prices=False).dropna(), 2.0)
+
+
+def test_beta_dedupes_prices_before_returns():
+    b = _random_walk(30, 9)
+    with_duplicate = pd.concat([b.iloc[:10], b.iloc[[9]] * 1.05, b.iloc[10:]])
+    np.testing.assert_allclose(beta(with_duplicate, b, 3).dropna(), 1.0)
+
+
+def test_beta_of_constant_benchmark_window_is_nan():
+    dates = pd.bdate_range('2024-01-01', periods=8)
+    b = pd.Series([0.01, -0.02, 0.03, 0.004, 0.004, 0.004, 0.004, 0.004], index=dates)
+    x = pd.Series([0.02, 0.01, -0.01, 0.03, -0.02, 0.01, 0.005, -0.01], index=dates)
+    result = beta(x, b, Window(4, 0), prices=False)
+    assert np.isfinite(result.iloc[3:6]).all()
+    assert result.iloc[6:].isna().all()
+
+
 def test_max_drawdown():
     daily_dates = [
         dt.date(2019, 1, 1),
@@ -757,7 +860,7 @@ def test_max_drawdown():
     assert_series_equal(result, expected, obj="Max drawdown")
 
     result = max_drawdown(series, Window(2, 0))
-    expected = pd.Series([0.0, 0.0, 0.0, -0.2, -0.2, -0.75], index=daily_dates)
+    expected = pd.Series([0.0, 0.0, 0.0, -0.2, 0.0, -0.75], index=daily_dates)
     assert_series_equal(result, expected, obj="Max drawdown window 2")
 
     with pytest.raises(TypeError):
@@ -765,6 +868,47 @@ def test_max_drawdown():
     result = max_drawdown(series, Window('2d', 0))
     expected = pd.Series([0.0, 0.0, 0.0, -0.2, 0.0, -0.75], index=daily_dates)
     assert_series_equal(result, expected, obj="Max drawdown window 2d")
+
+
+def test_max_drawdown_ignores_peaks_before_window():
+    dates = pd.date_range('2019-01-01', periods=6, freq='D')
+    series = pd.Series([10.0, 5.0, 6.0, 7.0, 8.0, 4.0], index=dates)
+    expected = pd.Series([0.0, -0.5, -0.5, 0.0, 0.0, -0.5], index=dates)
+
+    assert_series_equal(max_drawdown(series, Window(3, 0)), expected, obj="Max drawdown window 3")
+    assert_series_equal(max_drawdown(series, Window('3d', 0)), expected, obj="Max drawdown window 3d")
+    expected = pd.Series([0.0, -0.5, -0.5, -0.5, -0.5, -0.6], index=dates)
+    assert_series_equal(max_drawdown(series), expected, obj="Max drawdown full window")
+
+
+def test_max_drawdown_skips_missing_values():
+    dates = pd.date_range('2019-01-01', periods=5, freq='D')
+    series = pd.Series([np.nan, 5.0, np.nan, 4.0, 2.0], index=dates)
+    expected = pd.Series([np.nan, 0.0, 0.0, -0.2, -0.5], index=dates)
+
+    assert_series_equal(max_drawdown(series, Window(3, 0)), expected, obj="Max drawdown window 3")
+    assert_series_equal(max_drawdown(series, Window('3d', 0)), expected, obj="Max drawdown window 3d")
+    expected = pd.Series([np.nan, 0.0, 0.0, -0.2, -0.6], index=dates)
+    assert_series_equal(max_drawdown(series), expected, obj="Max drawdown full window")
+
+
+def test_max_drawdown_skips_zero_peaks():
+    dates = pd.date_range('2019-01-01', periods=6, freq='D')
+    series = pd.Series([0.0, 0.0, 1.0, 0.5, 0.8, 0.4], index=dates)
+
+    expected = pd.Series([np.nan, np.nan, 0.0, -0.5, -0.5, -0.6], index=dates)
+    assert_series_equal(max_drawdown(series), expected, obj="Max drawdown full window")
+    expected = pd.Series([np.nan, np.nan, 0.0, -0.5, -0.5, -0.5], index=dates)
+    assert_series_equal(max_drawdown(series, Window(3, 0)), expected, obj="Max drawdown window 3")
+    assert_series_equal(max_drawdown(series, Window('3d', 0)), expected, obj="Max drawdown window 3d")
+
+
+def test_max_drawdown_date_window_accepts_tz_aware_index():
+    dates = pd.date_range('2019-01-01', periods=3, freq='D', tz='UTC')
+    series = pd.Series([4.0, 5.0, 4.0], index=dates)
+
+    expected = pd.Series([0.0, 0.0, -0.2], index=dates)
+    assert_series_equal(max_drawdown(series, Window('2d', 0)), expected)
 
 
 def test_excess_returns():

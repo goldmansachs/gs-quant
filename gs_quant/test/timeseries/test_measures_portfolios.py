@@ -828,96 +828,66 @@ def test_tracking_error():
     replace.restore()
 
 
+def _prices_from_returns(returns, start=100):
+    return start * np.cumprod(np.r_[1, 1 + np.asarray(returns)])
+
+
+def _replace_report(replace, aum_values, *data_series_values):
+    dates = pd.date_range('2020-01-01', periods=len(aum_values))
+    date_strings = list(dates.strftime('%Y-%m-%d'))
+    pnl = pd.DataFrame({'pnl': np.diff(aum_values, prepend=aum_values[0]), 'date': date_strings})
+    replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock(return_value=dict(zip(date_strings, aum_values))))
+    replace('gs_quant.markets.report.PerformanceReport.get_pnl', Mock(return_value=pnl))
+    replace('gs_quant.markets.report.PerformanceReport.get', Mock(return_value=PerformanceReport()))
+    replace(
+        'gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report',
+        Mock(return_value=PerformanceReport()),
+    )
+    replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock(return_value=Index('test', 'test', 'test')))
+    replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock(return_value=DataCoordinate('test')))
+    replace(
+        'gs_quant.data.coordinate.DataCoordinate.get_series',
+        Mock(side_effect=[pd.Series(values, index=dates) for values in data_series_values]),
+    )
+    return dates
+
+
+def _replace_report_with_regime_returns(replace):
+    benchmark_returns = np.array([0.01, -0.02, 0.03, -0.01, 0.02, -0.03])
+    active_returns = np.array([0.002, -0.004, 0.006, 0.001, 0.004, -0.002])
+    return _replace_report(
+        replace, _prices_from_returns(benchmark_returns + active_returns), _prices_from_returns(benchmark_returns)
+    )
+
+
 def test_tracking_error_bull():
     replace = Replacer()
-    data = {
-        'pnl': [0, 0.02, 0.01, 0.01, 0.02],
-        'date': ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05'],
-    }
+    dates = _replace_report_with_regime_returns(replace)
 
-    benchmark_data = {
-        pd.Timestamp('2020-01-01'): 1,
-        pd.Timestamp('2020-01-02'): 1.02,
-        pd.Timestamp('2020-01-03'): 1.03,
-        pd.Timestamp('2020-01-04'): 1.04,
-        pd.Timestamp('2020-01-05'): 1.045,
-    }
-
-    timeseries = {
-        pd.Timestamp('2020-01-01'): np.nan,
-        pd.Timestamp('2020-01-02'): np.nan,
-        pd.Timestamp('2020-01-03'): 0.71771,
-        pd.Timestamp('2020-01-04'): 0.70357,
-        pd.Timestamp('2020-01-05'): 0.34648,
-    }
-
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
-    mock.return_value = aum_data
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_pnl', Mock())
-    mock.return_value = pd.DataFrame(data)
-    mock = replace('gs_quant.markets.report.PerformanceReport.get', Mock())
-    mock.return_value = PerformanceReport()
-
-    mock = replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock())
-    mock.return_value = Index("test", 'test', "test")
-    mock = replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock())
-    mock.return_value = DataCoordinate("test")
-    mock = replace('gs_quant.data.coordinate.DataCoordinate.get_series', Mock())
-    mock.return_value = pd.Series(benchmark_data)
-
-    mock = replace('gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report', Mock())
-    mock.return_value = PerformanceReport()
-
-    expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
-        returned = mp.portfolio_tracking_error_bull("test", 'test', 2)
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-6)
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 7)):
+        returned = mp.portfolio_tracking_error_bull("test", 'test', 4)
     replace.restore()
+
+    expected = pd.Series(
+        [np.std([0.002, 0.006], ddof=1), np.std([0.006, 0.004], ddof=1), np.std([0.006, 0.004], ddof=1)],
+        index=dates[4:],
+    )
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
 
 
 def test_tracking_error_bear():
     replace = Replacer()
-    data = {
-        'pnl': [0, 0.02, 0.01, 0.01, 0.02],
-        'date': ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05'],
-    }
+    dates = _replace_report_with_regime_returns(replace)
 
-    benchmark_data = {
-        pd.Timestamp('2020-01-01'): 1,
-        pd.Timestamp('2020-01-02'): 1.02,
-        pd.Timestamp('2020-01-03'): 1.03,
-        pd.Timestamp('2020-01-04'): 1.04,
-        pd.Timestamp('2020-01-05'): 1.045,
-    }
-
-    timeseries = {
-        pd.Timestamp('2020-01-01'): np.nan,
-        pd.Timestamp('2020-01-02'): np.nan,
-        pd.Timestamp('2020-01-03'): np.nan,
-    }
-
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
-    mock.return_value = aum_data
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_pnl', Mock())
-    mock.return_value = pd.DataFrame(data)
-    mock = replace('gs_quant.markets.report.PerformanceReport.get', Mock())
-    mock.return_value = PerformanceReport()
-
-    mock = replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock())
-    mock.return_value = Index("test", 'test', "test")
-    mock = replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock())
-    mock.return_value = DataCoordinate("test")
-    mock = replace('gs_quant.data.coordinate.DataCoordinate.get_series', Mock())
-    mock.return_value = pd.Series(benchmark_data)
-
-    mock = replace('gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report', Mock())
-    mock.return_value = PerformanceReport()
-
-    expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
-        returned = mp.portfolio_tracking_error_bear("test", 'test', 2)
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 7)):
+        returned = mp.portfolio_tracking_error_bear("test", 'test', 4)
     replace.restore()
+
+    expected = pd.Series(
+        [np.std([-0.004, 0.001], ddof=1), np.std([-0.004, 0.001], ddof=1), np.std([0.001, -0.002], ddof=1)],
+        index=dates[4:],
+    )
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
 
 
 def test_sharpe_ratio():
@@ -938,7 +908,7 @@ def test_sharpe_ratio():
     timeseries = {
         pd.Timestamp('2020-01-01'): np.nan,
         pd.Timestamp('2020-01-02'): np.nan,
-        pd.Timestamp('2020-01-03'): np.nan,
+        pd.Timestamp('2020-01-03'): 614.23669,
         pd.Timestamp('2020-01-04'): 32.60231,
         pd.Timestamp('2020-01-05'): 33.77863,
     }
@@ -970,48 +940,29 @@ def test_sharpe_ratio():
 
 def test_calmar_ratio():
     replace = Replacer()
-    data = {
-        'pnl': [0, 0.02, 0.01, 0.04, 0.03],
-        'date': ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05'],
-    }
+    dates = _replace_report(replace, [100, 102, 101, 103, 101.97])
 
-    yield_data = {
-        pd.Timestamp('2020-01-01'): 0.01,
-        pd.Timestamp('2020-01-02'): 0.02,
-        pd.Timestamp('2020-01-03'): 0.03,
-        pd.Timestamp('2020-01-04'): 0.03,
-        pd.Timestamp('2020-01-05'): 0.03,
-    }
-
-    timeseries = {pd.Timestamp('2020-01-04 00:00:00'): 16.20658, pd.Timestamp('2020-01-05 00:00:00'): 30.31192}
-
-    aum_data = {'2020-01-01': 1.00, '2020-01-02': 0.95, '2020-01-03': 1.05, '2020-01-04': 1.03, '2020-01-05': 1.065}
-
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
-    mock.return_value = aum_data
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_pnl', Mock())
-    mock.return_value = pd.DataFrame(data)
-    mock = replace('gs_quant.markets.report.PerformanceReport.get', Mock())
-    mock.return_value = PerformanceReport()
-
-    mock = replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock())
-    mock.return_value = Bond(
-        "test",
-        'test',
-    )
-    mock = replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock())
-    mock.return_value = DataCoordinate("test")
-    mock = replace('gs_quant.data.coordinate.DataCoordinate.get_series', Mock())
-    mock.return_value = pd.Series(yield_data)
-
-    mock = replace('gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report', Mock())
-    mock.return_value = PerformanceReport()
-
-    expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 5)):
         returned = mp.portfolio_calmar_ratio("test", 3)
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
     replace.restore()
+
+    expected = pd.Series([(103 / 100 - 1) / (1 - 101 / 102), (101.97 / 102 - 1) / (1 - 101.97 / 103)], index=dates[3:])
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
+
+
+def test_calmar_ratio_annualizes_windows_over_a_year():
+    replace = Replacer()
+    daily_returns = np.full(303, 0.001)
+    daily_returns[4] = -0.01
+    dates = _replace_report(replace, _prices_from_returns(daily_returns))
+
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 10, 30)):
+        returned = mp.portfolio_calmar_ratio("test", 300)
+    replace.restore()
+
+    window_growth = 1.001**299 * 0.99
+    expected = pd.Series(((window_growth ** (252 / 300) - 1) / 0.01), index=dates[300:])
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
 
 
 def test_sortino_ratio():
@@ -1489,218 +1440,104 @@ def test_modigliani_ratio():
 
 def test_treynor_measure():
     replace = Replacer()
-    data = {
-        'pnl': [
-            0.02,
-            0.02,
-            0.01,
-            0.002,
-            0.003,
-            0.01,
-            0.002,
-        ],
-        'date': ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06', '2020-01-07'],
-    }
+    aum_values = [100, 101, 100.5, 102, 101.5, 103]
+    benchmark_tracking_portfolio = [2 * value for value in aum_values]
+    risk_free_yields = [0.01, 0.02, 0.025, 0.03, 0.028, 0.031]
+    dates = _replace_report(replace, aum_values, benchmark_tracking_portfolio, risk_free_yields)
 
-    yield_data = {
-        pd.Timestamp('2020-01-01'): 0.01,
-        pd.Timestamp('2020-01-02'): 0.02,
-        pd.Timestamp('2020-01-03'): 0.025,
-        pd.Timestamp('2020-01-04'): 0.03,
-        pd.Timestamp('2020-01-05'): 0.028,
-        pd.Timestamp('2020-01-06'): 0.031,
-        pd.Timestamp('2020-01-07'): 0.032,
-    }
-
-    timeseries = {
-        pd.Timestamp('2020-01-04 00:00:00'): -0.01426,
-    }
-
-    benchmark_data = {
-        pd.Timestamp('2020-01-01'): 6,
-        pd.Timestamp('2020-01-02'): 5,
-        pd.Timestamp('2020-01-03'): 4,
-        pd.Timestamp('2020-01-04'): 9,
-    }
-
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
-    mock.return_value = aum_data
-
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_pnl', Mock())
-    mock.return_value = pd.DataFrame(data)
-    mock = replace('gs_quant.markets.report.PerformanceReport.get', Mock())
-    mock.return_value = PerformanceReport()
-
-    mock = replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock())
-    mock.return_value = Bond(
-        "test",
-        'test',
-    )
-    mock = replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock())
-    mock.return_value = DataCoordinate("test")
-    replace(
-        'gs_quant.data.coordinate.DataCoordinate.get_series',
-        Mock(side_effect=[pd.Series(benchmark_data), pd.Series(yield_data)]),
-    )
-
-    mock = replace('gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report', Mock())
-    mock.return_value = PerformanceReport()
-
-    expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 6)):
         returned = mp.portfolio_treynor_measure("test", 'test', 'test')
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
     replace.restore()
+
+    return_since_start = np.array(aum_values[3:]) / aum_values[0] - 1
+    expected = pd.Series(return_since_start - np.array(risk_free_yields[3:]), index=dates[3:])
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
 
 
 def test_alpha():
     replace = Replacer()
-    benchmark_data = {
-        pd.Timestamp('2020-01-01'): 1,
-        pd.Timestamp('2020-01-02'): 1.03,
-        pd.Timestamp('2020-01-03'): 1.04,
-        pd.Timestamp('2020-01-04'): 0.96,
-        pd.Timestamp('2020-01-05'): 1.01,
-        pd.Timestamp('2020-01-06'): 1.06,
-        pd.Timestamp('2020-01-07'): 1.04,
-    }
-
-    data = {
-        'pnl': [
-            0.02,
-            0.02,
-            0.01,
-            0.002,
-            0.003,
-            0.01,
-            0.002,
-        ],
-        'date': ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06', '2020-01-07'],
-    }
-
-    yield_data = {
-        pd.Timestamp('2020-01-01'): 0.01,
-        pd.Timestamp('2020-01-02'): 0.02,
-        pd.Timestamp('2020-01-03'): 0.025,
-        pd.Timestamp('2020-01-04'): 0.03,
-        pd.Timestamp('2020-01-05'): 0.028,
-        pd.Timestamp('2020-01-06'): 0.031,
-        pd.Timestamp('2020-01-07'): 0.032,
-    }
-
-    timeseries = {
-        pd.Timestamp('2020-01-05 00:00:00'): -1.61319,
-        pd.Timestamp('2020-01-06 00:00:00'): -3.73679,
-        pd.Timestamp('2020-01-07 00:00:00'): -1.38878,
-    }
-
-    aum_data = {
-        '2020-01-01': 1.00,
-        '2020-01-02': 0.95,
-        '2020-01-03': 0.9,
-        '2020-01-04': 1.03,
-        '2020-01-05': 1.065,
-        '2020-01-06': 1.08,
-        '2020-01-07': 1.072,
-    }
-
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
-    mock.return_value = aum_data
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_pnl', Mock())
-    mock.return_value = pd.DataFrame(data)
-    mock = replace('gs_quant.markets.report.PerformanceReport.get', Mock())
-    mock.return_value = PerformanceReport()
-
-    mock = replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock())
-    mock.return_value = Bond(
-        "test",
-        'test',
-    )
-    mock = replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock())
-    mock.return_value = DataCoordinate("test")
-    replace(
-        'gs_quant.data.coordinate.DataCoordinate.get_series',
-        Mock(side_effect=[pd.Series(benchmark_data), pd.Series(yield_data)]),
+    benchmark_returns = np.array([0.01, -0.02, 0.015, 0.005, -0.01, 0.02])
+    _replace_report(
+        replace, _prices_from_returns(0.001 + 1.5 * benchmark_returns), _prices_from_returns(benchmark_returns)
     )
 
-    mock = replace('gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report', Mock())
-    mock.return_value = PerformanceReport()
-
-    expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
-        returned = mp.portfolio_alpha("test", "test", 4)
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-6)
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 7)):
+        returned = mp.portfolio_alpha("test", "test", 4).dropna()
     replace.restore()
+
+    assert len(returned) == 3
+    assert np.allclose(returned, 0.001)
+
+
+def _replace_report_with_benchmark_holiday(replace):
+    benchmark_returns = np.array([0.01, -0.02, 0.015, 0.005, -0.01, 0.02, 0.01])
+    dates = _replace_report(replace, _prices_from_returns(0.001 + 1.5 * benchmark_returns))
+    benchmark_prices = pd.Series(_prices_from_returns(benchmark_returns), index=dates).drop(dates[3])
+    replace('gs_quant.data.coordinate.DataCoordinate.get_series', Mock(return_value=benchmark_prices))
+
+
+@pytest.mark.parametrize(
+    'measure',
+    [
+        mp.portfolio_tracking_error,
+        mp.portfolio_tracking_error_bull,
+        mp.portfolio_tracking_error_bear,
+        mp.portfolio_alpha,
+    ],
+)
+def test_benchmark_holiday_does_not_blank_rolling_window(measure):
+    replace = Replacer()
+    _replace_report_with_benchmark_holiday(replace)
+
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 8)):
+        returned = measure("test", "test", 5)
+    replace.restore()
+
+    assert returned.notna().sum() == 2
+
+
+def test_treynor_measure_with_constant_risk_free_yield():
+    replace = Replacer()
+    aum_values = [100, 101, 100.5, 102, 101.5, 103]
+    benchmark_tracking_portfolio = [2 * value for value in aum_values]
+    dates = _replace_report(replace, aum_values, benchmark_tracking_portfolio, [0.02] * len(aum_values))
+
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 6)):
+        returned = mp.portfolio_treynor_measure("test", 'test', 'test')
+    replace.restore()
+
+    return_since_start = np.array(aum_values[3:]) / aum_values[0] - 1
+    expected = pd.Series(return_since_start - 0.02, index=dates[3:])
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
+
+
+def test_treynor_measure_annualizes_only_past_a_year():
+    replace = Replacer()
+    aum_values = _prices_from_returns(0.001 + 0.0005 * (-1) ** np.arange(504))
+    dates = _replace_report(replace, aum_values, 2 * aum_values, [0.02] * len(aum_values))
+
+    with DataContext(dt.date(2020, 1, 1), dt.date(2021, 5, 20)):
+        returned = mp.portfolio_treynor_measure("test", 'test', 'test')
+    replace.restore()
+
+    growth = aum_values / aum_values[0]
+    assert returned[dates[126]] == pytest.approx(growth[126] - 1 - 0.02)
+    assert returned[dates[504]] == pytest.approx(growth[504] ** 0.5 - 1 - 0.02)
 
 
 def test_beta():
     replace = Replacer()
-    benchmark_data = {
-        pd.Timestamp('2020-01-01'): 1,
-        pd.Timestamp('2020-01-02'): 1.03,
-        pd.Timestamp('2020-01-03'): 1.04,
-        pd.Timestamp('2020-01-04'): 0.96,
-        pd.Timestamp('2020-01-05'): 1.01,
-        pd.Timestamp('2020-01-06'): 1.06,
-        pd.Timestamp('2020-01-07'): 1.04,
-    }
-
-    data = {
-        'pnl': [
-            0.02,
-            0.02,
-            0.01,
-            0.002,
-            0.003,
-            0.01,
-            0.002,
-        ],
-        'date': ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06', '2020-01-07'],
-    }
-
-    yield_data = {
-        pd.Timestamp('2020-01-01'): 0.01,
-        pd.Timestamp('2020-01-02'): 0.02,
-        pd.Timestamp('2020-01-03'): 0.025,
-        pd.Timestamp('2020-01-04'): 0.03,
-        pd.Timestamp('2020-01-05'): 0.028,
-        pd.Timestamp('2020-01-06'): 0.031,
-        pd.Timestamp('2020-01-07'): 0.032,
-    }
-
-    timeseries = {
-        pd.Timestamp('2020-01-05 00:00:00'): 0.00118,
-        pd.Timestamp('2020-01-06 00:00:00'): 0.00070,
-        pd.Timestamp('2020-01-07 00:00:00'): 0.00106,
-    }
-
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
-    mock.return_value = aum_data
-    mock = replace('gs_quant.markets.report.PerformanceReport.get_pnl', Mock())
-    mock.return_value = pd.DataFrame(data)
-    mock = replace('gs_quant.markets.report.PerformanceReport.get', Mock())
-    mock.return_value = PerformanceReport()
-
-    mock = replace('gs_quant.markets.securities.SecurityMaster.get_asset', Mock())
-    mock.return_value = Bond(
-        "test",
-        'test',
-    )
-    mock = replace('gs_quant.entities.entity.Entity.get_data_coordinate', Mock())
-    mock.return_value = DataCoordinate("test")
-    replace(
-        'gs_quant.data.coordinate.DataCoordinate.get_series',
-        Mock(side_effect=[pd.Series(benchmark_data), pd.Series(yield_data)]),
+    benchmark_returns = np.array([0.01, -0.02, 0.015, 0.005, -0.01, 0.02])
+    _replace_report(
+        replace, _prices_from_returns(0.001 + 1.5 * benchmark_returns), _prices_from_returns(benchmark_returns)
     )
 
-    mock = replace('gs_quant.markets.portfolio_manager.PortfolioManager.get_performance_report', Mock())
-    mock.return_value = PerformanceReport()
-
-    expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
-        returned = mp.portfolio_beta("test", "test", 4)
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 7)):
+        returned = mp.portfolio_beta("test", "test", 4).dropna()
     replace.restore()
+
+    assert len(returned) == 3
+    assert np.allclose(returned, 1.5)
 
 
 def test_correlation():

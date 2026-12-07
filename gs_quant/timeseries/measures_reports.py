@@ -799,7 +799,7 @@ def tracking_error(
     rolling_window = _parse_window(rolling_window)
     benchmark_returns = _get_benchmark_daily_return(benchmark_id, start_date, end_date)
     portfolio_returns = _get_daily_pnl(report_id)
-    active_return = portfolio_returns - benchmark_returns
+    active_return = (portfolio_returns - benchmark_returns).dropna()
     rolling_error = active_return.rolling(window=rolling_window).std()
     return rolling_error
 
@@ -839,12 +839,12 @@ def tracking_error_bear(
     start_date = DataContext.current.start_time.date()
     end_date = DataContext.current.end_time.date()
     rolling_window = _parse_window(rolling_window)
-    benchmark_returns = _get_benchmark_return(benchmark_id, start_date, end_date)
+    benchmark_returns = _get_benchmark_daily_return(benchmark_id, start_date, end_date)
     portfolio_returns = _get_daily_pnl(report_id)
-    is_bear = benchmark_returns <= 0
-    active_return = portfolio_returns - benchmark_returns
+    active_return = (portfolio_returns - benchmark_returns).dropna()
+    is_bear = (benchmark_returns < 0).reindex(active_return.index, fill_value=False)
     rolling_error_bear = active_return.rolling(window=rolling_window).apply(
-        lambda x: np.std(x, ddof=1) if is_bear.loc[x.index[-1]] else np.nan, raw=False
+        lambda x: x[is_bear.loc[x.index]].std(), raw=False
     )
     return rolling_error_bear
 
@@ -884,12 +884,12 @@ def tracking_error_bull(
     start_date = DataContext.current.start_time.date()
     end_date = DataContext.current.end_time.date()
     rolling_window = _parse_window(rolling_window)
-    benchmark_returns = _get_benchmark_return(benchmark_id, start_date, end_date)
+    benchmark_returns = _get_benchmark_daily_return(benchmark_id, start_date, end_date)
     portfolio_pnl = _get_daily_pnl(report_id)
-    is_bull = benchmark_returns > 0
-    active_return = portfolio_pnl - benchmark_returns
+    active_return = (portfolio_pnl - benchmark_returns).dropna()
+    is_bull = (benchmark_returns > 0).reindex(active_return.index, fill_value=False)
     rolling_error_bull = active_return.rolling(window=rolling_window).apply(
-        lambda x: np.std(x, ddof=1) if is_bull.loc[x.index[-1]] else np.nan, raw=False
+        lambda x: x[is_bull.loc[x.index]].std(), raw=False
     )
     return rolling_error_bull
 
@@ -955,6 +955,8 @@ def calmar_ratio(
 
     Calmar Ratio = Annualized Return / Max Drawdown
 
+    The return over a window of a year (252 days) or less is not annualized.
+
     :param report_id: id of performance report
     :param rolling_window: size of window to use
     :param source: name of function caller
@@ -964,11 +966,12 @@ def calmar_ratio(
     """
     rolling_window = _parse_window(rolling_window)
     portfolio_pnl = _get_daily_pnl(report_id)
-    cumulative_return = (1 + portfolio_pnl) ** np.sqrt(252) - 1
-    cumulative_return.index = pd.to_datetime(cumulative_return.index)
+    window_growth = (1 + portfolio_pnl).rolling(window=rolling_window).apply(np.prod, raw=True)
+    window_return = _annualize_if_over_a_year(window_growth, rolling_window)
+    window_return.index = pd.to_datetime(window_return.index)
     aum_series = aum(report_id)
     max_drawdown_series = max_drawdown(aum_series, rolling_window)
-    calmar = cumulative_return / max_drawdown_series.abs()
+    calmar = window_return / max_drawdown_series.abs().replace(0, np.nan)
 
     return calmar
 
@@ -1348,7 +1351,7 @@ def treynor_measure(
 
     Where:
 
-    Rp = Portfolio Return
+    Rp = Portfolio Return since the start, annualized once it spans more than a year (252 days)
 
     Rf = Risk-Free Rate
 
@@ -1364,12 +1367,14 @@ def treynor_measure(
     """
     start_date = DataContext.current.start_time.date()
     end_date = DataContext.current.end_time.date()
-    portfolio_return = _get_daily_pnl(report_id)
+    daily_return = _get_daily_pnl(report_id).dropna()
     security = SecurityMaster.get_asset(benchmark_id, AssetIdentifier.MARQUEE_ID)
     spot_data_coordinate = security.get_data_coordinate(DataMeasure.SPOT_PRICE)
     benchmark_pricing = spot_data_coordinate.get_series(start=start_date, end=end_date)
     benchmark_pricing = benchmark_pricing.sort_index()
-    portfolio_return = (1 + portfolio_return) ** np.sqrt(252) - 1
+    growth_since_start = (1 + daily_return).cumprod()
+    trading_days_since_start = np.arange(1, len(growth_since_start) + 1)
+    portfolio_return = _annualize_if_over_a_year(growth_since_start, trading_days_since_start)
     risk_free_rate = _get_risk_free_rate(risk_free_id, start_date, end_date)
 
     beta_series = beta(aum(report_id), benchmark_pricing)
@@ -1406,16 +1411,17 @@ def alpha(
     rolling_window = _parse_window(rolling_window)
     portfolio_pnl = _get_daily_pnl(report_id)
 
-    benchmark_pnl = _get_benchmark_return(benchmark_id, start_date, end_date)
+    benchmark_pnl = _get_benchmark_daily_return(benchmark_id, start_date, end_date)
 
     intercepts = {}
-    benchmark_pnl = benchmark_pnl.reindex(portfolio_pnl.index)
+    returns_on_common_dates = pd.concat([portfolio_pnl, benchmark_pnl], axis=1, join='inner').dropna()
+    portfolio_pnl, benchmark_pnl = returns_on_common_dates.iloc[:, 0], returns_on_common_dates.iloc[:, 1]
 
     for i in range(rolling_window, len(portfolio_pnl) + 1):
         portfolio_window = portfolio_pnl.iloc[i - rolling_window : i]
         benchmark_window = benchmark_pnl.iloc[i - rolling_window : i]
 
-        slope, intercept, *_ = stats.linregress(portfolio_window, benchmark_window)
+        slope, intercept, *_ = stats.linregress(benchmark_window, portfolio_window)
         intercepts[portfolio_pnl.index[i - 1]] = intercept
 
     alpha_series = pd.Series(intercepts)
@@ -1448,7 +1454,7 @@ def portfolio_beta(
     end_date = DataContext.current.end_time.date()
     rolling_window = _parse_window(rolling_window)
     portfolio_return = _get_daily_pnl(report_id)
-    benchmark_pnl = _get_benchmark_return(benchmark_id, start_date, end_date)
+    benchmark_pnl = _get_benchmark_daily_return(benchmark_id, start_date, end_date)
 
     return beta(portfolio_return, benchmark_pnl, rolling_window, prices=False)
 
@@ -1552,16 +1558,8 @@ def r_squared(
     return r_values_squared
 
 
-def _get_benchmark_return(benchmark_id, start_date, end_date):
-    security = SecurityMaster.get_asset(benchmark_id, AssetIdentifier.MARQUEE_ID)
-    spot_data_coordinate = security.get_data_coordinate(DataMeasure.SPOT_PRICE)
-    benchmark_pricing = spot_data_coordinate.get_series(start=start_date, end=end_date)
-    benchmark_pricing = benchmark_pricing.sort_index()
-
-    start_price = benchmark_pricing.iloc[0]
-
-    benchmark_returns = (benchmark_pricing / start_price) - 1
-    return benchmark_returns * 100
+def _annualize_if_over_a_year(growth, trading_days):
+    return growth ** (252 / np.maximum(trading_days, 252)) - 1
 
 
 def _get_benchmark_daily_return(benchmark_id, start_date, end_date):
@@ -1610,7 +1608,7 @@ def _get_risk_free_rate(risk_free_id, start_date, end_date):
     risk_free = SecurityMaster.get_asset(risk_free_id, AssetIdentifier.MARQUEE_ID)
     risk_free_pricing_data = risk_free.get_data_coordinate('yield')
     risk_free_rate = risk_free_pricing_data.get_series(start=start_date, end=end_date)
-    return risk_free_rate.drop_duplicates()
+    return risk_free_rate[~risk_free_rate.index.duplicated()]
 
 
 def _replay_historical_factor_moves_on_latest_positions(

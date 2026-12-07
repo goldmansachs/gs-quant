@@ -1030,6 +1030,20 @@ def test_aum():
     replace.restore()
 
 
+def test_calmar_ratio_is_nan_where_window_has_no_drawdown():
+    dates = pd.date_range('2020-01-01', periods=5)
+    daily_pnl = pd.Series(0.01, index=dates)
+    aum_series = pd.Series([1.0, 1.1, 1.0, 1.05, 1.2], index=dates)
+    with Replacer() as replace:
+        replace('gs_quant.timeseries.measures_reports._get_daily_pnl', Mock(return_value=daily_pnl))
+        replace('gs_quant.timeseries.measures_reports.aum', Mock(return_value=aum_series))
+        calmar = mr.calmar_ratio('RP1', 2)
+
+    window_return = 1.01**2 - 1
+    assert calmar[dates[2]] == pytest.approx(window_return * 11)
+    assert calmar.drop(dates[2]).isna().all()
+
+
 def test_pnl():
     replace = Replacer()
 

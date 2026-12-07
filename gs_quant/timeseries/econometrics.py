@@ -30,7 +30,7 @@ from ..data import DataContext
 from ..datetime import DayCountConvention, day_count_fraction
 from ..errors import MqTypeError, MqValueError
 from .analysis import LagMode, lag
-from .datetime import align, interpolate
+from .datetime import _within, align, interpolate
 from .helper import (
     CurveType,
     Interpolate,
@@ -41,7 +41,6 @@ from .helper import (
     normalize_window,
     plot_function,
     plot_session_function,
-    window_cutoff,
 )
 from .statistics import MeanType, mean, product, std, sum_
 
@@ -466,21 +465,24 @@ def prices(series: pd.Series, initial: int = 1, type: Returns = Returns.SIMPLE) 
 
 
 @plot_function
-def index(x: pd.Series, initial: int = 1) -> pd.Series:
+def index(x: pd.Series, initial: int = 1, date: Union[dt.date, str, None] = None) -> pd.Series:
     """
     Geometric series normalization
 
     :param x: time series
     :param initial: initial value
+    :param date: date on which the normalized series equals the initial value, or a relative date such as "-1y".
+        Defaults to the first date of the series
     :return: normalized time series
 
     **Usage**
 
-    Divides every value in x by the initial value of x:
+    Divides every value in x by the value of x on the given date, by default its first value:
 
-    :math:`Y_t = initial * X_t / X_0`
+    :math:`Y_t = initial * X_t / X_{date}`
 
-    where :math:`X_0` is the first value in the series
+    If x has no value on the date, the last valid value before it is used, or the first valid value if the series
+    starts after the date.
 
     **Examples**
 
@@ -489,17 +491,23 @@ def index(x: pd.Series, initial: int = 1) -> pd.Series:
     >>> series = generate_series(100)
     >>> returns = index(series)
 
+    Rebase series to 100 at the start of 2024:
+
+    >>> index(series, 100, dt.date(2024, 1, 1))
+
     **See also**
 
     :func:`returns`
 
     """
-    i = x.first_valid_index()
-    if not x[i]:
-        raise MqValueError(
-            'Divide by zero error. Ensure that the first value of series passed to index(...) is non-zero'
-        )
-    return pd.Series(dtype=float) if i is None else initial * x / x[i]
+    valid = x.dropna()
+    if valid.empty:
+        return pd.Series(dtype=float)
+    on_or_before = valid.iloc[:0] if date is None else valid.loc[_within(valid, None, date)]
+    base = valid.iloc[0] if on_or_before.empty else on_or_before.iloc[-1]
+    if not base:
+        raise MqValueError('Divide by zero error. Ensure that the value used by index(...) to normalize is non-zero')
+    return initial * x / base
 
 
 @plot_function
@@ -809,6 +817,45 @@ def vol_swap_volatility(
     return volatility(prices, window, Returns.LOGARITHMIC, annualization_factor, assume_zero_mean)
 
 
+def _paired_returns(
+    x: pd.Series, y: pd.Series, given_prices: bool, returns_types: tuple = (Returns.SIMPLE, Returns.SIMPLE)
+) -> pd.DataFrame:
+    x = x[~x.index.duplicated(keep='first')]
+    y = y[~y.index.duplicated(keep='first')]
+    paired = pd.concat({'x': x, 'y': y}, axis=1, join='inner')
+    if not given_prices:
+        return paired.where(paired.notna().all(axis=1))
+    paired = paired.dropna()
+    return pd.DataFrame(
+        {'x': returns(paired['x'], type=returns_types[0]), 'y': returns(paired['y'], type=returns_types[1])}
+    )
+
+
+class _TrailingOffsetWindow(pd.api.indexers.BaseIndexer):
+    def get_window_bounds(self, num_values=0, min_periods=None, center=None, closed=None, step=None):
+        start = self.dates.searchsorted(self.dates - self.offset, side='right')
+        return start.astype(np.int64), np.arange(1, num_values + 1, dtype=np.int64)
+
+
+def _rolling(x: pd.Series, w: Window):
+    if isinstance(w.w, pd.DateOffset):
+        return x.rolling(_TrailingOffsetWindow(dates=pd.DatetimeIndex(x.index), offset=w.w), min_periods=0)
+    return x.rolling(w.w, min_periods=0)
+
+
+def _is_constant_in_window(x: pd.Series, w: Window) -> pd.Series:
+    return _rolling(x, w).max() == _rolling(x, w).min()
+
+
+def _blank_ramp(x: pd.Series, w: Window) -> pd.Series:
+    if not isinstance(w.r, pd.DateOffset):
+        return x.where(np.arange(len(x)) >= w.r)
+    if x.empty:
+        return x
+    cutoff = x.index[0] + w.r
+    return x.where(x.index >= (cutoff if isinstance(x.index, pd.DatetimeIndex) else cutoff.date()))
+
+
 @plot_function
 def correlation(
     x: pd.Series,
@@ -840,24 +887,32 @@ def correlation(
     :math:`\\rho_t` of two price series over a given window:
 
     :math:`\\rho_t =
-    \\frac{\\sum_{i=t-w+1}^t (R_t - \\overline{R_t})(Y_t - \\overline{S_t})}{(N-1)\\sigma R_t\\sigma S_t}`
+    \\frac{\\sum_{i=t-w+1}^t (R_i - \\overline{R_t})(S_i - \\overline{S_t})}{(N-1)\\sigma R_t\\sigma S_t}`
 
-    where N is the number of observations in each rolling window, :math:`w`, and :math:`R_t` and :math:`S_t` are the
-    simple returns for each series on time :math:`t`
+    where N is the number of observations in each rolling window, :math:`w`, and :math:`R_i` and :math:`S_i` are the
+    returns of each series on date :math:`i`
 
     If prices are provided then returns are calculated based on the returns_type e.g. for simple returns:
 
-    :math:`R_t = \\frac{X_t}{X_{t-1}} - 1` and :math:`S_t = \\frac{Y_t}{Y_{t-1}} - 1`
+    :math:`R_i = \\frac{X_i}{X_{i-1}} - 1` and :math:`S_i = \\frac{Y_i}{Y_{i-1}} - 1`
 
     If returns are provided:
 
-    :math:`R_t = X_t` and :math:`S_t = Y_t`
+    :math:`R_i = X_i` and :math:`S_i = Y_i`
+
+    Both series are first aligned on the dates on which each has a value, so :math:`i-1` is the previous such date
+    and :math:`R_i` and :math:`S_i` always cover the same period.
 
     :math:`\\overline{R_t}`, :math:`\\overline{S_t}` are the mean values, and :math:`\\sigma R_{t}` and
     :math:`\\sigma S_{t}` are the sample standard deviations, of  series
-    :math:`R_t` and :math:`S_t` over the same window
+    :math:`R_i` and :math:`S_i` over the same window. Correlation is NaN for a window in which either series is
+    constant.
 
-    If window is not provided, computes realized correlation over the full series
+    If assume_zero_mean is True, the means are taken to be zero:
+
+    :math:`\\rho_t = \\frac{\\sum_{i=t-w+1}^t R_i S_i}{\\sqrt{\\sum_{i=t-w+1}^t R_i^2 \\sum_{i=t-w+1}^t S_i^2}}`
+
+    If window is not provided, computes realized correlation over all observations up to each date
 
     **Examples**
 
@@ -878,58 +933,24 @@ def correlation(
         return x
 
     given_prices = type_ == SeriesType.PRICES
-    if given_prices:
-        if isinstance(returns_type, (tuple, list)):
-            if len(returns_type) != 2:
-                raise MqValueError('Expected a list of length 2 for "returns_type"')
-            if not all(isinstance(r, Returns) for r in returns_type):
-                raise MqTypeError('Expected a list of Returns for "returns_type"')
-            returns_type_x, returns_type_y = returns_type
-        else:
-            returns_type_x = returns_type_y = returns_type
-        ret_1 = returns(x, type=returns_type_x)
-        ret_2 = returns(y, type=returns_type_y)
-    else:
-        ret_1 = x
-        ret_2 = y
+    returns_types = (returns_type, returns_type)
+    if given_prices and isinstance(returns_type, (tuple, list)):
+        if len(returns_type) != 2:
+            raise MqValueError('Expected a list of length 2 for "returns_type"')
+        if not all(isinstance(r, Returns) for r in returns_type):
+            raise MqTypeError('Expected a list of Returns for "returns_type"')
+        returns_types = tuple(returns_type)
 
-    # handle bad data (duplicate index labels break DataFrame alignment via reindex)
-    ret_1 = ret_1[~ret_1.index.duplicated(keep='first')]
-    ret_2 = ret_2[~ret_2.index.duplicated(keep='first')]
-
-    aligned = pd.DataFrame({'r1': ret_1, 'r2': ret_2}).dropna()
-    clean_ret1 = aligned['r1']
-    clean_ret2 = aligned['r2']
+    paired = _paired_returns(x, y, given_prices, returns_types)
+    ret_x, ret_y = paired['x'], paired['y']
 
     if assume_zero_mean:
-
-        def daily_vols(returns):
-            vols = volatility(returns, w, returns_type=None, assume_zero_mean=True)
-            annualization_factor = _get_annualization_factor(returns)
-            result = vols.div(math.sqrt(annualization_factor) * 100)
-            return result
-
-        zero_mean_cov = mean(clean_ret1 * clean_ret2, w)
-        vols_1 = daily_vols(clean_ret1)
-        vols_2 = daily_vols(clean_ret2)
-        corr = pd.Series(zero_mean_cov / (vols_1 * vols_2), index=clean_ret1.index)
+        corr = _rolling(ret_x * ret_y, w).sum() / np.sqrt(_rolling(ret_x**2, w).sum() * _rolling(ret_y**2, w).sum())
     else:
-        if isinstance(w.w, pd.DateOffset):
-            if isinstance(clean_ret1.index, pd.DatetimeIndex):
-                values = [
-                    clean_ret1.loc[(clean_ret1.index > idx - w.w) & (clean_ret1.index <= idx)].corr(clean_ret2)
-                    for idx in clean_ret1.index
-                ]
-            else:
-                values = [
-                    clean_ret1.loc[(clean_ret1.index > (idx - w.w).date()) & (clean_ret1.index <= idx)].corr(clean_ret2)
-                    for idx in clean_ret1.index
-                ]
-            corr = pd.Series(values, index=clean_ret1.index)
-        else:
-            corr = clean_ret1.rolling(w.w, 0).corr(clean_ret2)
+        corr = _rolling(ret_x, w).corr(ret_y)
+        corr = corr.where(~(_is_constant_in_window(ret_x, w) | _is_constant_in_window(ret_y, w)))
 
-    return apply_ramp(interpolate(corr, x, Interpolate.NAN), w)
+    return apply_ramp(interpolate(_blank_ramp(corr, w), x, Interpolate.NAN), w)
 
 
 @plot_function
@@ -1030,21 +1051,23 @@ def beta(x: pd.Series, b: pd.Series, w: Union[Window, int, str] = Window(None, 0
 
     Calculated as:
 
-    :math:`\\beta_t = \\frac{\\sum_{i=t-w+1}^t Cov(R_t, S_t)}{Var(S_t)}`
+    :math:`\\beta_t = \\frac{Cov(R, S)_t}{Var(S)_t}`
 
-    where N is the number of observations in each rolling window, :math:`w`, and :math:`R_t` and :math:`S_t` are the
-    simple returns for each series on time :math:`t`:
+    where :math:`Cov(R, S)_t` and :math:`Var(S)_t` are the sample covariance and variance of :math:`R_i` and
+    :math:`S_i` over the dates :math:`i` in the window :math:`w` ending on date :math:`t`, and :math:`R_i` and
+    :math:`S_i` are the simple returns of each series on date :math:`i`:
 
-    :math:`R_t = \\frac{X_t}{X_{t-1}} - 1` and :math:`S_t = \\frac{b_t}{b_{t-1}} - 1`
+    :math:`R_i = \\frac{X_i}{X_{i-1}} - 1` and :math:`S_i = \\frac{b_i}{b_{i-1}} - 1`
 
     If prices = False, assumes returns are provided:
 
-    :math:`R_t = X_t` and :math:`S_t = b_t`
+    :math:`R_i = X_i` and :math:`S_i = b_i`
 
-    :math:`Cov(R_t, S_t)` and :math:`Var(S_t)` are the covariance and variance of the series
-    :math:`R_t` and :math:`S_t` over the same window
+    Both series are first aligned on the dates on which each has a value, so :math:`i-1` is the previous such date
+    and both variance and covariance use only dates on which both returns are known. Beta is NaN for the first three
+    dates, and for a window in which the benchmark is constant.
 
-    If window is not provided, computes beta over the full series
+    If window is not provided, computes beta over all observations up to each date
 
     **Examples**
 
@@ -1063,48 +1086,32 @@ def beta(x: pd.Series, b: pd.Series, w: Union[Window, int, str] = Window(None, 0
 
     w = normalize_window(x, w)
 
-    ret_series = returns(x) if prices else x
-    ret_benchmark = returns(b) if prices else b
+    if x.size < 1:
+        return x
 
-    if isinstance(w.w, pd.DateOffset):
-        series_index = ret_series.index.intersection(ret_benchmark.index)
-        size = len(series_index)
-        ret_series = ret_series.loc[series_index]
-        benchmark_series = ret_benchmark.loc[series_index]
+    paired = _paired_returns(x, b, prices)
+    ret_series, ret_benchmark = paired['x'], paired['y']
 
-        ret_values = np.array(ret_series.values, dtype=np.double)
-        benchmark_values = np.array(benchmark_series.values, dtype=np.double)
-
-        cov_results = np.empty(size, dtype=np.double)
-        var_results = np.empty(size, dtype=np.double)
-
-        offset = w.w
-        start = 0
-        for i in range(1, size):
-            min_index_value = window_cutoff(series_index[i], offset)
-            for idx in range(start, i + 1):
-                if series_index[idx] > min_index_value:
-                    start = idx
-                    break
-
-            sub_benchmark_values = benchmark_values[start : i + 1]
-            var_results[i] = np.var(sub_benchmark_values, ddof=1)
-            cov_results[i] = np.cov(ret_values[start : i + 1], sub_benchmark_values, ddof=1)[0][1]
-
-        result = pd.Series(cov_results / var_results, index=series_index, dtype=np.double)
-    else:
-        cov = ret_series.rolling(w.w, 0).cov(ret_benchmark)
-        result = cov / ret_benchmark.rolling(w.w, 0).var()
+    result = _rolling(ret_series, w).cov(ret_benchmark) / _rolling(ret_benchmark, w).var()
+    result = result.where(~_is_constant_in_window(ret_benchmark, w))
 
     # do not compute initial values as they may be extreme when sample size is small
-    result[0:3] = np.nan
-    return apply_ramp(interpolate(result, x, Interpolate.NAN), w)
+    result.iloc[:3] = np.nan
+    return apply_ramp(interpolate(_blank_ramp(result, w), x, Interpolate.NAN), w)
+
+
+def _max_drawdown_in_window(values: np.ndarray) -> float:
+    with np.errstate(divide='ignore', invalid='ignore'):
+        drawdowns = values / np.fmax.accumulate(values) - 1
+    drawdowns = drawdowns[~np.isnan(drawdowns)]
+    return drawdowns.min() if drawdowns.size else np.nan
 
 
 @plot_function
 def max_drawdown(x: pd.Series, w: Union[Window, int, str] = Window(None, 0)) -> pd.Series:
     """
-    Compute the maximum peak to trough drawdown over a rolling window as a ratio.
+    Compute the maximum peak to trough drawdown over a rolling window as a ratio, with both the peak and the trough
+    inside the window.
 
     i.e. if the max drawdown for a period is 20%, this function will return -0.2.
 
@@ -1128,17 +1135,16 @@ def max_drawdown(x: pd.Series, w: Union[Window, int, str] = Window(None, 0)) -> 
     """
     w = normalize_window(x, w)
     if isinstance(w.w, pd.DateOffset):
-        if pd.api.types.is_datetime64_dtype(x.index):
-            scores = pd.Series(
-                [x[idx] / x.loc[(x.index > (idx - w.w)) & (x.index <= idx)].max() - 1 for idx in x.index], index=x.index
-            )
+        if pd.api.types.is_datetime64_any_dtype(x.index):
+            values = x.to_numpy(dtype=float)
             result = pd.Series(
-                [scores.loc[(scores.index > (idx - w.w)) & (scores.index <= idx)].min() for idx in scores.index],
-                index=scores.index,
+                [_max_drawdown_in_window(values[(x.index > idx - w.w) & (x.index <= idx)]) for idx in x.index],
+                index=x.index,
             )
         else:
             raise TypeError('Please pass in list of dates as index')
+    elif w.w >= len(x):
+        result = (x / x.expanding().max() - 1).expanding().min()
     else:
-        rolling_max = x.rolling(w.w, 0).max()
-        result = (x / rolling_max - 1).rolling(w.w, 0).min()
+        result = x.rolling(w.w, 0).apply(_max_drawdown_in_window, raw=True)
     return apply_ramp(result, w)

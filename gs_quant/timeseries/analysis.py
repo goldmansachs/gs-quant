@@ -17,7 +17,7 @@
 import re
 from enum import Enum
 from numbers import Real
-from typing import Union
+from typing import Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -26,7 +26,7 @@ from gs_quant.datetime import relative_date_add
 
 from ..errors import MqValueError
 from . import align
-from .helper import Interpolate, Window, plot_function
+from .helper import Interpolate, Window, _enum_member, plot_function
 
 """
 Timeseries analysis library contains functions used to analyze properties of timeseries, including laging, differencing,
@@ -37,6 +37,17 @@ autocorrelation, co-integration and other operations
 class ThresholdType(str, Enum):
     percentage = "percentage"
     absolute = "absolute"
+
+
+class FillMethod(str, Enum):
+    STEP = "step"
+    LINEAR = "linear"
+    ZERO = "zero"
+
+
+class FillFrequency(str, Enum):
+    DAY = "day"
+    WEEKDAY = "weekday"
 
 
 @plot_function
@@ -196,6 +207,67 @@ def repeat(x: pd.Series, n: int = 1) -> pd.Series:
         return x
     index = pd.date_range(freq=f'{n}D', start=x.index[0], end=x.index[-1])
     return x.reindex(index, method='ffill')
+
+
+def _interpolate_linear(x: pd.Series) -> pd.Series:
+    if pd.api.types.is_numeric_dtype(x.index):
+        return x.interpolate('index')
+    stamps = x.index if isinstance(x.index, pd.DatetimeIndex) else pd.DatetimeIndex(pd.to_datetime(x.index))
+    return pd.Series(x.set_axis(stamps).interpolate('time').to_numpy(), index=x.index)
+
+
+@plot_function
+def fill_missing(
+    x: pd.Series, method: FillMethod = FillMethod.LINEAR, frequency: Optional[FillFrequency] = None
+) -> pd.Series:
+    """
+    Fill gaps in a series
+
+    :param x: timeseries
+    :param method: how to fill a gap: step (previous value), linear (interpolate in time) or zero (default: linear)
+    :param frequency: add the dates missing at this frequency before filling: day or weekday. By default only missing
+        values on the existing dates are filled
+    :return: series with its gaps filled
+
+    **Usage**
+
+    Fills missing values that lie between two valid observations. Values before the first or after the last valid
+    observation stay missing, so the series is not extended. With a frequency, the series is first given every
+    calendar day or every weekday between its first and last dates.
+
+    **Examples**
+
+    Interpolate the gaps left by aligning two series:
+
+    >>> x = generate_series(100)
+    >>> fill_missing(x)
+
+    Weekly data on every weekday, interpolated in time:
+
+    >>> fill_missing(weekly_series, FillMethod.LINEAR, FillFrequency.WEEKDAY)
+
+    **See also**
+
+    :func:`repeat` :func:`interpolate` :func:`filter_`
+    """
+    method = _enum_member(FillMethod, method)
+    frequency = None if frequency is None else _enum_member(FillFrequency, frequency)
+    if x.empty:
+        return x.copy()
+    if frequency is not None:
+        stamps = x.index if isinstance(x.index, pd.DatetimeIndex) else pd.DatetimeIndex(pd.to_datetime(x.index))
+        calendar = pd.date_range(stamps.min(), stamps.max(), freq='D' if frequency == FillFrequency.DAY else 'B')
+        x = x.set_axis(stamps)
+        x = x.reindex(x.index.union(calendar))
+
+    if method == FillMethod.STEP:
+        filled = x.ffill()
+    elif method == FillMethod.ZERO:
+        filled = x.fillna(0)
+    else:
+        filled = _interpolate_linear(x)
+    inside = x.ffill().notna() & x.bfill().notna()
+    return filled.where(inside, x)
 
 
 @plot_function

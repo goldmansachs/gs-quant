@@ -38,7 +38,7 @@ dependencies = [
     "opentelemetry-api",
     "opentelemetry-sdk",
     "pandas>=1.4",
-    "pydash<7.0.0",
+    "pydash>=7.0.4",
     "python-dateutil>=2.7.0",
     "requests",
     "httpx>=0.28.1",
@@ -217,7 +217,6 @@ extend-aliases = { "datetime" = "dt" }
 
 [tool.uv]
 default-groups = ["test", "dev"]
-native-tls = true
 # Resolve packages only to versions ALL these interpreters can install.
 required-environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.10'",
@@ -226,13 +225,3 @@ required-environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.13'",
     "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.14'",
 ]
-
-[[tool.uv.index]]
-name = "aws"
-url = "https://pypi.aws.site.gs.com/repository/pypi-group/simple"
-default = true
-
-[tool.uv.pip]
-index-url = "https://pypi.aws.site.gs.com/repository/pypi-group/simple"
-emit-index-url = true
-universal = true

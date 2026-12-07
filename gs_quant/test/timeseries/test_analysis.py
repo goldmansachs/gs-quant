@@ -23,6 +23,8 @@ from pandas.testing import assert_series_equal
 
 from gs_quant.errors import MqValueError
 from gs_quant.timeseries import (
+    FillFrequency,
+    FillMethod,
     Interpolate,
     LagMode,
     SignDirection,
@@ -30,6 +32,7 @@ from gs_quant.timeseries import (
     consecutive,
     count,
     diff,
+    fill_missing,
     first,
     lag,
     last,
@@ -375,3 +378,29 @@ def test_consecutive():
     empty = pd.Series(dtype=float)
     result = consecutive(empty)
     assert result.empty, "The result should be an empty series when input is empty."
+
+
+def test_fill_missing():
+    index = pd.to_datetime(['2024-01-01', '2024-01-02', '2024-01-04', '2024-01-05', '2024-01-06'])
+    x = pd.Series([np.nan, 1.0, np.nan, 4.0, np.nan], index=index)
+
+    expected = pd.Series([np.nan, 1.0, 3.0, 4.0, np.nan], index=index)
+    assert_series_equal(fill_missing(x), expected, obj='linear in time, ends untouched')
+    expected = pd.Series([np.nan, 1.0, 1.0, 4.0, np.nan], index=index)
+    assert_series_equal(fill_missing(x, FillMethod.STEP), expected, obj='step')
+    expected = pd.Series([np.nan, 1.0, 0.0, 4.0, np.nan], index=index)
+    assert_series_equal(fill_missing(x, FillMethod.ZERO), expected, obj='zero')
+
+    weekly = pd.Series([1.0, 8.0], index=[dt.date(2024, 1, 5), dt.date(2024, 1, 12)])
+    actual = fill_missing(weekly, FillMethod.LINEAR, FillFrequency.WEEKDAY)
+    expected = pd.Series([1.0, 4.0, 5.0, 6.0, 7.0, 8.0], index=pd.bdate_range('2024-01-05', '2024-01-12'))
+    assert_series_equal(actual, expected, check_freq=False, obj='weekly to weekdays')
+    assert len(fill_missing(weekly, FillMethod.STEP, FillFrequency.DAY)) == 8
+
+    assert fill_missing(pd.Series(dtype=float)).empty
+    curve = pd.Series([1.0, np.nan, 5.0], index=[1.0, 2.0, 5.0])
+    assert fill_missing(curve).iloc[1] == 2.0
+
+    assert_series_equal(fill_missing(x, 'step'), fill_missing(x, FillMethod.STEP))
+    with pytest.raises(MqValueError):
+        fill_missing(x, 'cubic')

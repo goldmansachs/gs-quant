@@ -45,6 +45,7 @@ Analysis
    last_value
    count
    lag
+   fill_missing
 
 
 Backtesting
@@ -81,9 +82,17 @@ Date / Time
    year
    quarter
    date_range
+   exclude_range
+   in_range
+   replace_range
+   append
    prepend
    union
+   splice
    bucketize
+   constant
+   line
+   line_slope
 
 .. autosummary::
    :toctree: classes
@@ -125,6 +134,7 @@ Statistics
    cov
    exponential_std
    generate_series
+   linear_trend
    max_   
    mean
    median   

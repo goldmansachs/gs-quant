@@ -15,15 +15,18 @@
 # should be fully documented: docstrings should describe parameters and the return value, and provide a 1-line
 # description. Type annotations should be provided for parameters.
 import datetime as dt
+import re
 from enum import Enum
 from numbers import Real
-from typing import Any, Union
+from typing import Any, Optional, Union
 
 import numpy as np
 import pandas as pd
 
+from ..data import DataContext
 from ..datetime import GsCalendar
-from ..datetime.date import DayCountConvention, PaymentFrequency, date_range as _date_range, day_count_fraction
+from ..datetime.date import DayCountConvention, PaymentFrequency, day_count_fraction
+from ..datetime.relative_date import RelativeDate
 from ..errors import MqTypeError, MqValueError
 from .helper import (
     FREQ_DAY,
@@ -32,6 +35,7 @@ from .helper import (
     FREQ_YEAR_END,
     Interpolate,
     _create_enum,
+    _enum_member,
     plot_function,
     requires_session,
 )
@@ -45,6 +49,85 @@ AggregateFunction: Union[Union[type, Enum], Any] = _create_enum(
     'AggregateFunction', ['max', 'min', 'mean', 'sum', 'first', 'last']
 )
 AggregatePeriod = _create_enum('AggregatePeriod', ['week', 'month', 'quarter', 'year'])
+
+DateBound = Union[dt.date, str, None]
+
+_TENOR_DAYS = {'d': 1, 'w': 7, 'm': 365 / 12, 'y': 365}
+
+
+class Extrapolate(str, Enum):
+    NONE = 'none'
+    FORWARD = 'forward'
+    BACKWARD = 'backward'
+    BOTH = 'both'
+
+
+class SpliceAdjust(str, Enum):
+    NONE = 'none'
+    ADDITIVE = 'additive'
+    MULTIPLICATIVE = 'multiplicative'
+
+
+class SpliceAnchor(str, Enum):
+    LATER = 'later'
+    EARLIER = 'earlier'
+
+
+def _check_time_series(x: pd.Series):
+    if not (isinstance(x.index, pd.DatetimeIndex) or all(isinstance(a, dt.date) for a in x.index.values)):
+        raise MqValueError('input is not a time series')
+
+
+def _to_date(bound: Union[dt.date, str]) -> dt.date:
+    if isinstance(bound, str):
+        return RelativeDate(bound).apply_rule()
+    if isinstance(bound, dt.datetime):
+        return bound.date()
+    if isinstance(bound, dt.date):
+        return bound
+    raise MqTypeError(f'expected a date or a relative date such as "-1y", got {bound!r}')
+
+
+def _naive_timestamp(value: dt.date) -> pd.Timestamp:
+    stamp = pd.Timestamp(value)
+    return stamp.tz_localize(None) if stamp.tz is not None else stamp
+
+
+def _timestamps(index: pd.Index) -> pd.DatetimeIndex:
+    stamps = index if isinstance(index, pd.DatetimeIndex) else pd.DatetimeIndex(pd.to_datetime(index))
+    return stamps.tz_localize(None) if stamps.tz is not None else stamps
+
+
+def _within(x: pd.Series, start_date: DateBound, end_date: DateBound) -> np.ndarray:
+    start = None if start_date is None else _to_date(start_date)
+    end = None if end_date is None else _to_date(end_date)
+    if start is not None and end is not None and start > end:
+        raise MqValueError(f'start date {start} is after end date {end}')
+    days = _timestamps(x.index).values.astype('datetime64[D]')
+    mask = np.ones(len(days), dtype=bool)
+    if start is not None:
+        mask &= days >= np.datetime64(start, 'D')
+    if end is not None:
+        mask &= days <= np.datetime64(end, 'D')
+    return mask
+
+
+def _observation(x: pd.Series, position: int, name: str) -> int:
+    try:
+        return range(len(x))[position]
+    except IndexError:
+        raise MqValueError(f'{name} is out of range for a series of {len(x)} observations') from None
+
+
+def _with_timestamp_index(series: list[pd.Series]) -> list[pd.Series]:
+    if not any(isinstance(s.index, pd.DatetimeIndex) for s in series):
+        return series
+    return [s if isinstance(s.index, pd.DatetimeIndex) else s.set_axis(pd.to_datetime(s.index)) for s in series]
+
+
+def _concat(parts: list[pd.Series]) -> pd.Series:
+    non_empty = [part for part in parts if not part.empty]
+    return pd.concat(non_empty) if non_empty else parts[0].copy()
 
 
 def __interpolate_step(x: pd.Series, dates: pd.Series = None) -> pd.Series:
@@ -144,7 +227,7 @@ def align(
         new_y = new_y.ffill().bfill()
         return [new_x, new_y]
     else:
-        raise MqValueError('Unknown intersection type: ' + method)
+        raise MqValueError(f'Unknown intersection type: {method}')
 
 
 @plot_function
@@ -182,6 +265,9 @@ def interpolate(
                 will use the value of the previous valid point if requested date does
                 not exist. Values prior to the first date will be equivalent to the
                 first available value
+    time        Resultant series has values on all requested dates / times. Values
+                between two points of the series are interpolated linearly in time;
+                values outside the span of the series are NaN
     =========   ========================================================================
 
     **Examples**
@@ -213,8 +299,12 @@ def interpolate(
         return x.align(align_series, 'right', fill_value=0)[0]
     if method == Interpolate.STEP:
         return __interpolate_step(x, align_series)
+    if method == Interpolate.TIME:
+        source, target = (s.set_axis(_timestamps(s.index)) for s in (x, align_series))
+        combined = source.reindex(source.index.union(target.index)).interpolate('time', limit_area='inside')
+        return pd.Series(combined.reindex(target.index).values, index=align_series.index)
     else:
-        raise MqValueError('Unknown intersection type: ' + method)
+        raise MqValueError(f'Unknown intersection type: {method}')
 
 
 @plot_function
@@ -247,6 +337,8 @@ def value(x: pd.Series, date: Union[dt.date, dt.time], method: Interpolate = Int
     step        Value of the previous valid point if requested date does not exist.
                 Values prior to the first date will be equivalent to the first available
                 value
+    time        Linear interpolation in time between the surrounding points. NaN
+                outside the span of the series
     =========   ========================================================================
 
     **Examples**
@@ -478,14 +570,19 @@ def day_count_fractions(
 
 @plot_function
 def date_range(
-    x: pd.Series, start_date: Union[dt.date, int], end_date: Union[dt.date, int], weekdays_only: bool = False
+    x: pd.Series,
+    start_date: Union[dt.date, int, str, None] = None,
+    end_date: Union[dt.date, int, str, None] = None,
+    weekdays_only: bool = False,
 ) -> pd.Series:
     """
     Create a time series from a (sub-)range of dates in an existing time series.
 
     :param x: time series
-    :param start_date: start date for the sliced time series. If integer, number of observations after the first
-    :param end_date: end date for the sliced time series. If integer, number of observations before the last
+    :param start_date: first date to keep, inclusive. If integer, number of observations after the first. If a
+        relative date such as "-1y", that date relative to today. Defaults to the start of the series
+    :param end_date: last date to keep, inclusive. If integer, number of observations before the last. If a relative
+        date such as "-1m", that date relative to today. Defaults to the end of the series
     :param weekdays_only: whether to include only weekdays in the sliced ranges
     :return: sliced time series
 
@@ -493,7 +590,9 @@ def date_range(
 
     Returns a restricted ("sliced") time series based on start and end dates:
 
-    :math:`Y_t = R_t |_{start < t < end}`
+    :math:`Y_t = X_t |_{start \\leq t \\leq end}`
+
+    Bounds are whole days, so an intraday series keeps every observation on the start and end dates.
 
     **Examples**
 
@@ -506,38 +605,154 @@ def date_range(
 
     >>> date_range(series, dt.date(2021,1,1), dt.date(2021,12,30))
 
+    keep the last six months of a series:
+
+    >>> date_range(series, '-6m')
+
     **See also**
 
-    :func:`day` :func: `lag`
+    :func:`exclude_range` :func:`replace_range` :func:`lag`
 
     """
     if not isinstance(weekdays_only, bool):
         raise MqTypeError('expected a boolean value for "weekdays_only"')
-    if not (isinstance(x.index, pd.DatetimeIndex) or all(map(lambda a: isinstance(a, dt.date), x.index.values))):
-        raise MqValueError('input is not a time series')
+    _check_time_series(x)
 
-    if isinstance(start_date, int):
-        start_date = x.index[start_date]
-    if isinstance(end_date, int):
-        end_date = x.index[-(1 + end_date)]
-
-    if isinstance(start_date, dt.datetime):
-        start_date = start_date.date()
-    if isinstance(end_date, dt.datetime):
-        end_date = end_date.date()
-
+    first = _observation(x, start_date, 'start_date') if isinstance(start_date, int) else None
+    last = _observation(x, -(1 + end_date), 'end_date') if isinstance(end_date, int) else None
+    if first is not None and last is not None and first > last:
+        raise MqValueError('start_date is after end_date')
+    keep = _within(x, start_date if first is None else x.index[first], end_date if last is None else x.index[last])
+    if first is not None:
+        keep[:first] = False
+    if last is not None:
+        keep[last + 1 :] = False
     if weekdays_only:
-        week_mask = None
-        wd = start_date.weekday()
-        if wd > 4:
-            start_date += dt.timedelta(days=7 - wd)
-    else:
-        week_mask = tuple([True] * 7)
+        keep &= np.is_busday(_timestamps(x.index).values.astype('datetime64[D]'))
+    return x.loc[keep]
 
-    date_list = list(_date_range(start_date, end_date, week_mask=week_mask))
-    if isinstance(x.index, pd.DatetimeIndex):
-        date_list = [pd.Timestamp(d) for d in date_list]
-    return x.loc[x.index.isin(date_list)]
+
+@plot_function
+def exclude_range(x: pd.Series, start_date: DateBound = None, end_date: DateBound = None) -> pd.Series:
+    """
+    Remove a range of dates from a time series.
+
+    :param x: time series
+    :param start_date: first date to remove, inclusive, or a relative date such as "-1m". Defaults to the start of
+        the series
+    :param end_date: last date to remove, inclusive, or a relative date such as "-1w". Defaults to the end of the
+        series
+    :return: time series without the observations between start_date and end_date
+
+    **Usage**
+
+    Removes every observation between the start and end dates:
+
+    :math:`Y_t = X_t |_{t < start \\lor t > end}`
+
+    At least one of the bounds must be given. Bounds are whole days.
+
+    **Examples**
+
+    Remove March 2021 from a series:
+
+    >>> series = generate_series(100)
+    >>> exclude_range(series, dt.date(2021, 3, 1), dt.date(2021, 3, 31))
+
+    **See also**
+
+    :func:`date_range` :func:`replace_range` :func:`filter_dates`
+
+    """
+    _check_time_series(x)
+    if start_date is None and end_date is None:
+        raise MqValueError('exclude_range needs a start date, an end date or both')
+    return x.loc[~_within(x, start_date, end_date)]
+
+
+@plot_function
+def in_range(x: pd.Series, start_date: DateBound = None, end_date: DateBound = None) -> pd.Series:
+    """
+    Flag the observations of a time series that fall in a range of dates.
+
+    :param x: time series
+    :param start_date: first date of the range, inclusive, or a relative date such as "-1m". Defaults to the start
+        of the series
+    :param end_date: last date of the range, inclusive, or a relative date such as "-1w". Defaults to the end of the
+        series
+    :return: series of 1s and 0s on the dates of x
+
+    **Usage**
+
+    Returns 1 for each date of x within the range and 0 for every other date. Combine with :func:`if_` or
+    :func:`multiply` to treat a period differently from the rest of a series.
+
+    **Examples**
+
+    Use another series during 2020 only:
+
+    >>> x = generate_series(100)
+    >>> y = generate_series(100)
+    >>> if_(in_range(x, dt.date(2020, 1, 1), dt.date(2020, 12, 31)), y, x)
+
+    **See also**
+
+    :func:`if_` :func:`date_range`
+
+    """
+    _check_time_series(x)
+    return pd.Series(_within(x, start_date, end_date).astype(int), index=x.index)
+
+
+@plot_function
+def replace_range(x: pd.Series, y: pd.Series, start_date: DateBound = None, end_date: DateBound = None) -> pd.Series:
+    """
+    Replace a range of dates in one time series with the observations of another.
+
+    :param x: time series to patch
+    :param y: time series supplying the replacement observations
+    :param start_date: first date to replace, inclusive, or a relative date such as "-1m". Defaults to the first
+        date of y
+    :param end_date: last date to replace, inclusive, or a relative date such as "-1w". Defaults to the last date
+        of y
+    :return: time series with observations of x outside the range and observations of y inside it
+
+    **Usage**
+
+    Within the range, the observations of x are dropped and the observations of y are used in their place, so the
+    replacement keeps the dates of y and also fills dates that x is missing. Outside the range x is unchanged.
+
+    To replace a range with a constant, pass :func:`constant` on the dates of x.
+
+    **Examples**
+
+    Replace a period of bad data with a proxy:
+
+    >>> x = generate_series(100)
+    >>> proxy = generate_series(100)
+    >>> replace_range(x, proxy, dt.date(2021, 3, 1), dt.date(2021, 3, 31))
+
+    Replace a period with zeros:
+
+    >>> replace_range(x, constant(0, x), dt.date(2021, 3, 1), dt.date(2021, 3, 31))
+
+    **See also**
+
+    :func:`exclude_range` :func:`splice` :func:`union`
+
+    """
+    _check_time_series(x)
+    _check_time_series(y)
+    if y.empty and start_date is None and end_date is None:
+        return x.copy()
+    x, y = _with_timestamp_index([x, y])
+    inside = _within(x, start_date, end_date)
+    if not y.empty:
+        if start_date is None:
+            inside &= np.asarray(x.index >= y.index[0])
+        if end_date is None:
+            inside &= np.asarray(x.index <= y.index[-1])
+    return _concat([x.loc[~inside], y.loc[_within(y, start_date, end_date)]]).sort_index()
 
 
 @plot_function
@@ -568,11 +783,12 @@ def append(series: list[pd.Series]) -> pd.Series:
     """
     if not len(series):
         return pd.Series(dtype='float64')
-    res = series[0].copy()
-    for i in range(1, len(series)):
-        cur = series[i]
-        start = res.index[-1]
-        res = pd.concat([res, cur.loc[cur.index > start]])
+    non_empty = _with_timestamp_index([s for s in series if not s.empty])
+    if not non_empty:
+        return series[0].copy()
+    res = non_empty[0].copy()
+    for cur in non_empty[1:]:
+        res = pd.concat([res, cur.loc[cur.index > res.index[-1]]])
     return res
 
 
@@ -605,17 +821,11 @@ def prepend(x: list[pd.Series]) -> pd.Series:
     """
     if not x:
         return pd.Series(dtype='float64')
-    if len(x) == 1:
-        return x[0].copy()
-    parts = []
-    for i in range(len(x)):
-        this = x[i]
-        if i == len(x) - 1:
-            parts.append(this)
-        else:
-            end = x[i + 1].index[0]
-            parts.append(this.loc[this.index < end])
-    return pd.concat(parts)
+    non_empty = _with_timestamp_index([s for s in x if not s.empty])
+    if len(non_empty) < 2:
+        return (non_empty or x)[0].copy()
+    parts = [this.loc[this.index < following.index[0]] for this, following in zip(non_empty, non_empty[1:])]
+    return pd.concat(parts + [non_empty[-1]])
 
 
 @plot_function
@@ -645,12 +855,95 @@ def union(x: list[pd.Series]) -> pd.Series:
 
     """
     if len(x):
+        x = _with_timestamp_index(x)
         res = pd.Series(dtype='float64', index=x[0].index)
         for series in x:
             res = res.combine_first(series)
     else:
         res = pd.Series(dtype='float64')
     return res
+
+
+@plot_function
+def splice(
+    x: pd.Series,
+    y: pd.Series,
+    date: DateBound = None,
+    adjust: SpliceAdjust = SpliceAdjust.NONE,
+    anchor: SpliceAnchor = SpliceAnchor.LATER,
+) -> pd.Series:
+    """
+    Join two time series at a date, optionally matching their levels at the join
+
+    :param x: earlier series, used before the join date
+    :param y: later series, used from the join date onwards
+    :param date: join date, or a relative date such as "-1y". Defaults to the first date of y
+    :param adjust: how to match levels at the join: none, additive or multiplicative (default: none)
+    :param anchor: which series keeps its levels when adjusting: later or earlier (default: later)
+    :return: joined time series
+
+    **Usage**
+
+    Takes observations of x before the join date and observations of y from the join date onwards. With the default
+    join date this is the same as :func:`prepend` of the two series.
+
+    When adjusting, the level of x at the join is its last valid value on or before the join date, and the level of
+    y is its first valid value on or after it. With the default anchor the earlier series is shifted (additive) or
+    scaled (multiplicative) to meet the later one, which extends the history of a series with a proxy. Anchor on the
+    earlier series to continue a series of actuals with a forecast instead.
+
+    **Examples**
+
+    Extend the history of a short index with a proxy, scaling the proxy to the index level:
+
+    >>> index_series = generate_series(100)
+    >>> proxy = generate_series(200)
+    >>> splice(proxy, index_series, adjust=SpliceAdjust.MULTIPLICATIVE)
+
+    Continue actuals with a forecast from a given date, shifting the forecast to start from the last actual:
+
+    >>> splice(actuals, forecast, dt.date(2025, 1, 1), SpliceAdjust.ADDITIVE, SpliceAnchor.EARLIER)
+
+    **See also**
+
+    :func:`prepend` :func:`append` :func:`replace_range`
+
+    """
+    adjust, anchor = _enum_member(SpliceAdjust, adjust), _enum_member(SpliceAnchor, anchor)
+    _check_time_series(x)
+    _check_time_series(y)
+    if date is None and y.empty:
+        return x.copy()
+    x, y = _with_timestamp_index([x, y])
+    if date is None:
+        before = np.asarray(x.index < y.index[0])
+        up_to_join = np.asarray(x.index <= y.index[0])
+        from_join = np.ones(len(y), dtype=bool)
+    else:
+        before = ~_within(x, date, None)
+        up_to_join = _within(x, None, date)
+        from_join = _within(y, date, None)
+    earlier, later = x.loc[before], y.loc[from_join]
+
+    if adjust != SpliceAdjust.NONE and not earlier.empty and not later.empty:
+        earlier_levels, later_levels = x.loc[up_to_join].dropna(), later.dropna()
+        if earlier_levels.empty or later_levels.empty:
+            raise MqValueError('cannot adjust levels: no valid values at the join')
+        earlier_level, later_level = earlier_levels.iloc[-1], later_levels.iloc[0]
+        if adjust == SpliceAdjust.MULTIPLICATIVE:
+            if earlier_level * later_level <= 0:
+                raise MqValueError(
+                    'cannot adjust levels multiplicatively: the levels at the join are zero or of opposite sign'
+                )
+            if anchor == SpliceAnchor.LATER:
+                earlier = earlier * (later_level / earlier_level)
+            else:
+                later = later * (earlier_level / later_level)
+        elif anchor == SpliceAnchor.LATER:
+            earlier = earlier + (later_level - earlier_level)
+        else:
+            later = later + (earlier_level - later_level)
+    return _concat([earlier, later])
 
 
 @plot_function
@@ -679,7 +972,7 @@ def bucketize(series: pd.Series, aggregate_function: AggregateFunction, period: 
 
     :func:`moving_average`
     """
-    series.index = pd.to_datetime(series.index)
+    series = series.set_axis(pd.to_datetime(series.index))
     period_char = period.value[0].upper()
     frequency_map = {'W': 'W', 'M': FREQ_MONTH_END, 'Q': FREQ_QUARTER_END, 'Y': FREQ_YEAR_END}
     frequency = frequency_map.get(period_char, period_char)
@@ -763,6 +1056,223 @@ def day_countdown(end_date: dt.date, start_date: dt.date = None, business_days: 
         values = (end_day - start_days).astype(np.int64)
 
     return pd.Series(values, index=idx)
+
+
+@plot_function
+def constant(value: float, dates: Union[pd.Series, dt.date, None] = None) -> pd.Series:
+    """
+    Series with the same value on every date
+
+    :param value: value of the series
+    :param dates: series whose dates (or numbers) to use, or a single date. Defaults to every day of the chart's date
+        range
+    :return: constant series
+
+    **Usage**
+
+    Returns :math:`Y_t = value` on the dates of another series, on a single date, or on every calendar day of the
+    current date range. Useful as an input to functions that combine series, for example to replace a range of a
+    series with a fixed level.
+
+    **Examples**
+
+    Zero on the dates of a series:
+
+    >>> x = generate_series(100)
+    >>> constant(0, x)
+
+    A single point:
+
+    >>> constant(1.5, dt.date(2025, 6, 30))
+
+    **See also**
+
+    :func:`replace_range` :func:`line`
+
+    """
+    if dates is None:
+        context = DataContext.current
+        index = pd.date_range(context.start_date, context.end_date, freq=FREQ_DAY)
+    elif isinstance(dates, pd.Series):
+        index = dates.index
+    elif isinstance(dates, dt.date):
+        index = pd.DatetimeIndex([pd.Timestamp(dates)])
+    else:
+        raise MqTypeError('dates must be a series or a date')
+    return pd.Series(value, index=index, dtype=float)
+
+
+def _check_x_values(*values):
+    if all(isinstance(v, dt.date) for v in values):
+        return
+    if all(isinstance(v, Real) and not isinstance(v, bool) for v in values):
+        return
+    raise MqTypeError('x values must all be dates or all be numbers')
+
+
+def _distance(start: Union[dt.date, float], end: Union[dt.date, float]) -> float:
+    if isinstance(start, dt.date):
+        return (_naive_timestamp(end) - _naive_timestamp(start)) / pd.Timedelta(days=1)
+    return end - start
+
+
+def _tenor_days(period: str) -> float:
+    match = re.fullmatch(r'([1-9]\d*)([dwmy])', period)
+    if match is None:
+        raise MqValueError(f'invalid period "{period}": expected a tenor such as 1d, 1w, 1m or 1y')
+    return int(match.group(1)) * _TENOR_DAYS[match.group(2)]
+
+
+def _line_series(
+    origin: Union[dt.date, float],
+    level: float,
+    slope: float,
+    start: Union[dt.date, float],
+    end: Union[dt.date, float, None],
+    extrapolate: Extrapolate,
+    domain: Optional[pd.Series],
+) -> pd.Series:
+    extrapolate = _enum_member(Extrapolate, extrapolate)
+    backward = extrapolate in (Extrapolate.BACKWARD, Extrapolate.BOTH)
+    forward = end is None or extrapolate in (Extrapolate.FORWARD, Extrapolate.BOTH)
+    if isinstance(origin, dt.date):
+        if domain is None:
+            context = DataContext.current
+            first = _naive_timestamp(start)
+            last = first if end is None else _naive_timestamp(end)
+            lo = min(first, pd.Timestamp(context.start_date)) if backward else first
+            hi = max(last, pd.Timestamp(context.end_date)) if forward else last
+            index = pd.date_range(lo, hi, freq=FREQ_DAY)
+        else:
+            _check_time_series(domain)
+            index = domain.index
+        offsets = np.asarray((_timestamps(index) - _naive_timestamp(origin)) / pd.Timedelta(days=1), dtype=float)
+    else:
+        if domain is None:
+            if backward or forward:
+                raise MqValueError('a line over numbers needs a domain series to extend over')
+            index = pd.Index(sorted({float(start), float(end)}))
+        elif pd.api.types.is_numeric_dtype(domain.index):
+            index = domain.index
+        else:
+            raise MqTypeError('domain must be indexed by numbers when the x values are numbers')
+        offsets = np.asarray(index, dtype=float) - origin
+
+    keep = np.ones(len(offsets), dtype=bool)
+    if not backward:
+        keep &= offsets >= _distance(origin, start)
+    if not forward:
+        keep &= offsets <= _distance(origin, end)
+    return pd.Series(level + slope * offsets, index=index)[keep]
+
+
+@plot_function
+def line(
+    x1: Union[dt.date, float],
+    y1: float,
+    x2: Union[dt.date, float],
+    y2: float,
+    extrapolate: Extrapolate = Extrapolate.NONE,
+    domain: Optional[pd.Series] = None,
+) -> pd.Series:
+    """
+    Straight line through two points
+
+    :param x1: x value of the first point: a date or a number
+    :param y1: value at x1
+    :param x2: x value of the second point: a date or a number, the same kind as x1
+    :param y2: value at x2
+    :param extrapolate: extend the line beyond the two points: none, forward, backward or both (default: none)
+    :param domain: series whose dates (or numbers) to evaluate the line on. Defaults to every calendar day for dates
+    :return: series of the line
+
+    **Usage**
+
+    Returns the line through :math:`(x_1, y_1)` and :math:`(x_2, y_2)`:
+
+    :math:`Y_x = y_1 + (y_2 - y_1) \\frac{x - x_1}{x_2 - x_1}`
+
+    For dates, :math:`x - x_1` is measured in calendar days. Without extrapolation the line runs from x1 to x2.
+    Extrapolating extends it to the start and/or end of the chart's date range for dates, or of the domain series.
+    Lines over numbers, such as tenors or strikes, can only be extrapolated over a domain series.
+
+    **Examples**
+
+    Line from 100 to 120 over 2024:
+
+    >>> line(dt.date(2024, 1, 1), 100, dt.date(2024, 12, 31), 120)
+
+    The same line projected forward on the dates of another series:
+
+    >>> line(dt.date(2024, 1, 1), 100, dt.date(2024, 12, 31), 120, Extrapolate.FORWARD, generate_series(1000))
+
+    Line over a curve indexed by tenor in years:
+
+    >>> line(2, 3.5, 10, 4.1)
+
+    **See also**
+
+    :func:`line_slope` :func:`linear_trend` :func:`constant`
+
+    """
+    _check_x_values(x1, x2)
+    span = _distance(x1, x2)
+    if span == 0:
+        raise MqValueError('x1 and x2 must be different')
+    if span < 0:
+        x1, y1, x2, y2, span = x2, y2, x1, y1, -span
+    return _line_series(x1, y1, (y2 - y1) / span, x1, x2, extrapolate, domain)
+
+
+@plot_function
+def line_slope(
+    x1: Union[dt.date, float],
+    y1: float,
+    slope: float,
+    x2: Union[dt.date, float, None] = None,
+    period: str = '1y',
+    extrapolate: Extrapolate = Extrapolate.NONE,
+    domain: Optional[pd.Series] = None,
+) -> pd.Series:
+    """
+    Straight line through a point with a given slope
+
+    :param x1: x value of the point: a date or a number
+    :param y1: value at x1
+    :param slope: change in value per period for dates, or per unit of x for numbers
+    :param x2: where the line ends: a date or a number, the same kind as x1. Defaults to the end of the chart's date
+        range for dates, or of the domain series
+    :param period: tenor the slope is quoted over when x1 is a date, e.g. 1d, 1w, 1m or 1y (default: 1y). A month is
+        365/12 days and a year 365 days
+    :param extrapolate: extend the line beyond x1 and x2: none, forward, backward or both (default: none)
+    :param domain: series whose dates (or numbers) to evaluate the line on. Defaults to every calendar day for dates
+    :return: series of the line
+
+    **Usage**
+
+    Returns the line through :math:`(x_1, y_1)` with the given slope:
+
+    :math:`Y_x = y_1 + slope \\times \\frac{x - x_1}{period}`
+
+    **Examples**
+
+    Line starting at 100 today and rising by 5 a year:
+
+    >>> line_slope(dt.date.today(), 100, 5)
+
+    Line falling by 2bp a month until the end of 2026, drawn back to the start of the chart:
+
+    >>> line_slope(dt.date(2025, 1, 1), 4.25, -0.02, dt.date(2026, 12, 31), '1m', Extrapolate.BACKWARD)
+
+    **See also**
+
+    :func:`line` :func:`linear_trend`
+
+    """
+    _check_x_values(*(v for v in (x1, x2) if v is not None))
+    slope_per_unit = slope / _tenor_days(period) if isinstance(x1, dt.date) else slope
+    start, end = (x1, x2) if x2 is None or _distance(x1, x2) >= 0 else (x2, x1)
+    return _line_series(x1, y1, slope_per_unit, start, end, extrapolate, domain)
 
 
 @requires_session

@@ -25,7 +25,7 @@ from scipy.integrate import odeint
 
 from gs_quant.data import DataContext
 from gs_quant.errors import MqError, MqTypeError, MqValueError
-from gs_quant.timeseries import Returns, Window, normalize_window, returns
+from gs_quant.timeseries import Extrapolate, Returns, Window, normalize_window, returns
 from gs_quant.timeseries.statistics import (
     Direction,
     IntradayDirection,
@@ -38,6 +38,7 @@ from gs_quant.timeseries.statistics import (
     exponential_std,
     generate_series,
     generate_series_intraday,
+    linear_trend,
     max_,
     mean,
     median,
@@ -998,3 +999,30 @@ def test_seir_model():
 
 if __name__ == "__main__":
     pytest.main(args=["test_statistics.py"])
+
+
+def test_linear_trend():
+    dates = pd.bdate_range('2024-01-01', '2024-03-29')
+    days = np.asarray((dates - dates[0]).days, dtype=float)
+    noise = np.where(np.arange(len(dates)) % 2, 0.5, -0.5)
+    x = pd.Series(10 + 0.25 * days + noise, index=dates)
+
+    trend = linear_trend(x)
+    assert trend.index[0] == dates[0] and trend.index[-1] == dates[-1]
+    assert len(trend) == (dates[-1] - dates[0]).days + 1
+    assert trend.diff().dropna().round(2).eq(0.25).all()
+
+    recent = linear_trend(x, dt.date(2024, 3, 1))
+    assert recent.index[0] == pd.Timestamp('2024-03-01')
+
+    with DataContext(dt.date(2024, 1, 1), dt.date(2024, 6, 30)):
+        projected = linear_trend(x, extrapolate=Extrapolate.FORWARD)
+    assert projected.index[-1] == pd.Timestamp('2024-06-30')
+
+    curve = pd.Series([1.0, 2.0, 3.1, 3.9], index=[1.0, 2.0, 3.0, 4.0])
+    assert list(linear_trend(curve).index) == [1.0, 2.0, 3.0, 4.0]
+
+    with pytest.raises(MqValueError):
+        linear_trend(curve, dt.date(2024, 1, 1))
+    with pytest.raises(MqValueError):
+        linear_trend(x.iloc[:1])
