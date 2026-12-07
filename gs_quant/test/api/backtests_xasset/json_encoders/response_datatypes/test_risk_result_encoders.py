@@ -45,26 +45,39 @@ def test_map_result_to_datatype():
 
 
 @pytest.mark.parametrize(
-    'keys, expected_type, expected_first_key',
+    'keys, expected_keys',
     [
-        (['2024-06-11', '2024-06-12'], RiskResultsByDate, dt.date(2024, 6, 11)),
-        (['2024-06-11T10:00:00', '2024-06-11T11:00:00'], RiskResultsByDate, dt.datetime(2024, 6, 11, 10, 0, 0)),
+        (['2024-06-11', '2024-06-12'], (dt.date(2024, 6, 11), dt.date(2024, 6, 12))),
+        (
+            ['2024-06-11T10:00:00', '2024-06-11T11:00:00'],
+            (dt.datetime(2024, 6, 11, 10), dt.datetime(2024, 6, 11, 11)),
+        ),
+        (
+            ['2024-06-11', '2024-06-12T14:30:00+00:00'],
+            (dt.date(2024, 6, 11), dt.datetime(2024, 6, 12, 14, 30, tzinfo=dt.timezone.utc)),
+        ),
+        (
+            ['2024-06-12T14:30:00+00:00', '2024-06-11'],
+            (dt.datetime(2024, 6, 12, 14, 30, tzinfo=dt.timezone.utc), dt.date(2024, 6, 11)),
+        ),
     ],
+    ids=('daily', 'intraday', 'daily-then-live', 'live-then-daily'),
 )
-def test_decode_risk_result(keys, expected_type, expected_first_key):
+def test_decode_risk_result(keys, expected_keys):
     encoded_series_result = {'index': ('a', 'b', 'c'), 'name': 'test', 'values': (1, 2, 3)}
     risk_result = {
         'refs': {'legId': 'uuid_1', 'riskMeasure': 'uuid_2'},
         'result': {k: {'unit': 'EUR', 'result': encoded_series_result, 'type': 'vector'} for k in keys},
     }
     decoded = decode_risk_result(risk_result)
-    assert isinstance(decoded, expected_type)
+    assert isinstance(decoded, RiskResultsByDate)
     assert decoded.refs == {RefType.LEG_ID: 'uuid_1', RefType.RISK_MEASURE: 'uuid_2'}
     assert isinstance(decoded.result, dict)
-    assert len(decoded.result) == 2
-    assert isinstance(decoded.result[expected_first_key], VectorWithData)
-    assert decoded.result[expected_first_key].unit == 'EUR'
-    assert_series_equal(
-        decoded.result[expected_first_key].result,
-        pd.Series(data=[1, 2, 3], index=['a', 'b', 'c'], name='test'),
-    )
+    assert tuple(decoded.result) == expected_keys
+    for key in expected_keys:
+        assert isinstance(decoded.result[key], VectorWithData)
+        assert decoded.result[key].unit == 'EUR'
+        assert_series_equal(
+            decoded.result[key].result,
+            pd.Series(data=[1, 2, 3], index=['a', 'b', 'c'], name='test'),
+        )
