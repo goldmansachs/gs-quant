@@ -20,6 +20,7 @@ import itertools
 import json
 import logging
 import os
+import secrets
 import ssl
 import sys
 import weakref
@@ -349,7 +350,7 @@ class GsSession(ContextBase):
         elif isinstance(domain, Environment):
             self.environment = domain
         else:
-            if domain and "marquee.gs.com" in domain and "dev" not in domain:
+            if domain and ("marquee.gs.com" in domain or "marquee.web.gs.com" in domain) and "dev" not in domain:
                 self.environment = Environment.PROD
             else:
                 self.environment = Environment.DEV
@@ -1155,7 +1156,7 @@ class GsSession(ContextBase):
         application: str = DEFAULT_APPLICATION,
         http_adapter: requests.adapters.HTTPAdapter = None,
         application_version: str = APP_VERSION,
-        domain: Domain = Domain.APP,
+        domain: str = Domain.APP,
         cookies: SimpleCookie = None,
     ) -> 'GsSession':
         """Return an instance of the appropriate session type for the given credentials"""
@@ -1303,14 +1304,14 @@ class PassThroughSession(GsSession):
     __config = None
 
     @classmethod
-    def domain_and_verify(cls, environment_or_domain: str, domain: Optional[str]):
+    def domain_and_verify(cls, environment_or_domain: str, domain: str) -> tuple[str, bool]:
         if cls.__config is None:
             cls.__config = ConfigParser()
             cls.__config.read(os.path.join(os.path.dirname(inspect.getfile(cls)), 'config.ini'))
 
         verify = False
         try:
-            domain = cls.__config[environment_or_domain][domain]
+            domain: str = cls.__config[environment_or_domain][domain]
             verify = True
         except KeyError:
             domain = environment_or_domain
@@ -1326,10 +1327,10 @@ class PassThroughSession(GsSession):
         domain=None,
     ):
         domain = domain if domain is not None else 'AppDomain'
-        domain, verify = self.domain_and_verify(environment, domain)
+        selected_domain, verify = self.domain_and_verify(environment, domain)
 
         super().__init__(
-            domain,
+            selected_domain,
             environment,
             api_version=api_version,
             application=application,
@@ -1338,6 +1339,21 @@ class PassThroughSession(GsSession):
         )
         self._orig_domain = domain
         self.token = token
+
+    @property
+    def _is_marquee(self):
+        return self.domain and "marquee" in self.domain and "gs.com" in self.domain
+
+    def _set_async_headers(self, session_async):
+        session_async.headers.update({'Authorization': f'Bearer {self.token}'})
+        if self._session and self._session.headers and "X-MARQUEE-CSRF-TOKEN" in self._session.headers:
+            csrf = self._session.headers["X-MARQUEE-CSRF-TOKEN"]
+            session_async.headers.update({"X-MARQUEE-CSRF-TOKEN": csrf})
+            session_async.cookies["MARQUEE-CSRF-TOKEN"] = csrf
+        elif self._is_marquee:
+            csrf = secrets.token_urlsafe(16)
+            session_async.headers.update({"X-MARQUEE-CSRF-TOKEN": csrf})
+            session_async.cookies["MARQUEE-CSRF-TOKEN"] = csrf
 
     def init(self, cookies=None):
         if cookies:
@@ -1348,18 +1364,21 @@ class PassThroughSession(GsSession):
                     self._authenticate()
                 session_async = self._session_async
                 if session_async is not None:
-                    session_async.headers.update({'Authorization': f'Bearer {self.token}'})
+                    self._set_async_headers(session_async)
         super().init(cookies)
 
     def _init_async(self):
         client = super()._init_async()
         if self.token:
-            client.headers.update({'Authorization': f'Bearer {self.token}'})
+            self._set_async_headers(client)
         return client
 
     def _authenticate(self):
         self._session.headers.update({'Authorization': f'Bearer {self.token}'})
-
+        if self._is_marquee:
+            csrf = secrets.token_urlsafe(16)
+            self._session.headers.update({"X-MARQUEE-CSRF-TOKEN": csrf})
+            self._session.cookies["MARQUEE-CSRF-TOKEN"] = csrf
 
 try:
     from gs_quant_auth.kerberos.session_kerberos import KerberosSessionMixin
