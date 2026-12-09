@@ -15,34 +15,23 @@ under the License.
 """
 
 import concurrent
-import socket
 from concurrent.futures.thread import ThreadPoolExecutor
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 import requests
 
 from gs_quant.data import DataContext
-from gs_quant.errors import MqUninitialisedError
 from gs_quant.session import GsSession
 from gs_quant.tracing import Tracer, TracingSpan
 
 
-def handle_proxy(url, params):
+def handle_proxy(url: str, params: dict[str, Any]) -> requests.Response:
     try:
-        internal = GsSession.current.is_internal()
-    except MqUninitialisedError:
-        internal = False
-    if internal or socket.getfqdn().split('.')[-2:] == ['gs', 'com']:
-        try:
-            import gs_quant_auth
-
-            proxies = gs_quant_auth.__proxies__
-            response = requests.get(url, params=params, proxies=proxies)
-        except ModuleNotFoundError:
-            raise RuntimeError('You must install gs_quant_auth to be able to use this endpoint')
-    else:
-        response = requests.get(url, params=params)
-    return response
+        from gs_quant.api.utils_internal import handle_proxy as internal_handle_proxy
+        return internal_handle_proxy(url, params)
+    except ModuleNotFoundError:
+        pass
+    return requests.get(url, params=params)
 
 
 class ThreadPoolManager:

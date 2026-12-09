@@ -1185,6 +1185,7 @@ class GsSession(ContextBase):
         elif token:
             if is_gssso:
                 try:
+                    from gs_quant.session_internal import PassThroughGSSSOSession
                     return PassThroughGSSSOSession(
                         environment_or_domain,
                         token,
@@ -1193,29 +1194,35 @@ class GsSession(ContextBase):
                         http_adapter=http_adapter,
                         cookies=cookies,
                     )
-                except NameError:
-                    raise MqUninitialisedError('This option requires gs_quant_auth to be installed')
+                except ImportError:
+                    logger.warning("is_gssso is True but there is no PassThroughGSSSOSession class. PassThroughSession will be used.")
+                    pass
             elif is_marquee_login:
-                return MQLoginSession(
-                    environment_or_domain,
-                    domain=domain,
-                    api_version=api_version,
-                    http_adapter=http_adapter,
-                    application_version=application_version,
-                    application=application,
-                    mq_login_token=token,
-                )
-            else:
-                return PassThroughSession(
-                    environment_or_domain,
-                    token,
-                    api_version=api_version,
-                    application=application,
-                    http_adapter=http_adapter,
-                    domain=domain,
-                )
+                try:
+                    from gs_quant.session_internal import MQLoginSession
+                    return MQLoginSession(
+                        environment_or_domain,
+                        domain=domain,
+                        api_version=api_version,
+                        http_adapter=http_adapter,
+                        application_version=application_version,
+                        application=application,
+                        mq_login_token=token,
+                    )
+                except ImportError:
+                    logger.warning("is_marquee_login is True but there is no MQLoginSession class. PassThroughSession will be used.")
+                    pass
+            return PassThroughSession(
+                environment_or_domain,
+                token,
+                api_version=api_version,
+                application=application,
+                http_adapter=http_adapter,
+                domain=domain,
+            )
         else:
             try:
+                from gs_quant.session_internal import MQLoginSession
                 return MQLoginSession(
                     environment_or_domain,
                     domain=domain,
@@ -1225,10 +1232,8 @@ class GsSession(ContextBase):
                     application=application,
                     mq_login_token=token,
                 )
-            except NameError:
-                raise MqUninitialisedError(
-                    'Unable to obtain MarqueeLogin token. Please use client_id and client_secret to make the query'
-                )
+            except ImportError:
+                raise MqUninitialisedError('Please use client_id and client_secret to make the query')
 
     def is_internal(self) -> bool:
         return False
@@ -1379,138 +1384,3 @@ class PassThroughSession(GsSession):
             csrf = secrets.token_urlsafe(16)
             self._session.headers.update({"X-MARQUEE-CSRF-TOKEN": csrf})
             self._session.cookies["MARQUEE-CSRF-TOKEN"] = csrf
-
-try:
-    from gs_quant_auth.kerberos.session_kerberos import KerberosSessionMixin
-
-    class KerberosSession(KerberosSessionMixin, GsSession):
-        def __init__(
-            self,
-            environment_or_domain: str,
-            api_version: str = API_VERSION,
-            application: str = DEFAULT_APPLICATION,
-            http_adapter: requests.adapters.HTTPAdapter = None,
-            application_version: str = APP_VERSION,
-        ):
-            domain, verify = self.domain_and_verify(environment_or_domain)
-            GsSession.__init__(
-                self,
-                domain,
-                environment_or_domain,
-                api_version=api_version,
-                application=application,
-                verify=verify,
-                http_adapter=http_adapter,
-                application_version=application_version,
-            )
-
-    class PassThroughGSSSOSession(KerberosSessionMixin, GsSession):
-        def __init__(
-            self,
-            environment: str,
-            token,
-            api_version=API_VERSION,
-            application=DEFAULT_APPLICATION,
-            http_adapter=None,
-            csrf_token=None,
-            cookies=None,
-        ):
-            domain, verify = self.domain_and_verify(environment)
-            GsSession.__init__(
-                self,
-                domain,
-                environment,
-                api_version=api_version,
-                application=application,
-                verify=verify,
-                http_adapter=http_adapter,
-            )
-            self.token = token
-            self.csrf_token = csrf_token
-            self.marquee_login = None
-            self.authorization = None
-            self._parse_cookies(cookies)
-
-        def _authenticate(self):
-            if self.marquee_login:
-                cookie = requests.cookies.create_cookie(domain='.gs.com', name='MarqueeLogin', value=self.marquee_login)
-                self._session.cookies.set_cookie(cookie)
-            if self.authorization:
-                self._session.headers.update({'Authorization': f"Bearer {self.authorization}"})
-            if self.token and self.csrf_token:
-                cookie = requests.cookies.create_cookie(domain='.gs.com', name='GSSSO', value=self.token)
-                self._session.cookies.set_cookie(cookie)
-                cookie = requests.cookies.create_cookie(
-                    domain='.gs.com', name='MARQUEE-CSRF-TOKEN', value=self.csrf_token
-                )
-                self._session.cookies.set_cookie(cookie)
-                self._session.headers.update({'X-MARQUEE-CSRF-TOKEN': self.csrf_token})
-            else:
-                self._handle_cookies(self.token)
-
-        def _parse_cookies(self, cookies):
-            if cookies:
-                csrf_token = cookies.get('MARQUEE-CSRF-TOKEN')
-                if csrf_token:
-                    if isinstance(csrf_token, str):
-                        self.csrf_token = csrf_token
-                    else:
-                        self.csrf_token = csrf_token.value
-                marquee_login = cookies.get('MarqueeLogin')
-                if marquee_login:
-                    if isinstance(marquee_login, str):
-                        self.marquee_login = marquee_login
-                    else:
-                        self.marquee_login = marquee_login.value
-                authorization = cookies.get('Authorization')
-                if authorization:
-                    if isinstance(authorization, str):
-                        self.authorization = authorization
-                    else:
-                        self.authorization = authorization.value
-
-        def init(self, cookies=None):
-            if cookies and self._session:
-                self._parse_cookies(cookies)
-                self._authenticate_all_sessions()
-            else:
-                super().init(cookies)
-
-
-except ModuleNotFoundError:
-    pass
-
-try:
-    from gs_quant_auth.kerberos.session_kerberos import MQLoginMixin
-
-    class MQLoginSession(MQLoginMixin, GsSession):
-        def __init__(
-            self,
-            environment_or_domain: str,
-            domain: str = Domain.APP,
-            api_version: str = API_VERSION,
-            application: str = DEFAULT_APPLICATION,
-            http_adapter: requests.adapters.HTTPAdapter = None,
-            application_version: str = APP_VERSION,
-            mq_login_token=None,
-            jwt_token=None,
-        ):
-            selected_domain, verify = self.domain_and_verify(environment_or_domain)
-            if domain == Domain.MDS_WEB:
-                env_config = self._config_for_environment(environment_or_domain)
-                selected_domain = env_config[domain]
-            MQLoginMixin.__init__(self, mq_login_token=mq_login_token, jwt_token=jwt_token)
-            GsSession.__init__(
-                self,
-                selected_domain,
-                environment_or_domain,
-                api_version=api_version,
-                application=application,
-                verify=verify,
-                http_adapter=http_adapter,
-                application_version=application_version,
-            )
-            self._orig_domain = domain
-
-except ModuleNotFoundError:
-    pass
