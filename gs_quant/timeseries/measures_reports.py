@@ -13,6 +13,7 @@ KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
 """
+# Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 
 import datetime as dt
 import math
@@ -46,6 +47,7 @@ from gs_quant.models.risk_model import FactorRiskModel
 from gs_quant.target.reports import PositionSourceType
 from gs_quant.timeseries import beta, correlation, max_drawdown, plot_measure_entity
 from gs_quant.timeseries.algebra import geometrically_aggregate
+from gs_quant.timeseries.helper import SeriesType
 from gs_quant.timeseries.measures import AssetIdentifier, SecurityMaster, _extract_series_from_df
 
 
@@ -1470,7 +1472,10 @@ def portfolio_correlation(
     request_id: Optional[str] = None,
 ) -> pd.Series:
     """
-    Correlation coefficient between the portfolio and the benchmark returns over the stated time frame
+    Correlation coefficient between the portfolio and the benchmark returns over the stated time frame.
+
+    Portfolio returns are daily P&L divided by prior-day AUM. Changes in AUM can include external
+    cash flows or changes in the capital base and must not be used as portfolio returns.
 
     :param report_id: id of performance report
     :param benchmark_id: id of benchmark asset
@@ -1483,15 +1488,10 @@ def portfolio_correlation(
     start_date = DataContext.current.start_time.date()
     end_date = DataContext.current.end_time.date()
     rolling_window = _parse_window(rolling_window)
-    portfolio_pnl = aum(report_id)
-    portfolio_pnl.index = pd.to_datetime(portfolio_pnl.index)
+    portfolio_returns = _get_daily_pnl(report_id)
+    benchmark_returns = _get_benchmark_daily_return(benchmark_id, start_date, end_date)
 
-    security = SecurityMaster.get_asset(benchmark_id, AssetIdentifier.MARQUEE_ID)
-    spot_data_coordinate = security.get_data_coordinate(DataMeasure.SPOT_PRICE)
-    benchmark_pricing = spot_data_coordinate.get_series(start=start_date, end=end_date)
-    benchmark_pricing = benchmark_pricing.sort_index()
-
-    return correlation(portfolio_pnl, benchmark_pricing, rolling_window)
+    return correlation(portfolio_returns, benchmark_returns, rolling_window, type_=SeriesType.RETURNS)
 
 
 @plot_measure_entity(EntityType.REPORT)
