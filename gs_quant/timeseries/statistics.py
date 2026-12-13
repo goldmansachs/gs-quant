@@ -9,6 +9,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+# Portions copyright Guona Chen. Licensed under Apache 2.0 license
 #
 #
 # Marquee Plot Service will attempt to make public functions (not prefixed with _) from this module available.
@@ -1031,12 +1032,17 @@ def percentiles(x: pd.Series, y: Optional[pd.Series] = None, w: Union[Window, in
             res.loc[idx] = percentileofscore(sample, val, kind='mean')
     elif not y.empty:
         min_periods = 0 if isinstance(w.r, pd.DateOffset) else w.r
-        rolling_window = x[: y.index[-1]].rolling(w.w, min_periods)
-        percentile_on_x_index = rolling_window.apply(
-            lambda a: percentileofscore(a, y[a.index[-1] :].iloc[0], kind="mean")
-        )
-        joined_index = pd.concat([x, y], axis=1).index
-        res = percentile_on_x_index.reindex(joined_index, method="ffill")[y.index]
+        distribution = x.to_numpy(dtype=float, na_value=np.nan, copy=True)
+        distribution[~np.isfinite(distribution)] = np.nan
+        right_edges = x.index.searchsorted(y.index, side='right')
+        ranks = []
+        for right, value in zip(right_edges, y):
+            sample = distribution[max(0, right - w.w) : right]
+            if np.count_nonzero(~np.isnan(sample)) < min_periods:
+                ranks.append(np.nan)
+            else:
+                ranks.append(percentileofscore(sample, value, kind='mean'))
+        res = pd.Series(ranks, index=y.index, dtype=float)
     return apply_ramp(res, w)
 
 
