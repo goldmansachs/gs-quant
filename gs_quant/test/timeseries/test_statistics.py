@@ -13,6 +13,7 @@ KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
 """
+# Portions copyright Guona Chen. Licensed under Apache 2.0 license
 
 import datetime as dt
 
@@ -761,6 +762,15 @@ def test_percentiles():
 
     with pytest.raises(ValueError):
         percentiles(x, pd.Series(dtype=float), Window(6, 1))
+
+
+def test_percentiles_ranks_each_observation_between_sample_dates():
+    x = pd.Series([1.0, 10.0, 20.0], index=pd.to_datetime(['2026-01-01', '2026-01-04', '2026-01-05']))
+    y = pd.Series([0.0, 2.0, 30.0], index=pd.to_datetime(['2026-01-02', '2026-01-03', '2026-01-05']))
+
+    result = percentiles(x, y, Window(1, 0))
+
+    assert_series_equal(result, pd.Series([0.0, 100.0, 100.0], index=y.index))
 
 
 def test_percentile():
