@@ -13,6 +13,7 @@ KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
 """
+# Portions copyright Rajdeep Bandyopadhaya. Licensed under Apache 2.0 license
 
 import datetime as dt
 import logging
@@ -370,7 +371,7 @@ def _batch_data_v2(model_id: str, data: dict, data_type: str, max_asset_size: in
 
 
 def batch_and_upload_coverage_data(date: dt.date, gsid_list: list, model_id: str, batch_size: int):
-    update_time = dt.datetime.today().strftime("%Y-%m-%dT%H:%M:%SZ")
+    update_time = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     request_array = [
         {'date': date.strftime('%Y-%m-%d'), 'gsid': gsid, 'riskModel': model_id, 'updateTime': update_time}
         for gsid in set(gsid_list)
