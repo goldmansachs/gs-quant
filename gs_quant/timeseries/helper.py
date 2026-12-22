@@ -423,17 +423,24 @@ def _pandas_roll(s: pd.Series, window_str: str, method_name: str):
     return getattr(s.rolling(window_str), method_name)()
 
 
+class RowWindow(pd.api.indexers.BaseIndexer):
+    """Windows for Series.rolling given as arrays of start (inclusive) and end (exclusive) row positions"""
+
+    def get_window_bounds(self, num_values=0, min_periods=None, center=None, closed=None, step=None):
+        return self.start.astype(np.int64), self.end.astype(np.int64)
+
+
 def rolling_offset(
     s: pd.Series, offset: pd.DateOffset, function: Callable[[np.ndarray], float], method_name: str = None
 ) -> pd.Series:
     """
-    Perform rolling window calculations. If offset has a fixed frequency and method name is provided, will use
+    Perform rolling window calculations. If method name is provided, will use
     `Series.rolling< https://pandas.pydata.org/docs/reference/api/pandas.Series.rolling.html>`_ for best performance.
 
     :param s: time series
     :param offset: window size as a date offset
     :param function: function to call on each window
-    :param method_name: name of method to call on each window (must be a method on Rolling object)
+    :param method_name: name of method to call on each window (function is used if Rolling object has no such method)
     :return: result time series
     """
     # frequencies that can be passed to Series.rolling
@@ -449,5 +456,15 @@ def rolling_offset(
                 t = s.copy(deep=False)
                 t.index = pd.to_datetime(t.index)  # needed for Series.rolling
                 return pd.Series(_pandas_roll(t, window_str, method_name), index=s.index)
+
+        dates = pd.DatetimeIndex(s.index)
+        start = dates.searchsorted(dates - offset, side='right')
+        values = s.astype(np.double)
+        # pandas needs ordered windows and treats inf as missing
+        if dates.is_monotonic_increasing and (np.diff(start) >= 0).all() and not np.isinf(values).any():
+            rolling = values.rolling(RowWindow(start=start, end=dates.searchsorted(dates, side='right')), min_periods=0)
+            native = getattr(rolling, method_name, None)
+            result = native() if native else rolling.apply(function, raw=True)
+            return pd.Series(result.values, index=s.index)
 
     return rolling_apply(s, offset, function)
