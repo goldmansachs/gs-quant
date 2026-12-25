@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -228,7 +230,7 @@ class BackTest(BaseBacktest):
         """
         Get a dataframe showing the PV and other risks and cash on each day in the backtest
         """
-        summary = self.get_risk_summary_df()
+        summary = self.get_risk_summary_df(zero_on_empty_dates=True)
         cash_summary = defaultdict(dict)
         for date, results in self._cash_dict.items():
             for ccy, value in results.items():
