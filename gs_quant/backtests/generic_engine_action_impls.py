@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -401,7 +403,6 @@ class HedgeActionImpl(OrderBasedActionImpl):
                 entry_payment = CashPayment(
                     trade=hedge_trade, effective_date=create_date, direction=-1, transaction_cost_entry=tc_enter
                 )
-                backtest.transaction_cost_entries[create_date].append(tc_enter)
                 tc_exit = TransactionCostEntry(final_date, hedge_trade, self.action.transaction_cost_exit)
                 current_tc_entries.append(tc_exit)
                 exit_payment = (
@@ -409,7 +410,6 @@ class HedgeActionImpl(OrderBasedActionImpl):
                     if final_date <= dt.date.today()
                     else None
                 )
-                backtest.transaction_cost_entries[final_date].append(tc_exit)
                 hedge = Hedge(
                     scaling_portfolio=scaling_portfolio, entry_payment=entry_payment, exit_payment=exit_payment
                 )
