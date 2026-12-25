@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 """
 
 import copy
@@ -725,6 +727,5 @@ class GenericEngine(BacktestBaseEngine):
                         for ccy, cash_paid in cp.cash_paid.items():
                             backtest.cash_dict[d][ccy] += cash_paid
 
-                    current_value = backtest.cash_dict[d], d
-
-                current_value = copy.deepcopy(current_value)
+                if d in backtest.cash_dict:
+                    current_value = copy.deepcopy((backtest.cash_dict[d], d))
