@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 """
 
 import copy
@@ -537,10 +539,16 @@ class GenericEngine(BacktestBaseEngine):
                 else:
                     raise RuntimeError('Hedge trade instrument must be a Portfolio')
 
-                # Add cash payments for hedge entry and exit
+                # Add cash payments for hedge entry and exit, and record their costs only once the hedge is traded
                 backtest.cash_payments[hedge.entry_payment.effective_date].append(hedge.entry_payment)
+                backtest.transaction_cost_entries[hedge.entry_payment.effective_date].append(
+                    hedge.entry_payment.transaction_cost_entry
+                )
                 if hedge.exit_payment is not None:
                     backtest.cash_payments[hedge.exit_payment.effective_date].append(hedge.exit_payment)
+                    backtest.transaction_cost_entries[hedge.exit_payment.effective_date].append(
+                        hedge.exit_payment.transaction_cost_entry
+                    )
 
         # semi path dependent scaling for weighted trades
         if d in backtest.weighted_trades and backtest.weighted_trades[d]:
