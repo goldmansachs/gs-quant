@@ -12,6 +12,7 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -233,6 +234,10 @@ def test_interpolate():
     result = interpolate(x, select_dates, Interpolate.ZERO)
     expected = pd.Series([0.0, 2.0, 0.0, 5.0, 0.0, 7.0, 0.0], index=select_dates)
     assert_series_equal(result, expected, obj="Interpolate zero")
+
+    date_series = pd.Series(range(len(select_dates)), index=select_dates)
+    result = interpolate(x, date_series, Interpolate.ZERO)
+    assert_series_equal(result, expected, obj="Interpolate zero with date series")
 
     result = interpolate(x, select_dates, Interpolate.STEP)
     expected = pd.Series([2.0, 2.0, 2.0, 5.0, 5.0, 7.0, 7.0], index=select_dates)
