@@ -12,15 +12,16 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Olayinka Vaughan. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
 from abc import ABC
-from collections import defaultdict
+from collections import defaultdict, deque
 from copy import deepcopy
 from dataclasses import dataclass, field
 from enum import Enum
-from queue import Queue as FifoQueue
 from typing import Callable, ClassVar, Iterable, Optional, TypeVar, Union
 
 import numpy as np
@@ -805,60 +806,54 @@ class PredefinedAssetBacktest(BaseBacktest):
         self.holdings[inst] += fill.filled_units
 
     def trade_ledger(self):
+        epsilon = 1e-12
         instrument_queues = {}
-        order_pairs = {}
         for o in self.orders:
+            if o.executed_price is None:  # not filled, so it has neither opened nor closed a position
+                continue
             if o.instrument not in instrument_queues:
-                instrument_queues[o.instrument] = (FifoQueue(), FifoQueue())  # (longs, shorts)
+                instrument_queues[o.instrument] = (deque(), deque())  # (longs, shorts)
             longs, shorts = instrument_queues[o.instrument]
-            if o.quantity < 0:
-                shorts.put(o)
-            else:
-                longs.put(o)
-
-        # match up the longs and shorts
-        for inst in instrument_queues.keys():
-            longs, shorts = instrument_queues[inst]
-            open_close_order_pairs = []
-            while not longs.empty() and not shorts.empty():
-                long, short = longs.get(), shorts.get()
-                open_order, close_order = (
-                    (long, short) if long.execution_end_time() < short.execution_end_time() else (short, long)
-                )
-                open_close_order_pairs.append((open_order, close_order))
-
-            # handle unmatched longs or shorts i.e. positions currently open
-            while not longs.empty() or not shorts.empty():
-                unclosed_open_order = longs.get() if not longs.empty() else shorts.get()
-                open_close_order_pairs.append((unclosed_open_order, None))
-            order_pairs[inst] = open_close_order_pairs
+            # keep track of how much of each order is still to be matched
+            (shorts if o.quantity < 0 else longs).append([o, abs(o.quantity)])
 
         trade_df = []
-        for inst in order_pairs.keys():
-            for open_order, close_order in [(o, c) for o, c in order_pairs[inst]]:
-                if close_order:
-                    end_dt = close_order.execution_end_time()
-                    end_value = close_order.executed_price
-                    status = 'closed'
-                else:
-                    end_dt = None
-                    end_value = None
-                    status = 'open'
-                start_dt, open_value = open_order.execution_end_time(), open_order.executed_price
-                long_or_short = np.sign(open_order.quantity)
+        for inst, (longs, shorts) in instrument_queues.items():
+            # match up the longs and shorts, splitting an order when the sizes differ
+            while longs and shorts:
+                long, short = longs[0], shorts[0]
+                units = min(long[1], short[1])
+                open_order, close_order = (
+                    (long[0], short[0])
+                    if long[0].execution_end_time() < short[0].execution_end_time()
+                    else (short[0], long[0])
+                )
+                quantity = units * np.sign(open_order.quantity)
+                open_value, close_value = open_order.executed_price, close_order.executed_price
                 trade_df.append(
                     (
                         inst,
-                        start_dt,
-                        end_dt,
+                        open_order.execution_end_time(),
+                        close_order.execution_end_time(),
                         open_value,
-                        end_value,
-                        status,
-                        (end_value - open_value) * long_or_short if status == 'closed' else None,
+                        close_value,
+                        'closed',
+                        (close_value - open_value) * quantity,
+                        quantity,
                     )
                 )
+                for queue in (longs, shorts):
+                    queue[0][1] -= units
+                    if not queue[0][1] > epsilon:
+                        queue.popleft()
+
+            # handle unmatched longs or shorts i.e. positions currently open
+            for o, units in (*longs, *shorts):
+                quantity = units * np.sign(o.quantity)
+                trade_df.append((inst, o.execution_end_time(), None, o.executed_price, None, 'open', None, quantity))
         return pd.DataFrame(
-            trade_df, columns=['Instrument', 'Open', 'Close', 'Open Value', 'Close Value', 'Status', 'Trade PnL']
+            trade_df,
+            columns=['Instrument', 'Open', 'Close', 'Open Value', 'Close Value', 'Status', 'Trade PnL', 'Quantity'],
         )
 
     def mark_to_market(self, state: dt.datetime, valuation_method: ValuationMethod):
