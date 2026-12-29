@@ -12,6 +12,8 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+
+Portions copyright Olayinka Vaughan. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -20,17 +22,18 @@ from unittest import mock
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import gs_quant.backtests.predefined_asset_engine
 import gs_quant.datetime
-from gs_quant.backtests.actions import AddTradeAction
+from gs_quant.backtests.actions import Action, AddTradeAction
 from gs_quant.backtests.backtest_objects import PredefinedAssetBacktest
 from gs_quant.backtests.core import ValuationFixingType
 from gs_quant.backtests.data_sources import DataManager
-from gs_quant.backtests.order import OrderMarketOnClose, OrderTWAP, TimeWindow
+from gs_quant.backtests.order import OrderAtMarket, OrderMarketOnClose, OrderTWAP, TimeWindow
 from gs_quant.backtests.predefined_asset_engine import PredefinedAssetEngine
 from gs_quant.backtests.strategy import Strategy
-from gs_quant.backtests.triggers import DateTrigger, DateTriggerRequirements, OrdersGeneratorTrigger
+from gs_quant.backtests.triggers import DateTrigger, DateTriggerRequirements, OrdersGeneratorTrigger, TriggerInfo
 from gs_quant.data.core import DataFrequency
 from gs_quant.instrument import IRBondFuture
 
@@ -211,3 +214,82 @@ def test_backtest_predefined():
     assert underlying not in holdings[end]
     assert weights[end][cash_asset] == 1
     assert underlying not in weights[end]
+
+
+class ScheduledOrdersTrigger(OrdersGeneratorTrigger):
+    """Submits an at market order for each quantity scheduled at a given time"""
+
+    def __init__(self, instrument, schedule):
+        super().__init__()
+        self.instrument = instrument
+        self.schedule = schedule
+
+    def get_trigger_times(self) -> list:
+        return []
+
+    def has_triggered(self, state: dt.datetime, backtest: PredefinedAssetBacktest = None) -> TriggerInfo:
+        orders = [OrderAtMarket(self.instrument, q, state, state, 'Test') for q in self.schedule.get(state, [])]
+        return TriggerInfo(True, {Action: orders}) if orders else TriggerInfo(False)
+
+
+def run_scheduled_orders(quantities):
+    """Trade quantities[i] on day i, at prices of 100, 110, 120, 130 and 140"""
+    instrument = IRBondFuture(currency='EUR', name='TestRic')
+    states = [dt.datetime(2021, 1, day, 23) for day in range(4, 9)]
+    prices = [100.0, 110.0, 120.0, 130.0, 140.0]
+    data_mgr = DataManager()
+    data_mgr.add_data_source(
+        pd.Series(prices, index=states), DataFrequency.REAL_TIME, instrument, ValuationFixingType.PRICE
+    )
+    data_mgr.add_data_source(
+        pd.Series(prices, index=[s.date() for s in states]),
+        DataFrequency.DAILY,
+        instrument,
+        ValuationFixingType.PRICE,
+    )
+    trigger = ScheduledOrdersTrigger(instrument, {s: [q] for s, q in zip(states, quantities) if q})
+    engine = PredefinedAssetEngine(data_mgr=data_mgr)
+    backtest = engine.run_backtest(Strategy(None, trigger), start=states[0], end=states[-1], states=states)
+    return backtest, backtest.holdings[instrument], backtest.holdings[backtest.cash_asset]
+
+
+@pytest.mark.parametrize(
+    'quantities, expected',
+    [
+        ([10, 0, -10], [(100, 120, 10, 200)]),
+        ([-10, 0, 10], [(100, 120, -10, -200)]),
+        ([2, -1, -1], [(100, 110, 1, 10), (100, 120, 1, 20)]),
+        ([1, 1, -2], [(100, 120, 1, 20), (110, 120, 1, 10)]),
+        ([1, -3, 2], [(100, 110, 1, 10), (110, 120, -2, -20)]),
+        ([0.3, -0.1, -0.1, -0.1], [(100, 110, 0.1, 1), (100, 120, 0.1, 2), (100, 130, 0.1, 3)]),
+    ],
+)
+def test_trade_ledger_matches_quantities(quantities, expected):
+    backtest, position, cash = run_scheduled_orders(quantities)
+    ledger = backtest.trade_ledger()
+
+    assert (ledger['Status'] == 'closed').all()
+    np.testing.assert_allclose(ledger[['Open Value', 'Close Value', 'Quantity', 'Trade PnL']].astype(float), expected)
+    # everything has been closed out, so the trades must explain all of the cash made
+    assert position == pytest.approx(0)
+    assert ledger['Trade PnL'].sum() == pytest.approx(cash)
+
+
+def test_trade_ledger_partially_closed():
+    backtest, position, _ = run_scheduled_orders([5, -2])
+    ledger = backtest.trade_ledger()
+
+    assert ledger['Status'].tolist() == ['closed', 'open']
+    assert ledger['Quantity'].tolist() == [2, 3]
+    assert ledger['Trade PnL'][0] == 20
+    assert position == 3
+
+
+def test_trade_ledger_ignores_unfilled_orders():
+    # an order submitted at the last state is never filled, so the position is still open
+    backtest, position, _ = run_scheduled_orders([1, 0, 0, 0, -1])
+    ledger = backtest.trade_ledger()
+
+    assert position == 1
+    assert ledger['Status'].tolist() == ['open']
+    assert ledger['Quantity'].tolist() == [1]
