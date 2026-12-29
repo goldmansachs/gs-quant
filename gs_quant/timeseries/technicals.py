@@ -25,7 +25,7 @@ from gs_quant.timeseries import annualize, diff, returns
 
 from ..errors import MqValueError
 from .algebra import subtract
-from .helper import Window, apply_ramp, normalize_window, plot_function
+from .helper import Window, apply_ramp, normalize_window, plot_function, window_cutoff
 from .statistics import exponential_std, mean, std
 
 """
@@ -195,7 +195,7 @@ def smoothed_moving_average(x: pd.Series, w: Union[Window, int, str] = Window(No
         if isinstance(window_size, int):
             window_num_elem = window_size
         else:
-            window_num_elem = len(x[(x.index > (x.index[i] - window_size).date()) & (x.index <= x.index[i])])
+            window_num_elem = len(x[(x.index > window_cutoff(x.index[i], window_size)) & (x.index <= x.index[i])])
         smoothed_moving_averages.iloc[i] = (
             (window_num_elem - 1) * smoothed_moving_averages.iloc[i - 1] + x.iloc[i]
         ) / window_num_elem

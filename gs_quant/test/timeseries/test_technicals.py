@@ -105,6 +105,17 @@ def test_smoothed_moving_average():
     assert_series_equal(result, expected, obj="Smoothed moving average with wider window than series")
 
 
+@pytest.mark.parametrize('window', ['2d', '1w', '1m'])
+@pytest.mark.parametrize('function', [smoothed_moving_average, relative_strength_index])
+def test_date_window_on_datetime_index(function, window):
+    values = np.random.default_rng(0).normal(100, 5, 60)
+    days = pd.date_range('2020-01-01', periods=60)
+    result = function(pd.Series(values, index=days), window)
+    expected = function(pd.Series(values, index=days.date), window)
+    assert not result.empty
+    np.testing.assert_allclose(result.values, expected.values)
+
+
 def test_macd():
     dates = [
         dt.date(2019, 1, 1),
