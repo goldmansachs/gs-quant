@@ -41,6 +41,7 @@ from .datetime import (
 )
 from .helper import (
     Interpolate,
+    RowWindow,
     Window,
     apply_ramp,
     normalize_window,
@@ -61,21 +62,10 @@ try:
 except ImportError:
 
     def rolling_std(x: pd.Series, offset: pd.DateOffset) -> pd.Series:
-        size = len(x)
-        index = x.index
-        results = np.empty(size, dtype=np.double)
-        results[0] = np.nan
-        values = np.array(x.values, dtype=np.double)  # put data into np arrays to save time on slicing later
-
-        start = 0
-        for i in range(1, size):
-            for j in range(start, i + 1):
-                if pd.Timestamp(index[j]) > index[i] - offset:
-                    start = j
-                    break
-            section = values[start : i + 1]
-            results[i] = np.std(section[section == section], ddof=1)
-        return pd.Series(results, index=index, dtype=np.double)
+        dates = pd.DatetimeIndex(x.index)
+        start = np.maximum.accumulate(dates.searchsorted(dates - offset, side='right'))
+        window = RowWindow(start=start, end=np.arange(1, len(x) + 1))
+        return pd.Series(x.astype(np.double).rolling(window, min_periods=0).std().values, index=x.index)
 
 
 def _concat_series(series: list[pd.Series]):
