@@ -12,6 +12,7 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -95,7 +96,7 @@ def backtest_basket(
             rebal_dates = [cal[0] + i * rdelta(months=1) for i in range(num_rebals + 1)]
 
         # Convert the hypothetical weekly/monthly rebalance dates to actual calendar days
-        rebal_dates = [min(cal[cal >= date]) for date in rebal_dates if date < max(cal)]
+        rebal_dates = [min(cal[cal >= date]) for date in rebal_dates if date <= max(cal)]
 
     n = len(cal)
     output_arr = np.zeros(n)
