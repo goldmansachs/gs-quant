@@ -12,6 +12,7 @@ software distributed under the License is distributed on an
 KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
+Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 """
 
 import datetime as dt
@@ -24,7 +25,9 @@ from testfixtures import Replacer
 from testfixtures.mock import Mock
 
 from gs_quant.timeseries import VolReference
-from gs_quant.timeseries.backtesting import Basket, DataContext, MqTypeError, MqValueError, RebalFreq, basket_series
+from gs_quant.timeseries.backtesting import (Basket, DataContext, MqTypeError,
+                                             MqValueError, RebalFreq,
+                                             backtest_basket, basket_series)
 
 
 def test_basket_series():
@@ -90,6 +93,33 @@ def test_basket_series():
     ret_wreb = pd.Series([100.0, 110.0, 120.0, 130.0, 140.0, 150.0, 162.0, 174.0, 186.0, 198.0, 210.0], index=dates)
 
     assert_series_equal(ret_wreb, basket_series([wreb, wreb_2], [1, 1], rebal_freq=RebalFreq.WEEKLY))
+
+
+def test_backtest_basket_rebalances_on_final_weekly_observation():
+    dates = pd.to_datetime(["2025-01-06", "2025-01-13", "2025-01-14"])
+    a = pd.Series([100.0, 200.0, 200.0], index=dates)
+    b = pd.Series([100.0, 100.0, 100.0], index=dates)
+
+    nav_jan_13, weights_jan_13 = backtest_basket(
+        [a.iloc[:2], b.iloc[:2]], [0.5, 0.5], [0.01, 0.01], RebalFreq.WEEKLY
+    )
+    nav_jan_14, weights_jan_14 = backtest_basket([a, b], [0.5, 0.5], [0.01, 0.01], RebalFreq.WEEKLY)
+
+    assert nav_jan_13.iloc[1] == pytest.approx(149.5)
+    assert_series_equal(nav_jan_13, nav_jan_14.iloc[:2], obj="Weekly rebalance on final observation")
+    assert weights_jan_13.iloc[1].tolist() == [0.5, 0.5]
+    assert weights_jan_14.iloc[1].tolist() == [0.5, 0.5]
+
+
+def test_backtest_basket_rebalances_on_final_monthly_observation():
+    dates = pd.to_datetime(["2024-01-31", "2024-02-29"])
+    a = pd.Series([100.0, 200.0], index=dates)
+    b = pd.Series([100.0, 100.0], index=dates)
+
+    nav, weights = backtest_basket([a, b], [0.5, 0.5], [0.01, 0.01], RebalFreq.MONTHLY)
+
+    assert nav.iloc[1] == pytest.approx(149.5)
+    assert weights.iloc[1].tolist() == [0.5, 0.5]
 
 
 def _mock_spot_data():
