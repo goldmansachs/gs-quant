@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime
 
 
 class ReportGenerateTemplateId(EnumBase, Enum):    
@@ -31,110 +31,92 @@ class ReportGenerateTemplateId(EnumBase, Enum):
     analytics_factor_risk_pdf = 'analytics-factor-risk-pdf'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AumTimeseriesDataPoint(Base):
-    date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    aum: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    date: Date | None = None
+    aum: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AumTimeseries(Base):
-    data: Optional[tuple[AumTimeseriesDataPoint, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    data: tuple[AumTimeseriesDataPoint | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ParametersOverrides(Base):
-    csa_term: Optional[str] = field(default=None, metadata=field_metadata)
-    pricing_location: Optional[PricingLocation] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    csa_term: str | None = None
+    pricing_location: PricingLocation | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ReportGenerateRequest(Base):
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    report_id: Optional[str] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    template_id: Optional[ReportGenerateTemplateId] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    end_date: Date | None = None
+    report_id: str | None = None
+    start_date: Date | None = None
+    template_id: ReportGenerateTemplateId | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ReportRescheduleRequest(Base):
-    report_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    report_ids: tuple[str, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ReportWithParametersOverrides(Base):
-    report_id: Optional[str] = field(default=None, metadata=field_metadata)
-    parameters: Optional[ParametersOverrides] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    report_id: str | None = None
+    parameters: ParametersOverrides | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ReportToggleEntityRequest(Base):
-    type_: Optional[str] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    user: Optional[User] = field(default=None, metadata=field_metadata)
-    is_delete: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    type_: str | None = renamed('type')
+    id_: str | None = renamed('id')
+    user: User | None = None
+    is_delete: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ReportBatchScheduleRequest(Base):
-    reports: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    reports_with_parameters_overrides: Optional[tuple[ReportWithParametersOverrides, ...]] = field(default=None, metadata=field_metadata)
-    time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    use_close_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    parameters: Optional[ReportParameters] = field(default=None, metadata=field_metadata)
-    priority: Optional[ReportJobPriority] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    reports: tuple[str, ...] | None = None
+    reports_with_parameters_overrides: tuple[ReportWithParametersOverrides, ...] | None = None
+    time: DateTime | None = None
+    end_date: Date | None = None
+    use_close_date: Date | None = None
+    start_date: Date | None = None
+    parameters: ReportParameters | None = None
+    priority: ReportJobPriority | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ReportJob(Base):
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    use_close_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    elapsed_time: Optional[float] = field(default=None, metadata=field_metadata)
-    percentage_complete: Optional[float] = field(default=None, metadata=field_metadata)
-    execution_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    measures: Optional[tuple[ReportMeasures, ...]] = field(default=None, metadata=field_metadata)
-    parameters: Optional[ReportParameters] = field(default=None, metadata=field_metadata)
-    parent_id: Optional[str] = field(default=None, metadata=field_metadata)
-    position_source_id: Optional[str] = field(default=None, metadata=field_metadata)
-    position_source_type: Optional[PositionSourceType] = field(default=None, metadata=field_metadata)
-    report_id: Optional[str] = field(default=None, metadata=field_metadata)
-    report_type: Optional[ReportType] = field(default=None, metadata=field_metadata)
-    status: Optional[ReportStatus] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    report_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    priority: Optional[ReportJobPriority] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start_date: Date | None = None
+    end_date: Date | None = None
+    time: DateTime | None = None
+    use_close_date: Date | None = None
+    elapsed_time: float | None = None
+    percentage_complete: float | None = None
+    execution_time: DateTime | None = None
+    id_: str | None = renamed('id')
+    measures: tuple[ReportMeasures, ...] | None = None
+    parameters: ReportParameters | None = None
+    parent_id: str | None = None
+    position_source_id: str | None = None
+    position_source_type: PositionSourceType | None = None
+    report_id: str | None = None
+    report_type: ReportType | None = None
+    status: ReportStatus | None = None
+    owner_id: str | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    report_ids: tuple[str, ...] | None = None
+    priority: ReportJobPriority | None = None
+    name: str | None = name_field()

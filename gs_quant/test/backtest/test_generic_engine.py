@@ -35,6 +35,7 @@ from gs_quant.backtests.actions import (
 from gs_quant.backtests.backtest_objects import (
     AggregateTransactionModel,
     BackTest,
+    ConstantCashAccrualModel,
     ConstantTransactionModel,
     ScaledTransactionModel,
     TransactionAggType,
@@ -879,19 +880,38 @@ def test_serialisation(mocker):
     dt2 = dt.datetime(2024, 4, 12, 10, 7, 57)
     sample_data_source = GsDataSource('DATASET_ABC', 'ASSET123', d1, d2)
     generic_data_source = GenericDataSource(s, MissingDataStrategy.fill_forward)
+    swap = IRSwap(PayReceive.Pay, '10y', Currency.USD, effective_date=d1, notional_amount=1e6, name='dated_swap')
+    scaled_cost = ScaledTransactionModel(FXDelta(aggregation_level='type'), 0.01)
+    aggregate_cost = AggregateTransactionModel(
+        (ConstantTransactionModel(5), ScaledTransactionModel('notional_amount', 0.0001)), TransactionAggType.MAX
+    )
     # Actions to check
-    add_trade_action_1 = AddTradeAction(call, '1m', name='Action1')
-    add_trade_action_2 = AddTradeAction(call, d1, name='Action2')
-    add_trade_action_3 = AddTradeAction(call, d2, name='Action3')
-    hedge_action = HedgeAction(FXDelta(aggregation_level='type'), hedge, name='HedgeAction')
-    exit_trade_action = ExitTradeAction('2y_call', name='ExitAction1')
-    exit_all_trades_action = ExitAllPositionsAction(name='ExitEverything')
+    add_trade_action_1 = AddTradeAction(call, '1m', name='Action1', transaction_cost=scaled_cost)
+    add_trade_action_2 = AddTradeAction(call, d1, name='Action2', transaction_cost=aggregate_cost)
+    add_trade_action_3 = AddTradeAction(call, d2, name='Action3', transaction_cost=ConstantTransactionModel(2))
+    hedge_action = HedgeAction(
+        FXDelta(aggregation_level='type'),
+        Portfolio((hedge,), name='hedges'),
+        name='HedgeAction',
+        transaction_cost=aggregate_cost,
+    )
+    exit_trade_action = ExitTradeAction('2y_call', name='ExitAction1', transaction_cost=scaled_cost)
+    exit_all_trades_action = ExitAllPositionsAction(name='ExitEverything', transaction_cost=ConstantTransactionModel(1))
     add_scaled_trade = AddScaledTradeAction(
         priceables=call,
         trade_duration='1b',
         scaling_level=100,
-        scaling_type=ScalingActionType.NAV,
+        scaling_type=ScalingActionType.risk_measure,
+        scaling_risk=FXDelta(aggregation_level='type', currency='local'),
         name='QuantityScaledAction1',
+        transaction_cost=scaled_cost,
+    )
+    add_weighted_trade = AddWeightedTradeAction(
+        Portfolio((call, hedge), name='weighted'),
+        '1m',
+        name='WeightedAction',
+        scaling_risk=FXDelta,
+        transaction_cost=aggregate_cost,
     )
 
     # Triggers to check (randomly assign actions to triggers to cover all above actions)
@@ -908,9 +928,9 @@ def test_serialisation(mocker):
         AggregateTrigger(AggregateTriggerRequirements((date_trigger, periodic_trigger)), add_scaled_trade),
         NotTrigger(NotTriggerRequirements(date_trigger)),
         PortfolioTrigger(PortfolioTriggerRequirements('len', 2)),
-        MeanReversionTrigger(MeanReversionTriggerRequirements(sample_data_source, 1.5, 0, 5)),
+        MeanReversionTrigger(MeanReversionTriggerRequirements(sample_data_source, 1.5, 0, 5), add_weighted_trade),
     )
-    strategy = Strategy(None, triggers)
+    strategy = Strategy(swap, triggers, ConstantCashAccrualModel(0.02))
 
     # Test to_dict()
     strategy_dict = strategy.to_dict()
@@ -921,6 +941,8 @@ def test_serialisation(mocker):
     strategy_json = json.dumps(strategy.to_dict(), cls=JSONEncoder)
     reconstituted_strategy = Strategy.from_json(strategy_json)
     assert reconstituted_strategy == strategy
+    assert Strategy.from_json(strategy.to_json()) == strategy
+    assert json.loads(strategy.to_json())['initial_portfolio'][0]['effective_date'] == '2023-04-11'
 
 
 @patch.object(GenericEngine, 'new_pricing_context', mock_pricing_context)

@@ -12,7 +12,7 @@
     "mqSymbol": "SPX",
     "parameters": {
       "tradingParameters": {
-        "quantity": 1,
+        "quantity": 1.0,
         "rollFrequency": "1m",
         "scalingMethod": "fixedQuantity"
       },
@@ -25,7 +25,7 @@
             "strikePrice": "ATMF",
             "optionType": "Call",
             "optionStyle": "European",
-            "numberOfOptions": 10,
+            "numberOfOptions": 10.0,
             "premium": 0.0,
             "assetClass": "Equity",
             "type": "Option"

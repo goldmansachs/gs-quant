@@ -28,9 +28,6 @@ For methods of this class, see :doc:`gs_quant.base.Priceable`
    .. autoattribute:: currency
    
    
-   .. autoattribute:: dataclass_json_config
-   
-   
    .. autoattribute:: designated_maturity
    
    

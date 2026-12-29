@@ -349,11 +349,10 @@ class GsSession(ContextBase):
             self.environment = Environment[environment]
         elif isinstance(domain, Environment):
             self.environment = domain
+        elif domain:
+            self.environment = self._environment_for_domain(domain)
         else:
-            if domain and ("marquee.gs.com" in domain or "marquee.web.gs.com" in domain) and "dev" not in domain:
-                self.environment = Environment.PROD
-            else:
-                self.environment = Environment.DEV
+            self.environment = Environment.DEV
         self.api_version = api_version
         self.application = application
         self.verify = verify
@@ -1086,6 +1085,29 @@ class GsSession(ContextBase):
 
         return cls.__config[environment]
 
+    @staticmethod
+    def _environment_for_domain(domain: str) -> Environment:
+        """Infer the environment of a session URL.
+
+        Hosts under a parent domain of the config.ini URLs map to DEV or QA by their dev or qa marker and to PROD
+        otherwise, local hosts map to PROD and any other host to DEV.
+        """
+        host = urllib3.util.parse_url(domain).host or ''
+        if host in ('localhost', '127.0.0.1'):
+            return Environment.PROD
+        parents = {
+            '.'.join(urllib3.util.parse_url(url).host.split('.')[-2:])
+            for env in Environment
+            for url in GsSession._config_for_environment(env.name).values()
+        }
+        if not any(host == parent or host.endswith(f'.{parent}') for parent in parents):
+            return Environment.DEV
+        if '-dev' in host or 'dev.' in host:
+            return Environment.DEV
+        if '-qa' in host or 'qa.' in host:
+            return Environment.QA
+        return Environment.PROD
+
     @classmethod
     def use(
         cls,
@@ -1270,6 +1292,7 @@ class OAuth2Session(GsSession):
         if environment not in (Environment.PROD.name, Environment.QA.name, Environment.DEV.name):
             env_config = self._config_for_environment(Environment.DEV.name)
             url = environment
+            environment = Environment.DEV.name
         else:
             env_config = self._config_for_environment(environment)
             url = env_config[domain]

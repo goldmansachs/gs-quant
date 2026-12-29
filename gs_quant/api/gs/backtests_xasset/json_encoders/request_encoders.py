@@ -14,6 +14,7 @@ specific language governing permissions and limitations
 under the License.
 """
 
+from collections.abc import Mapping
 from typing import Any, Iterable
 
 from gs_quant.base import EnumBase
@@ -47,6 +48,13 @@ def legs_decoder(data: Any):
         i.name = cur_name
         name_idx += 1
     return result
+
+
+def _decode_mapping_legs(data: Any):
+    if not isinstance(data, (list, tuple)) or not any(isinstance(leg, Mapping) for leg in data):
+        return data
+    decoded = iter(legs_decoder([leg for leg in data if isinstance(leg, Mapping)]))
+    return tuple(next(decoded) if isinstance(leg, Mapping) else leg for leg in data)
 
 
 def legs_encoder(data: Iterable[Instrument]):

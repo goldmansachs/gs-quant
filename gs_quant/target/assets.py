@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, DictLike, EnumBase, InstrumentBase, Polymorphic, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime
 
 
 class AllocatorType(EnumBase, Enum):    
@@ -114,431 +114,385 @@ class CommoditySubFamily(EnumBase, Enum):
     NG = 'NG'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AssetMetadata(Base):
-    version_timestamp: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    version_timestamp: DateTime | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Benchmark(Base):
-    asset_id: Optional[str] = field(default=None, metadata=field_metadata)
-    value: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
+    asset_id: str | None = None
+    value: float | None = None
+    name: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodityEUNaturalGasHub(Base):
-    region: Optional[str] = field(default=None, metadata=field_metadata)
-    hub_type: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    region: str | None = None
+    hub_type: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodityNaturalGasHub(Base):
-    region: Optional[str] = field(default=None, metadata=field_metadata)
-    pipelines: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    platts_codes: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    region: str | None = None
+    pipelines: tuple[str | None, ...] | None = None
+    platts_codes: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodityPowerAggregatedNodes(Base):
-    ISO: Optional[str] = field(default=None, metadata=field_metadata)
-    aggregate_type: Optional[str] = field(default=None, metadata=field_metadata)
-    location_name: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    ISO: str | None = renamed('ISO')
+    aggregate_type: str | None = None
+    location_name: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodityPowerNode(Base):
-    ISO: Optional[str] = field(default=None, metadata=field_metadata)
-    location_name: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    ISO: str | None = renamed('ISO')
+    location_name: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodityReferencePriceParameters(Base):
-    commodity_base: Optional[str] = field(default=None, metadata=field_metadata)
-    commodity_details: Optional[str] = field(default=None, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    unit: Optional[str] = field(default=None, metadata=field_metadata)
-    exchange_id: Optional[str] = field(default=None, metadata=field_metadata)
-    publication: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    commodity_base: str | None = None
+    commodity_details: str | None = None
+    currency: str | None = None
+    unit: str | None = None
+    exchange_id: str | None = None
+    publication: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FutureContract(Base):
-    future_market_marquee_id: Optional[str] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    future_market_marquee_id: str | None = None
+    contract: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FutureMarket(Base):
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    period_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    product_group: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    exchange: str | None = None
+    period_frequency: str | None = None
+    product_group: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class NumberRange(Base):
-    lower_bound: Optional[float] = field(default=None, metadata=field_metadata)
-    upper_bound: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    lower_bound: float | None = None
+    upper_bound: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class People(Base):
-    portfolio_managers: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    portfolio_managers: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WeatherIndexParameters(Base):
-    data_provider: Optional[str] = field(default=None, metadata=field_metadata)
-    weather_station: Optional[str] = field(default=None, metadata=field_metadata)
-    reference_level_amount: Optional[float] = field(default=None, metadata=field_metadata)
-    reference_level_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    weather_station_fallback: Optional[str] = field(default=None, metadata=field_metadata)
-    weather_station_second_fallback: Optional[str] = field(default=None, metadata=field_metadata)
-    alternative_data_provider: Optional[str] = field(default=None, metadata=field_metadata)
-    synoptic_data_fallback: Optional[str] = field(default=None, metadata=field_metadata)
-    adjustment_to_fallback_weather_station: Optional[str] = field(default=None, metadata=field_metadata)
-    primary_disruption_fallbacks: Optional[str] = field(default=None, metadata=field_metadata)
-    secondary_disruption_fallbacks: Optional[str] = field(default=None, metadata=field_metadata)
-    final_edited_data: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    data_provider: str | None = None
+    weather_station: str | None = None
+    reference_level_amount: float | None = None
+    reference_level_unit: str | None = None
+    weather_station_fallback: str | None = None
+    weather_station_second_fallback: str | None = None
+    alternative_data_provider: str | None = None
+    synoptic_data_fallback: str | None = None
+    adjustment_to_fallback_weather_station: str | None = None
+    primary_disruption_fallbacks: str | None = None
+    secondary_disruption_fallbacks: str | None = None
+    final_edited_data: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AssetStats(Base):
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    period: Optional[AssetStatsPeriod] = field(default=None, metadata=field_metadata)
-    type_: Optional[AssetStatsType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    stats: Optional[PerformanceStats] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    last_updated_time: DateTime | None = None
+    period: AssetStatsPeriod | None = None
+    type_: AssetStatsType | None = renamed('type')
+    stats: PerformanceStats | None = None
+    start_date: Date | None = None
+    end_date: Date | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodConfigParameters(Base):
-    infra: str = field(default=None, metadata=field_metadata)
-    field_history: tuple[DictBase, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    infra: str | None = None
+    field_history: tuple[DictLike | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CreditBasketParameters(Base):
-    index_calculation_type: Optional[IndexCalculationType] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    initial_pricing_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    index_notes: Optional[str] = field(default=None, metadata=field_metadata)
-    on_behalf_of: Optional[str] = field(default=None, metadata=field_metadata)
-    valuation_source: Optional[BasketValuationSource] = field(default=None, metadata=field_metadata)
-    quote_time: Optional[str] = field(default=None, metadata=field_metadata)
-    official_side: Optional[Side] = field(default=None, metadata=field_metadata)
-    quoting_type: Optional[QuoteType] = field(default=None, metadata=field_metadata)
-    weighting_type: Optional[WeightingType] = field(default=None, metadata=field_metadata)
-    close_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    clone_parent_id: Optional[str] = field(default=None, metadata=field_metadata)
-    hedge_id: Optional[str] = field(default=None, metadata=field_metadata)
-    portfolio_id: Optional[str] = field(default=None, metadata=field_metadata)
-    index_approval_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    credit_basket_type: Optional[CreditBasketType] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    index_calculation_type: IndexCalculationType | None = None
+    currency: Currency | None = None
+    initial_pricing_date: Date | None = None
+    index_notes: str | None = None
+    on_behalf_of: str | None = None
+    valuation_source: BasketValuationSource | None = None
+    quote_time: str | None = None
+    official_side: Side | None = None
+    quoting_type: QuoteType | None = None
+    weighting_type: WeightingType | None = None
+    close_time: DateTime | None = None
+    clone_parent_id: str | None = None
+    hedge_id: str | None = None
+    portfolio_id: str | None = None
+    index_approval_ids: tuple[str | None, ...] | None = None
+    credit_basket_type: CreditBasketType | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgeFundParameters(Base):
-    aum: Optional[float] = field(default=None, metadata=field_metadata)
-    strategy_aum: Optional[float] = field(default=None, metadata=field_metadata)
-    aum_range: Optional[NumberRange] = field(default=None, metadata=field_metadata)
-    strategy_aum_range: Optional[NumberRange] = field(default=None, metadata=field_metadata)
-    disclaimers: Optional[str] = field(default=None, metadata=field_metadata)
-    first_close_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    final_close_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    market_cap_category: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    marketing_status: Optional[str] = field(default=None, metadata=field_metadata)
-    preferences: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    regional_focus: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    risk_taking_model: Optional[str] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    strategy_description: Optional[str] = field(default=None, metadata=field_metadata)
-    targeted_gross_exposure: Optional[NumberRange] = field(default=None, metadata=field_metadata)
-    targeted_net_exposure: Optional[NumberRange] = field(default=None, metadata=field_metadata)
-    targeted_num_of_investments: Optional[NumberRange] = field(default=None, metadata=field_metadata)
-    targeted_num_of_positions_short: Optional[NumberRange] = field(default=None, metadata=field_metadata)
-    targeted_num_of_positions_long: Optional[NumberRange] = field(default=None, metadata=field_metadata)
-    turnover: Optional[str] = field(default=None, metadata=field_metadata)
-    vehicle_type: Optional[str] = field(default=None, metadata=field_metadata)
-    vintage_name: Optional[str] = field(default=None, metadata=field_metadata)
-    vintage: Optional[int] = field(default=None, metadata=field_metadata)
-    last_returns_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    open_to_sma: Optional[bool] = field(default=None, metadata=config(field_name='openToSMA', exclude=exclude_none))
-    open_to_portable_alpha: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    aum: float | None = None
+    strategy_aum: float | None = None
+    aum_range: NumberRange | None = None
+    strategy_aum_range: NumberRange | None = None
+    disclaimers: str | None = None
+    first_close_date: Date | None = None
+    final_close_date: Date | None = None
+    market_cap_category: tuple[str | None, ...] | None = None
+    marketing_status: str | None = None
+    preferences: DictLike | None = None
+    regional_focus: tuple[str | None, ...] | None = None
+    risk_taking_model: str | None = None
+    strategy: str | None = None
+    strategy_description: str | None = None
+    targeted_gross_exposure: NumberRange | None = None
+    targeted_net_exposure: NumberRange | None = None
+    targeted_num_of_investments: NumberRange | None = None
+    targeted_num_of_positions_short: NumberRange | None = None
+    targeted_num_of_positions_long: NumberRange | None = None
+    turnover: str | None = None
+    vehicle_type: str | None = None
+    vintage_name: str | None = None
+    vintage: int | None = None
+    last_returns_date: Date | None = None
+    open_to_sma: bool | None = renamed('openToSMA')
+    open_to_portable_alpha: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecuritiesLendingLoan(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    fund_id: str = field(default=None, metadata=field_metadata)
-    lender_id: str = field(default=None, metadata=field_metadata)
-    borrower_id: str = field(default=None, metadata=field_metadata)
-    loan_status: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_status: Optional[str] = field(default=None, metadata=field_metadata)
-    collateral_type: Optional[str] = field(default=None, metadata=field_metadata)
-    loan_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    adjustment_ind: Optional[bool] = field(default=None, metadata=field_metadata)
-    country_of_issue: Optional[str] = field(default=None, metadata=field_metadata)
-    input_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    security_settle_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    cash_settle_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    term_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    return_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    fund_id: str | None = None
+    lender_id: str | None = None
+    borrower_id: str | None = None
+    loan_status: str | None = None
+    settlement_status: str | None = None
+    collateral_type: str | None = None
+    loan_currency: Currency | None = None
+    adjustment_ind: bool | None = None
+    country_of_issue: str | None = None
+    input_date: Date | None = None
+    effective_date: Date | None = None
+    security_settle_date: Date | None = None
+    cash_settle_date: Date | None = None
+    term_date: Date | None = None
+    return_date: Date | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ShareClassParameters(Base):
-    active_liquidity_fee: Optional[float] = field(default=None, metadata=field_metadata)
-    additional_provisions: Optional[str] = field(default=None, metadata=field_metadata)
-    benchmark: Optional[Benchmark] = field(default=None, metadata=field_metadata)
-    class_fees: Optional[float] = field(default=None, metadata=field_metadata)
-    class_type: Optional[str] = field(default=None, metadata=field_metadata)
-    early_redemption_fee: Optional[float] = field(default=None, metadata=field_metadata)
-    expense_ratio_gross: Optional[float] = field(default=None, metadata=field_metadata)
-    expense_ratio_net: Optional[float] = field(default=None, metadata=field_metadata)
-    share_class_type: Optional[str] = field(default=None, metadata=field_metadata)
-    gate: Optional[float] = field(default=None, metadata=field_metadata)
-    gate_type: Optional[str] = field(default=None, metadata=field_metadata)
-    hurdle: Optional[float] = field(default=None, metadata=field_metadata)
-    hurdle_type: Optional[str] = field(default=None, metadata=field_metadata)
-    investment_manager: Optional[str] = field(default=None, metadata=field_metadata)
-    investment_type: Optional[str] = field(default=None, metadata=field_metadata)
-    institutional_share_class: Optional[bool] = field(default=None, metadata=field_metadata)
-    lockup: Optional[float] = field(default=None, metadata=field_metadata)
-    lockup_type: Optional[str] = field(default=None, metadata=field_metadata)
-    management_fee: Optional[float] = field(default=None, metadata=field_metadata)
-    minimum_subscription: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    number_of_shares: Optional[float] = field(default=None, metadata=field_metadata)
-    performance_fee: Optional[float] = field(default=None, metadata=field_metadata)
-    redemption_notice_period: Optional[float] = field(default=None, metadata=field_metadata)
-    redemption_period: Optional[str] = field(default=None, metadata=field_metadata)
-    share_class_currency: Optional[str] = field(default=None, metadata=field_metadata)
-    side_pocket: Optional[str] = field(default=None, metadata=field_metadata)
-    status: Optional[str] = field(default=None, metadata=field_metadata)
-    sub_category: Optional[str] = field(default=None, metadata=field_metadata)
-    term_type: Optional[str] = field(default=None, metadata=field_metadata)
-    carried_interest_waterfall: Optional[str] = field(default=None, metadata=field_metadata)
-    preferred_return: Optional[float] = field(default=None, metadata=field_metadata)
-    catch_up: Optional[str] = field(default=None, metadata=field_metadata)
-    commitment_period: Optional[float] = field(default=None, metadata=field_metadata)
-    investment_deployment_period: Optional[float] = field(default=None, metadata=field_metadata)
-    harvest_period: Optional[float] = field(default=None, metadata=field_metadata)
-    extension_rights: Optional[str] = field(default=None, metadata=field_metadata)
+    active_liquidity_fee: float | None = None
+    additional_provisions: str | None = None
+    benchmark: Benchmark | None = None
+    class_fees: float | None = None
+    class_type: str | None = None
+    early_redemption_fee: float | None = None
+    expense_ratio_gross: float | None = None
+    expense_ratio_net: float | None = None
+    share_class_type: str | None = None
+    gate: float | None = None
+    gate_type: str | None = None
+    hurdle: float | None = None
+    hurdle_type: str | None = None
+    investment_manager: str | None = None
+    investment_type: str | None = None
+    institutional_share_class: bool | None = None
+    lockup: float | None = None
+    lockup_type: str | None = None
+    management_fee: float | None = None
+    minimum_subscription: float | None = None
+    name: str | None = None
+    number_of_shares: float | None = None
+    performance_fee: float | None = None
+    redemption_notice_period: float | None = None
+    redemption_period: str | None = None
+    share_class_currency: str | None = None
+    side_pocket: str | None = None
+    status: str | None = None
+    sub_category: str | None = None
+    term_type: str | None = None
+    carried_interest_waterfall: str | None = None
+    preferred_return: float | None = None
+    catch_up: str | None = None
+    commitment_period: float | None = None
+    investment_deployment_period: float | None = None
+    harvest_period: float | None = None
+    extension_rights: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class TemporalPeople(Base):
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    people: Optional[People] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start_date: Date | None = None
+    end_date: Date | None = None
+    people: People | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class TemporalXRef(Base):
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    identifiers: Optional[XRef] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start_date: Date | None = None
+    end_date: Date | None = None
+    identifiers: XRef | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AssetGetRequestPathSchema(Base):
-    limit: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    offset: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    scroll: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    scroll_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    as_of_time: Optional[tuple[datetime.datetime, ...]] = field(default=None, metadata=field_metadata)
-    field_: Optional[tuple[str, ...]] = field(default=None, metadata=config(field_name='field', exclude=exclude_none))
-    fields: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    order_by: Optional[tuple[Union[DictBase, str], ...]] = field(default=None, metadata=field_metadata)
-    next_rebalance_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    asset_classifications_digital_asset_class: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    sectors: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ticker: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    valoren: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_payer_currency: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    styles: Optional[tuple[tuple[str, ...], ...]] = field(default=None, metadata=field_metadata)
-    short_name: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    currency: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rating_moodys: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    identifier: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rcic: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name_raw: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_receiver_currency: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    primary_country_ric: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    listed: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    delisted: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_floating_rate_option: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    first_close_date: Optional[tuple[Union[Op, datetime.date], ...]] = field(default=None, metadata=field_metadata)
-    pair_calculation: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    mic: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rating_fitch: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    cusip: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    is_legacy_pair_basket: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_index: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_classifications_digital_asset_sector: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    display_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    isin: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_strike_type: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_cap_floor: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_classifications_underliers_asset_class: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    last_updated_since: Optional[tuple[datetime.datetime, ...]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    exchange: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    coin_metrics_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ric: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    trading_restriction: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    bbid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    underlying_asset_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    bbid_equivalent: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_index1_tenor: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    vintage_name: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_classifications_is_primary: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    tsdb_shortname: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    live_date: Optional[tuple[Union[Op, datetime.date], ...]] = field(default=None, metadata=field_metadata)
-    prime_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    description: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_classifications_is_country_primary: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    sedol: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    default_backcast: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    final_close_date: Optional[tuple[Union[Op, datetime.date], ...]] = field(default=None, metadata=field_metadata)
-    wpk: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    id_: Optional[tuple[str, ...]] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    bcid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    last_rebalance_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    rating_second_highest: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    region: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_payer_spread: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rating_linear: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    type_: Optional[tuple[Union[AssetType, RiskModelType], ...]] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    asset_parameters_index2_tenor: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rating_standard_and_poors: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_classifications_digital_asset_subsector: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_fee_currency: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_parameters_receiver_spread: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    limit: tuple[str, ...] | None = None
+    offset: tuple[str, ...] | None = None
+    scroll: tuple[str, ...] | None = None
+    scroll_id: tuple[str, ...] | None = None
+    as_of_time: tuple[DateTime, ...] | None = None
+    field_: tuple[str, ...] | None = renamed('field')
+    fields: tuple[str, ...] | None = None
+    order_by: tuple[DictLike | str, ...] | None = None
+    next_rebalance_date: tuple[Date, ...] | None = None
+    asset_classifications_digital_asset_class: tuple[str, ...] | None = None
+    sectors: tuple[str, ...] | None = None
+    ticker: tuple[str, ...] | None = None
+    valoren: tuple[str, ...] | None = None
+    asset_parameters_payer_currency: tuple[str, ...] | None = None
+    styles: tuple[tuple[str, ...], ...] | None = None
+    short_name: tuple[str, ...] | None = None
+    currency: tuple[str, ...] | None = None
+    rating_moodys: tuple[str, ...] | None = None
+    identifier: tuple[str, ...] | None = None
+    rcic: tuple[str, ...] | None = None
+    name_raw: tuple[str, ...] | None = None
+    asset_parameters_receiver_currency: tuple[str, ...] | None = None
+    primary_country_ric: tuple[str, ...] | None = None
+    strike_price: tuple[str, ...] | None = None
+    listed: tuple[str, ...] | None = None
+    tags: tuple[str, ...] | None = None
+    delisted: tuple[str, ...] | None = None
+    asset_parameters_floating_rate_option: tuple[str, ...] | None = None
+    first_close_date: tuple[Op | Date, ...] | None = None
+    pair_calculation: tuple[str, ...] | None = None
+    mic: tuple[str, ...] | None = None
+    rating_fitch: tuple[str, ...] | None = None
+    cusip: tuple[str, ...] | None = None
+    is_legacy_pair_basket: tuple[str, ...] | None = None
+    last_updated_by_id: tuple[str, ...] | None = None
+    expiration_date: tuple[Date, ...] | None = None
+    asset_parameters_index: tuple[str, ...] | None = None
+    asset_classifications_digital_asset_sector: tuple[str, ...] | None = None
+    display_id: tuple[str, ...] | None = None
+    isin: tuple[str, ...] | None = None
+    asset_parameters_strike_type: tuple[str, ...] | None = None
+    created_by_id: tuple[str, ...] | None = None
+    asset_parameters_cap_floor: tuple[str, ...] | None = None
+    asset_classifications_underliers_asset_class: tuple[str, ...] | None = None
+    last_updated_since: tuple[DateTime, ...] | None = None
+    option_type: tuple[str, ...] | None = None
+    exchange: tuple[str, ...] | None = None
+    coin_metrics_id: tuple[str, ...] | None = None
+    asset_class: tuple[str, ...] | None = None
+    ric: tuple[str, ...] | None = None
+    trading_restriction: tuple[str, ...] | None = None
+    bbid: tuple[str, ...] | None = None
+    underlying_asset_ids: tuple[str, ...] | None = None
+    bbid_equivalent: tuple[str, ...] | None = None
+    asset_parameters_index1_tenor: tuple[str, ...] | None = None
+    vintage_name: tuple[str, ...] | None = None
+    owner_id: tuple[str, ...] | None = None
+    asset_classifications_is_primary: tuple[str, ...] | None = None
+    tsdb_shortname: tuple[str, ...] | None = None
+    name: tuple[str, ...] | None = None
+    live_date: tuple[Op | Date, ...] | None = None
+    prime_id: tuple[str, ...] | None = None
+    description: tuple[str, ...] | None = None
+    asset_classifications_is_country_primary: tuple[str, ...] | None = None
+    sedol: tuple[str, ...] | None = None
+    default_backcast: tuple[str, ...] | None = None
+    final_close_date: tuple[Op | Date, ...] | None = None
+    wpk: tuple[str, ...] | None = None
+    id_: tuple[str, ...] | None = renamed('id')
+    bcid: tuple[str, ...] | None = None
+    settlement_date: tuple[Date, ...] | None = None
+    last_rebalance_date: tuple[Date, ...] | None = None
+    rating_second_highest: tuple[str, ...] | None = None
+    region: tuple[str, ...] | None = None
+    asset_parameters_payer_spread: tuple[str, ...] | None = None
+    rating_linear: tuple[str, ...] | None = None
+    type_: tuple[AssetType | RiskModelType, ...] | None = renamed('type')
+    asset_parameters_index2_tenor: tuple[str, ...] | None = None
+    rating_standard_and_poors: tuple[str, ...] | None = None
+    asset_classifications_digital_asset_subsector: tuple[str, ...] | None = None
+    asset_parameters_fee_currency: tuple[str, ...] | None = None
+    asset_parameters_receiver_spread: tuple[str, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Asset(Base):
-    asset_class: AssetClass = field(default=None, metadata=field_metadata)
-    type_: AssetType = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    active: Optional[bool] = field(default=None, metadata=field_metadata)
-    classifications: Optional[AssetClassifications] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    default_quantity: Optional[float] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    economic_terms_hash: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    identifiers: Optional[tuple[Identifier, ...]] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    listed: Optional[bool] = field(default=None, metadata=field_metadata)
-    live_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    key: Optional[str] = field(default=None, metadata=field_metadata)
-    key_map: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    parameters: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    asset_stats: Optional[tuple[AssetStats, ...]] = field(default=None, metadata=field_metadata)
-    people: Optional[People] = field(default=None, metadata=field_metadata)
-    people_history: Optional[tuple[TemporalPeople, ...]] = field(default=None, metadata=field_metadata)
-    rank: Optional[float] = field(default=None, metadata=field_metadata)
-    region: Optional[Region] = field(default=None, metadata=field_metadata)
-    report_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    sectors: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    short_name: Optional[str] = field(default=None, metadata=field_metadata)
-    styles: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    underliers: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    underlying_asset_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    xrefs: Optional[tuple[TemporalXRef, ...]] = field(default=None, metadata=field_metadata)
-    xref: Optional[XRef] = field(default=None, metadata=field_metadata)
-    metadata: Optional[AssetMetadata] = field(default=None, metadata=field_metadata)
+    asset_class: AssetClass | None = None
+    type_: AssetType | None = renamed('type')
+    name: str | None = None
+    active: bool | None = None
+    classifications: AssetClassifications | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    currency: Currency | None = None
+    default_quantity: float | None = None
+    description: str | None = None
+    economic_terms_hash: str | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    exchange: str | None = None
+    id_: str | None = renamed('id')
+    identifiers: tuple[Identifier | None, ...] | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    listed: bool | None = None
+    live_date: Date | None = None
+    key: str | None = None
+    key_map: DictLike | None = None
+    owner_id: str | None = None
+    parameters: DictLike | None = None
+    asset_stats: tuple[AssetStats | None, ...] | None = None
+    people: People | None = None
+    people_history: tuple[TemporalPeople | None, ...] | None = None
+    rank: float | None = None
+    region: Region | None = None
+    report_ids: tuple[str | None, ...] | None = None
+    sectors: tuple[str | None, ...] | None = None
+    short_name: str | None = None
+    styles: tuple[str | None, ...] | None = None
+    tags: tuple[str | None, ...] | None = None
+    underliers: tuple[str | None, ...] | None = None
+    underlying_asset_ids: tuple[str | None, ...] | None = None
+    xrefs: tuple[TemporalXRef | None, ...] | None = None
+    xref: XRef | None = None
+    metadata: AssetMetadata | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AssetToInstrumentResponse(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    name: str = field(default=None, metadata=field_metadata)
-    instrument: InstrumentBase = field(default=None, metadata=field_metadata)
-    size_field: Optional[str] = field(default=None, metadata=field_metadata)
+    asset_id: str | None = None
+    name: str | None = None
+    instrument: Polymorphic[InstrumentBase] | None = None
+    size_field: str | None = None

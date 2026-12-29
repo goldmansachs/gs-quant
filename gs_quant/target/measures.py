@@ -17,8 +17,16 @@ under the License.
 import copy
 
 import pandas as pd
-from gs_quant.common import AssetClass, CurrencyParameter, FiniteDifferenceParameter, StringParameter, \
-    ListOfStringParameter, ListOfNumberParameter, MapParameter
+from gs_quant.common import (
+    AssetClass,
+    CurrencyParameter,
+    DoubleParameter,
+    FiniteDifferenceParameter,
+    ListOfNumberParameter,
+    ListOfStringParameter,
+    MapParameter,
+    StringParameter,
+)
 from gs_quant.common import ParameterisedRiskMeasure, RiskMeasure
 from gs_quant.target.risk import RiskMeasureType, RiskMeasureUnit
 

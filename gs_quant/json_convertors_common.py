@@ -18,7 +18,7 @@ import copy
 from enum import Enum
 from typing import Optional, Union
 
-from gs_quant import common, risk
+from gs_quant import risk
 from gs_quant.base import RiskMeasureParameter
 from gs_quant.common import ParameterisedRiskMeasure, RiskMeasure
 from gs_quant.target import measures as target_measures
@@ -44,10 +44,7 @@ def encode_risk_measure_tuple(blob: tuple[RiskMeasure, ...]) -> tuple[dict, ...]
 def _decode_param(data: dict) -> Optional[RiskMeasureParameter]:
     params = data.get('parameters', None)
     if params is not None and isinstance(params, dict) and 'parameterType' in params:
-        cls_name = params['parameterType'] + 'Parameter'
-        parameter_cls = getattr(common, cls_name)
-        parameter = parameter_cls(**{k: v for k, v in params.items() if k != 'parameterType'})
-        return parameter
+        return RiskMeasureParameter.from_dict(params)
     return None
 
 

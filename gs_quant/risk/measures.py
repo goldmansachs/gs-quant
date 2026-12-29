@@ -37,6 +37,12 @@ class __RelativeRiskMeasure(RiskMeasure):
         self.__to_market = to_market
         self.name = name
 
+    @classmethod
+    def from_dict(cls, values: dict, infer_missing: bool = False):
+        if isinstance(values, cls):
+            return values
+        raise TypeError(f'{cls.__name__} is built from its market and cannot be decoded')
+
     @property
     def pricing_context(self):
         from gs_quant.markets import PricingContext, RelativeMarket

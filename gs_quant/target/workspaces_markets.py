@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import DateTime
 
 
 class ComponentType(EnumBase, Enum):    
@@ -67,424 +67,348 @@ class WorkspaceType(EnumBase, Enum):
     genui = 'genui'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ComponentSelection(Base):
-    selector_id: str = field(default=None, metadata=field_metadata)
-    tag: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    selector_id: str | None = None
+    tag: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContainerComponentParameters(Base):
-    component_id: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    component_id: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class LegendItem(Base):
-    color: str = field(default=None, metadata=field_metadata)
-    icon: str = field(default=None, metadata=field_metadata)
-    name: str = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
+    color: str | None = None
+    icon: str | None = None
+    name: str | None = None
+    tooltip: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketviewDashboardParameters(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    size: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    size: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketviewWidgetParameters(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    configuration_id: Optional[str] = field(default=None, metadata=field_metadata)
-    height: Optional[str] = field(default=None, metadata=field_metadata)
-    width: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    configuration_id: str | None = None
+    height: str | None = None
+    width: str | None = None
+    name: str | None = name_field()
 
 
 NotificationTokenBody = dict
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PromoComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    transparent: Optional[bool] = field(default=None, metadata=field_metadata)
-    body: Optional[str] = field(default=None, metadata=field_metadata)
-    size: Optional[str] = field(default=None, metadata=field_metadata)
-    hide_border: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    transparent: bool | None = None
+    body: str | None = None
+    size: str | None = None
+    hide_border: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SeparatorComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    size: Optional[str] = field(default=None, metadata=field_metadata)
-    show_more_url: Optional[str] = field(default=None, metadata=field_metadata)
+    height: float | None = None
+    name: str | None = None
+    size: str | None = None
+    show_more_url: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SignalDevopsComponentParameters(Base):
-    height: Optional[float] = field(default=None, metadata=field_metadata)
-    pivot_endpoint: Optional[str] = field(default=None, metadata=field_metadata)
-    replay_endpoint_template: Optional[str] = field(default=None, metadata=field_metadata)
-    history_endpoint_template: Optional[str] = field(default=None, metadata=field_metadata)
-    refresh_interval_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    default_columns: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rag_field: Optional[str] = field(default=None, metadata=field_metadata)
-    enable_replay: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    pivot_endpoint: str | None = None
+    replay_endpoint_template: str | None = None
+    history_endpoint_template: str | None = None
+    refresh_interval_seconds: float | None = None
+    default_columns: tuple[str | None, ...] | None = None
+    rag_field: str | None = None
+    enable_replay: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class VideoComponentParameters(Base):
-    replay_url: str = field(default=None, metadata=field_metadata)
-    date: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    height: Optional[float] = field(default=None, metadata=field_metadata)
-    title: Optional[str] = field(default=None, metadata=field_metadata)
-    transparent: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    replay_url: str | None = None
+    date: str | None = None
+    description: str | None = None
+    height: float | None = None
+    title: str | None = None
+    transparent: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WebinarProvider(Base):
-    url: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    url: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WebinarSpeaker(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    title: str = field(default=None, metadata=field_metadata)
-    author_url: Optional[str] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    title: str | None = None
+    author_url: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkspaceDate(Base):
-    days: float = field(default=None, metadata=field_metadata)
-    text: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    days: float | None = None
+    text: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkspaceTab(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    name: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ArticleComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    commentary_channels: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    commentary_to_desktop_link: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    commentary_channels: tuple[str | None, ...] | None = None
+    commentary_to_desktop_link: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AssetPlotComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BarChartComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    hide_legend: Optional[bool] = field(default=None, metadata=field_metadata)
-    chart_name: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    hide_legend: bool | None = None
+    chart_name: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    ids: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    hide_legend: Optional[bool] = field(default=None, metadata=field_metadata)
-    chart_name: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    ids: tuple[str | None, ...] | None = None
+    tooltip: str | None = None
+    hide_legend: bool | None = None
+    chart_name: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommentaryComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    commentary_channels: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    commentary_to_desktop_link: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    commentary_channels: tuple[str | None, ...] | None = None
+    commentary_to_desktop_link: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommentaryPromoComponentParameters(Base):
-    height: Optional[float] = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    commentary_channels: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    transparent: Optional[bool] = field(default=None, metadata=field_metadata)
-    body: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    commentary_channels: tuple[str | None, ...] | None = None
+    transparent: bool | None = None
+    body: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataGridComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    name: str | None = name_field()
 
 
 GenuiComponentParameters = dict
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class LegendComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    items: tuple[LegendItem, ...] = field(default=None, metadata=field_metadata)
-    position: Optional[str] = field(default=None, metadata=field_metadata)
-    transparent: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    items: tuple[LegendItem | None, ...] | None = None
+    position: str | None = None
+    transparent: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class NotificationTokens(Base):
-    tokens: NotificationTokenBody = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    tokens: NotificationTokenBody | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PlotComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    hide_legend: Optional[bool] = field(default=None, metadata=field_metadata)
-    plot_frequency_mode: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    hide_legend: bool | None = None
+    plot_frequency_mode: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ResearchComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    commentary_channels: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    commentary_to_desktop_link: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    commentary_channels: tuple[str | None, ...] | None = None
+    commentary_to_desktop_link: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ScreenerComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SelectorComponentOption(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    name: str | None = None
+    tags: tuple[str | None, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class TreemapComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WebinarComponentParameters(Base):
-    date: str = field(default=None, metadata=field_metadata)
-    date_text: str = field(default=None, metadata=field_metadata)
-    description: str = field(default=None, metadata=field_metadata)
-    provider: WebinarProvider = field(default=None, metadata=field_metadata)
-    replay_url: str = field(default=None, metadata=field_metadata)
-    title: str = field(default=None, metadata=field_metadata)
-    height: Optional[float] = field(default=None, metadata=field_metadata)
-    hosts: Optional[tuple[WebinarSpeaker, ...]] = field(default=None, metadata=field_metadata)
-    password: Optional[str] = field(default=None, metadata=field_metadata)
-    series: Optional[str] = field(default=None, metadata=field_metadata)
-    speakers: Optional[tuple[WebinarSpeaker, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    date: str | None = None
+    date_text: str | None = None
+    description: str | None = None
+    provider: WebinarProvider | None = None
+    replay_url: str | None = None
+    title: str | None = None
+    height: float | None = None
+    hosts: tuple[WebinarSpeaker | None, ...] | None = None
+    password: str | None = None
+    series: str | None = None
+    speakers: tuple[WebinarSpeaker | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RelatedLink(Base):
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    link: str = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    notification_properties: Optional[NotificationTokens] = field(default=None, metadata=field_metadata)
+    type_: str | None = renamed('type')
+    name: str | None = None
+    link: str | None = None
+    description: str | None = None
+    notification_properties: NotificationTokens | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SelectorComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    container_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    default_option_index: Optional[float] = field(default=None, metadata=field_metadata)
-    options: Optional[tuple[SelectorComponentOption, ...]] = field(default=None, metadata=field_metadata)
-    title: Optional[str] = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    width: Optional[float] = field(default=None, metadata=field_metadata)
-    parent_selector_id: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    container_ids: tuple[str | None, ...] | None = None
+    default_option_index: float | None = None
+    options: tuple[SelectorComponentOption | None, ...] | None = None
+    title: str | None = None
+    tooltip: str | None = None
+    width: float | None = None
+    parent_selector_id: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RelatedLinksComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    links: tuple[RelatedLink, ...] = field(default=None, metadata=field_metadata)
-    title: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    links: tuple[RelatedLink | None, ...] | None = None
+    title: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkspaceCallToAction(Base):
-    actions: tuple[RelatedLink, ...] = field(default=None, metadata=field_metadata)
-    text: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    actions: tuple[RelatedLink | None, ...] | None = None
+    text: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class InlineMonitorDefinition(Base):
-    type_: EntitiesSupported = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    parameters: MonitorParameters = field(default=None, metadata=field_metadata)
-    polling_time: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    type_: EntitiesSupported | None = renamed('type')
+    parameters: MonitorParameters | None = None
+    polling_time: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MonitorComponentParameters(Base):
-    height: float = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    monitor_definition: Optional[InlineMonitorDefinition] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    height: float | None = None
+    tooltip: str | None = None
+    monitor_definition: InlineMonitorDefinition | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkspaceComponent(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    type_: Union[ComponentType, str] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    hide: Optional[bool] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    selections: Optional[tuple[ComponentSelection, ...]] = field(default=None, metadata=field_metadata)
-    container_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    parameters: Optional[Union[ArticleComponentParameters, AssetPlotComponentParameters, BarChartComponentParameters, ChartComponentParameters, CommentaryComponentParameters, CommentaryPromoComponentParameters, ContainerComponentParameters, DataGridComponentParameters, LegendComponentParameters, MarketComponentParameters, MarketviewDashboardParameters, MarketviewWidgetParameters, MonitorComponentParameters, PlotComponentParameters, PromoComponentParameters, RelatedLinksComponentParameters, ResearchComponentParameters, ScreenerComponentParameters, SelectorComponentParameters, SeparatorComponentParameters, SignalDevopsComponentParameters, TreemapComponentParameters, VideoComponentParameters, WebinarComponentParameters]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    type_: ComponentType | str | None = renamed('type')
+    hide: bool | None = None
+    tags: tuple[str | None, ...] | None = None
+    selections: tuple[ComponentSelection | None, ...] | None = None
+    container_ids: tuple[str | None, ...] | None = None
+    parameters: ArticleComponentParameters | AssetPlotComponentParameters | BarChartComponentParameters | ChartComponentParameters | CommentaryComponentParameters | CommentaryPromoComponentParameters | ContainerComponentParameters | DataGridComponentParameters | LegendComponentParameters | MarketComponentParameters | MarketviewDashboardParameters | MarketviewWidgetParameters | MonitorComponentParameters | PlotComponentParameters | PromoComponentParameters | RelatedLinksComponentParameters | ResearchComponentParameters | ScreenerComponentParameters | SelectorComponentParameters | SeparatorComponentParameters | SignalDevopsComponentParameters | TreemapComponentParameters | VideoComponentParameters | WebinarComponentParameters | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkspaceParameters(Base):
-    layout: str = field(default=None, metadata=field_metadata)
-    components: tuple[WorkspaceComponent, ...] = field(default=None, metadata=field_metadata)
-    call_to_action: Optional[WorkspaceCallToAction] = field(default=None, metadata=field_metadata)
-    can_share: Optional[bool] = field(default=None, metadata=field_metadata)
-    date: Optional[WorkspaceDate] = field(default=None, metadata=field_metadata)
-    disclaimer: Optional[str] = field(default=None, metadata=field_metadata)
-    maintainers: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    parent_collection_id: Optional[str] = field(default=None, metadata=field_metadata)
-    tabs: Optional[tuple[WorkspaceTab, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    layout: str | None = None
+    components: tuple[WorkspaceComponent | None, ...] | None = None
+    call_to_action: WorkspaceCallToAction | None = None
+    can_share: bool | None = None
+    date: WorkspaceDate | None = None
+    disclaimer: str | None = None
+    maintainers: tuple[str | None, ...] | None = None
+    parent_collection_id: str | None = None
+    tabs: tuple[WorkspaceTab | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Workspace(Base):
-    parameters: WorkspaceParameters = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    alias: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    type_: Optional[WorkspaceType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    folder_name: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    children_aliases: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    conversation_id: Optional[str] = field(default=None, metadata=field_metadata)
+    parameters: WorkspaceParameters | None = None
+    id_: str | None = renamed('id')
+    alias: str | None = None
+    name: str | None = None
+    type_: WorkspaceType | None = renamed('type')
+    tags: tuple[str | None, ...] | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    created_by_id: str | None = None
+    last_updated_by_id: str | None = None
+    owner_id: str | None = None
+    entitlements: Entitlements | None = None
+    folder_name: str | None = None
+    description: str | None = None
+    children_aliases: tuple[str | None, ...] | None = None
+    conversation_id: str | None = None

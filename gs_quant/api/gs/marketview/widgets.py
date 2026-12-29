@@ -15,7 +15,9 @@ under the License.
 """
 
 import logging
+from typing import Optional
 
+from gs_quant.api.gs.marketview.types import WidgetConfigurationCreateRequest
 from gs_quant.session import GsSession
 
 _logger = logging.getLogger(__name__)
@@ -27,8 +29,8 @@ class GsMarketviewWidgetsApi:
     """
     Client library for the Goldman Sachs Marketview Widgets API.
 
-    Provides read-only methods for searching, retrieving, and discovering
-    Marketview widgets.
+    Provides methods for searching, retrieving, and discovering Marketview
+    widgets, and for reading and creating widget configurations.
     """
 
     # ------------------------------------------------------------------
@@ -48,6 +50,8 @@ class GsMarketviewWidgetsApi:
         status: list[str] = None,
         state: str = None,
         metadata: bool = False,
+        context: Optional[str] = None,
+        include_filters: bool = False,
     ) -> dict:
         """
         Search / list widgets with optional filters.
@@ -62,9 +66,15 @@ class GsMarketviewWidgetsApi:
         :param status: Filter by widget status(es), e.g. ``['PUBLISHED']``.
         :param state: Optional widget state to query. See the Marketview API reference for supported values.
         :param metadata: If ``True``, include full widget metadata in each result (default ``False``).
+        :param context: Entity ID (e.g. an asset or country) whose widget feed to return.
+        :param include_filters: If ``True``, return the filters available for ``query`` (default ``False``).
         :return: dict containing ``results`` and ``total_results``.
         """
         url = f'{API}?limit={limit}&offset={offset}&metadata={str(metadata).lower()}'
+        if context:
+            url += f'&context={context}'
+        if include_filters:
+            url += '&includeFilters=true'
         if ids:
             url += ''.join(f'&ids={i}' for i in ids)
         if query:
@@ -87,6 +97,7 @@ class GsMarketviewWidgetsApi:
         widget_id: str,
         merge_params: bool = False,
         state: str = None,
+        context: Optional[str] = None,
     ) -> dict:
         """
         Retrieve a single widget by its ID.
@@ -94,12 +105,22 @@ class GsMarketviewWidgetsApi:
         :param widget_id: Widget ID.
         :param merge_params: If ``True``, merge user-modified parameters into the widget (default ``False``).
         :param state: Optional widget state to retrieve. See the Marketview API reference for supported values.
+        :param context: Entity ID (e.g. an asset or country) to read the widget in.
         :return: Widget document as a dict.
         """
         url = f'{API}/{widget_id}?mergeParams={str(merge_params).lower()}'
         if state:
             url += f'&state={state}'
+        if context:
+            url += f'&context={context}'
         return GsSession.current.sync.get(url)
+
+    @classmethod
+    def get_widget_metadata(cls, widget_id: str, parameters: list[dict] = None, state: str = None) -> dict:
+        payload: dict = {'parameters': parameters or []}
+        if state:
+            payload['state'] = state
+        return GsSession.current.sync.post(f'{API}/{widget_id}/metadata', payload)
 
     @classmethod
     def get_trending_widgets(cls, limit: int = 10) -> dict:
@@ -121,3 +142,19 @@ class GsMarketviewWidgetsApi:
         :return: dict containing ``results`` and ``total_results``.
         """
         return GsSession.current.sync.get(f'{API}/personalized?limit={limit}&metadata={str(metadata).lower()}')
+
+    # ------------------------------------------------------------------
+    # Widget configurations
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def get_configuration(cls, configuration_id: str) -> dict:
+        return GsSession.current.sync.get(f'{API}/configurations/{configuration_id}')
+
+    @classmethod
+    def get_configurations(cls, configuration_ids: list[str]) -> list[dict]:
+        return GsSession.current.sync.get(f'{API}/configurations', payload={'id': configuration_ids})
+
+    @classmethod
+    def create_configuration(cls, configuration: WidgetConfigurationCreateRequest) -> dict:
+        return GsSession.current.sync.post(f'{API}/configurations', configuration.to_dict())

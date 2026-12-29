@@ -45,6 +45,43 @@ class _LocalSession(GsSession):
         pass
 
 
+class _DomainSession(GsSession):
+    def _authenticate(self):
+        pass
+
+    def post_to_activity_service(self):
+        pass
+
+
+@pytest.mark.parametrize('environment', list(Environment))
+@pytest.mark.parametrize('domain_key', ['AppDomain', 'MdsDomainEast', 'MdsWebDomain', 'MarqueeWebDomain'])
+def test_environment_inferred_from_configured_domain(environment, domain_key):
+    domain = GsSession._config_for_environment(environment.name)[domain_key]
+    assert _DomainSession(domain).environment == environment
+
+
+@pytest.mark.parametrize(
+    'domain, environment',
+    [
+        ('https://marquee.web.gs.com', Environment.PROD),
+        ('https://marquee-qa.web.gs.com', Environment.QA),
+        ('https://marquee-dev.web.gs.com', Environment.DEV),
+        ('https://service.gs.com:8443/path', Environment.PROD),
+        ('https://qa.service.gs.com', Environment.QA),
+        ('https://dev.service.gs.com', Environment.DEV),
+        ('marquee-qa.gs.com', Environment.QA),
+        ('http://localhost:8080', Environment.PROD),
+        ('http://127.0.0.1:8080', Environment.PROD),
+        ('https://localhost.gs.com:4300', Environment.PROD),
+        ('https://proxy.example.com', Environment.DEV),
+        ('https://gs.com.example.com', Environment.DEV),
+        (None, Environment.DEV),
+    ],
+)
+def test_environment_inferred_from_unconfigured_domain(domain, environment):
+    assert _DomainSession(domain).environment == environment
+
+
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     disable_nagle_algorithm = True

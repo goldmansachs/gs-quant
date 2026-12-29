@@ -14,6 +14,8 @@ specific language governing permissions and limitations
 under the License.
 """
 
+import pytest
+
 from gs_quant import risk
 from gs_quant.instrument import IRSwap
 from gs_quant.risk import AggregationLevel, DataFrameWithInfo, FloatWithInfo
@@ -72,3 +74,11 @@ def test_risk_measure_setters():
 
     assert risk.IRDelta.parameters is None
     assert base_delta.parameters is None
+
+
+@pytest.mark.parametrize('cls', (risk.PnlExplainClose, risk.PnlExplainLive, risk.PnlPredictLive))
+def test_relative_risk_measures_cannot_be_decoded(cls):
+    with pytest.raises(TypeError):
+        cls.from_dict({'measureType': 'PnlExplain'})
+    measure = cls()
+    assert cls.from_dict(measure) is measure

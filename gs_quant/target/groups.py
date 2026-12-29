@@ -14,100 +14,83 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
+from __future__ import annotations
+
 from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from gs_quant.base import Base, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import DateTime
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class GroupWithMembersCount(Base):
-    members_count: Optional[int] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    members_count: int | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class UpdateGroupMembershipRequest(Base):
-    user_ids: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    user_ids: tuple[str, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class UserCoverage(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    email: str = field(default=None, metadata=field_metadata)
-    app: Optional[str] = field(default=None, metadata=field_metadata)
-    phone: Optional[str] = field(default=None, metadata=field_metadata)
-    guid: Optional[str] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    email: str | None = None
+    app: str | None = None
+    phone: str | None = None
+    guid: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class UserTag(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    added_on: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    added_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    removed: Optional[bool] = field(default=None, metadata=field_metadata)
-    removed_on: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    removed_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    removal_reason: Optional[str] = field(default=None, metadata=field_metadata)
-    category: Optional[str] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    added_on: DateTime | None = None
+    added_by_id: str | None = None
+    removed: bool | None = None
+    removed_on: DateTime | None = None
+    removed_by_id: str | None = None
+    removal_reason: str | None = None
+    category: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class GroupResponse(Base):
-    results: tuple[GroupWithMembersCount, ...] = field(default=None, metadata=field_metadata)
-    total_results: int = field(default=None, metadata=field_metadata)
-    scroll_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    results: tuple[GroupWithMembersCount | None, ...] | None = None
+    total_results: int | None = None
+    scroll_id: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CreateGroupRequest(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    oe_id: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    name: str | None = None
+    description: str | None = None
+    entitlements: Entitlements | None = None
+    oe_id: str | None = None
+    owner_id: str | None = None
+    tags: tuple[str, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class UpdateGroupRequest(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    oe_id: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    description: str | None = None
+    entitlements: Entitlements | None = None
+    oe_id: str | None = None
+    owner_id: str | None = None
+    tags: tuple[str, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Group(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    oe_id: Optional[str] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    name: str | None = None
+    description: str | None = None
+    created_by_id: str | None = None
+    last_updated_by_id: str | None = None
+    entitlements: Entitlements | None = None
+    owner_id: str | None = None
+    oe_id: str | None = None
+    tags: tuple[str | None, ...] | None = None

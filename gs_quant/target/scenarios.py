@@ -14,94 +14,79 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
+from __future__ import annotations
+
 from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from gs_quant.base import Base, gs_dataclass, name_field, renamed, static
+from gs_quant.json_convertors import Date
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ByAssetPnlResult(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    name: str = field(default=None, metadata=field_metadata)
-    bbid: Optional[str] = field(default=None, metadata=field_metadata)
-    sector: Optional[str] = field(default=None, metadata=field_metadata)
-    industry: Optional[str] = field(default=None, metadata=field_metadata)
-    country: Optional[str] = field(default=None, metadata=field_metadata)
-    direction: Optional[str] = field(default=None, metadata=field_metadata)
-    exposure: Optional[float] = field(default=None, metadata=field_metadata)
-    estimated_pnl: Optional[float] = field(default=None, metadata=field_metadata)
-    estimated_performance: Optional[float] = field(default=None, metadata=field_metadata)
+    asset_id: str | None = None
+    name: str | None = None
+    bbid: str | None = None
+    sector: str | None = None
+    industry: str | None = None
+    country: str | None = None
+    direction: str | None = None
+    exposure: float | None = None
+    estimated_pnl: float | None = None
+    estimated_performance: float | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ErroredScenario(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    error_message: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    error_message: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SummaryResult(Base):
-    estimated_pnl: float = field(default=None, metadata=field_metadata)
-    estimated_performance: Optional[float] = field(default=None, metadata=field_metadata)
-    stressed_market_value: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    estimated_pnl: float | None = None
+    estimated_performance: float | None = None
+    stressed_market_value: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PnlResult(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    estimated_pnl: float = field(default=None, metadata=field_metadata)
-    factor_exposure: Optional[float] = field(default=None, metadata=field_metadata)
-    exposure: Optional[float] = field(default=None, metadata=field_metadata)
-    factor_shock: Optional[float] = field(default=None, metadata=field_metadata)
-    by_asset: Optional[ByAssetPnlResult] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    estimated_pnl: float | None = None
+    factor_exposure: float | None = None
+    exposure: float | None = None
+    factor_shock: float | None = None
+    by_asset: ByAssetPnlResult | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ScenarioResponse(Base):
-    summary: Optional[SummaryResult] = field(default=None, metadata=field_metadata)
-    factor_pnl: Optional[PnlResult] = field(default=None, metadata=field_metadata)
-    by_sector_aggregations: Optional[PnlResult] = field(default=None, metadata=field_metadata)
-    by_region_aggregations: Optional[PnlResult] = field(default=None, metadata=field_metadata)
-    by_direction_aggregations: Optional[PnlResult] = field(default=None, metadata=field_metadata)
-    by_asset: Optional[ByAssetPnlResult] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    summary: SummaryResult | None = None
+    factor_pnl: PnlResult | None = None
+    by_sector_aggregations: PnlResult | None = None
+    by_region_aggregations: PnlResult | None = None
+    by_direction_aggregations: PnlResult | None = None
+    by_asset: ByAssetPnlResult | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ScenarioCalculationResponse(Base):
-    scenarios: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    errored_scenarios: Optional[tuple[ErroredScenario, ...]] = field(default=None, metadata=field_metadata)
-    results: Optional[tuple[ScenarioResponse, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    scenarios: tuple[str | None, ...] | None = None
+    errored_scenarios: tuple[ErroredScenario | None, ...] | None = None
+    results: tuple[ScenarioResponse | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ScenarioCalculationAPIRequest(Base):
-    scenario_ids: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    measures: tuple = field(default=None, metadata=field_metadata)
-    date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    risk_model: Optional[str] = field(default=None, metadata=field_metadata)
-    entity_id: Optional[str] = field(default=None, metadata=field_metadata)
-    position_set: Optional[PositionSetRequest] = field(default=None, metadata=field_metadata)
-    report_id: Optional[str] = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='Factor Scenario', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    scenario_ids: tuple[str, ...] | None = None
+    measures: tuple | None = None
+    date: Date | None = None
+    risk_model: str | None = None
+    entity_id: str | None = None
+    position_set: PositionSetRequest | None = None
+    report_id: str | None = None
+    type_: str | None = static('Factor Scenario', alias='type')
+    name: str | None = name_field()

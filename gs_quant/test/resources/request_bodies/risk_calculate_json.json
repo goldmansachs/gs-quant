@@ -19,7 +19,7 @@
             "type": "Swap"
           },
           "instrumentName": "swap",
-          "quantity": 1
+          "quantity": 1.0
         },
         {
           "instrument": {
@@ -28,13 +28,13 @@
             "strikePrice": "ATMF",
             "optionType": "Call",
             "optionStyle": "European",
-            "numberOfOptions": 10,
+            "numberOfOptions": 10.0,
             "premium": 0.0,
             "assetClass": "Equity",
             "type": "Option"
           },
           "instrumentName": "spx_call",
-          "quantity": 1
+          "quantity": 1.0
         }
       ],
       "measures": [

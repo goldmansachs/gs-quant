@@ -19,6 +19,7 @@ from unittest import mock
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import gs_quant.risk as risk
 from gs_quant.api.gs.assets import GsAssetApi
@@ -32,7 +33,7 @@ from gs_quant.markets import (
     PricingContext,
     historical_risk_key,
 )
-from gs_quant.markets.portfolio import Portfolio
+from gs_quant.markets.portfolio import Grid, Portfolio
 from gs_quant.risk.results import PortfolioPath, PortfolioRiskResult
 from gs_quant.session import Environment, GsSession
 from gs_quant.target.portfolios import Portfolio as MarqueePortfolio
@@ -421,3 +422,16 @@ def test_clone():
     # Check not modified in place
     assert port[0].fixed_rate == 0.0
     assert port[1][0].fixed_rate == 0.0
+
+
+def test_from_dict_builds_an_empty_portfolio_and_keeps_an_instance():
+    decoded = Portfolio.from_dict({'priceables': [{'assetClass': 'Rates', 'type': 'Swap'}], 'name': 'p'})
+    assert type(decoded) is Portfolio
+    assert (decoded.priceables, decoded.name) == ((), None)
+    portfolio = Portfolio((IRSwap('Pay', '10y', 'USD'),))
+    assert Portfolio.from_dict(portfolio) is portfolio
+
+
+def test_grid_cannot_be_decoded():
+    with pytest.raises(TypeError):
+        Grid.from_dict({})

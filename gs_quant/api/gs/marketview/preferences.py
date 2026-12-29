@@ -1,5 +1,5 @@
 """
-Copyright 2023 Goldman Sachs.
+Copyright 2026 Goldman Sachs.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,13 +14,16 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from typing import Optional
+from gs_quant.session import GsSession
 
-from dataclasses_json import global_config
+API = '/marketview/preferences'
 
-from gs_quant.json_convertors import decode_hedge_type, decode_hedge_types
-from gs_quant.target.workflow_quote import HedgeTypes  # noqa - We need to import this one from target
 
-global_config.decoders[Optional[HedgeTypes]] = decode_hedge_type
-global_config.decoders[HedgeTypes] = decode_hedge_type
-global_config.decoders[Optional[tuple[HedgeTypes, ...]]] = decode_hedge_types
+class GsMarketviewPreferencesApi:
+    @classmethod
+    def get_preferences(cls, expand: bool = False) -> dict:
+        return GsSession.current.sync.get(f'{API}?expand={str(expand).lower()}')
+
+    @classmethod
+    def get_preferences_by_type(cls, preference_type: str) -> list[str]:
+        return GsSession.current.sync.get(f'{API}/{preference_type}')

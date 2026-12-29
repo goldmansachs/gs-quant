@@ -20,6 +20,7 @@ from unittest.mock import MagicMock
 import pandas as pd
 
 from gs_quant.backtests.actions import AddTradeAction
+from gs_quant.backtests.data_sources import DataSource
 from gs_quant.backtests.triggers import (
     AggregateTrigger,
     AggregateTriggerRequirements,
@@ -110,7 +111,7 @@ def test_not_triggger():
 
 def _make_mean_reversion_trigger(prices: dict[dt.date, float], z_score_bound=1.0, window=5):
     """Helper: build a MeanReversionTriggerRequirements backed by a mock DataSource."""
-    data_source = MagicMock()
+    data_source = MagicMock(spec=DataSource)
 
     def get_data(state, **kwargs):
         return prices[state]

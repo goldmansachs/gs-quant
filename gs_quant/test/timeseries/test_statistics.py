@@ -762,6 +762,24 @@ def test_percentiles():
     with pytest.raises(ValueError):
         percentiles(x, pd.Series(dtype=float), Window(6, 1))
 
+    with pytest.raises(ValueError):
+        percentiles(x, y, Window(2, 3))
+
+
+def test_percentiles_ranks_each_query_date_between_distribution_samples():
+    x = pd.Series([1.0, 10.0, 20.0], index=[dt.date(2019, 1, 1), dt.date(2019, 1, 4), dt.date(2019, 1, 5)])
+    y = pd.Series([0.0, 2.0, 30.0], index=[dt.date(2019, 1, 2), dt.date(2019, 1, 3), dt.date(2019, 1, 5)])
+
+    result = percentiles(x, y, Window(1, 0))
+    assert_series_equal(result, pd.Series([0.0, 100.0, 100.0], index=y.index))
+
+    y_from_before_x = pd.Series(
+        [5.0, 0.0, 2.0, 15.0],
+        index=[dt.date(2018, 12, 31), dt.date(2019, 1, 2), dt.date(2019, 1, 3), dt.date(2019, 1, 5)],
+    )
+    result = percentiles(x, y_from_before_x, Window(2, 0))
+    assert_series_equal(result, pd.Series([np.nan, 0.0, 100.0, 50.0], index=y_from_before_x.index))
+
 
 def test_percentile():
     with pytest.raises(MqError):

@@ -19,9 +19,6 @@ For methods of this class, see :doc:`gs_quant.base.Priceable`
    .. autoattribute:: clearing_house
    
    
-   .. autoattribute:: dataclass_json_config
-   
-   
    .. autoattribute:: effective_date
    
    

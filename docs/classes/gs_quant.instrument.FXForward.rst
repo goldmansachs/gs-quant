@@ -16,9 +16,6 @@ For methods of this class, see :doc:`gs_quant.base.Priceable`
    .. autoattribute:: buy_sell
    
    
-   .. autoattribute:: dataclass_json_config
-   
-   
    .. autoattribute:: forward_rate
    
    

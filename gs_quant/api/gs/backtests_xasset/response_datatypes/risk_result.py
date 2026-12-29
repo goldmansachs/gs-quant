@@ -15,13 +15,10 @@ under the License.
 """
 
 import datetime as dt
-from dataclasses import dataclass
 from enum import Enum
-from typing import Optional, Union
-
-from dataclasses_json import LetterCase, dataclass_json
 
 from gs_quant.api.gs.backtests_xasset.response_datatypes.risk_result_datatypes import RiskResultWithData
+from gs_quant.base import Polymorphic, _KeepsNones, gs_dataclass
 
 
 class RefType(Enum):
@@ -29,20 +26,17 @@ class RefType(Enum):
     RISK_MEASURE = 'riskMeasure'
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
-class RiskResults:
-    refs: dict[RefType, str]
+@gs_dataclass(repr=True)
+class RiskResults(_KeepsNones):
+    refs: dict[RefType, str] | None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class RiskResultsByDate(RiskResults):
-    result: dict[Union[dt.date, dt.datetime], RiskResultWithData]
+    result: dict[dt.date | dt.datetime, Polymorphic[RiskResultWithData]] | None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class RiskResultsError(RiskResults):
-    error: Optional[str] = None
-    trace_id: Optional[str] = None
+    error: str | None = None
+    trace_id: str | None = None

@@ -130,7 +130,9 @@ def test_encode_duration_date():
 def test_encode_duration_timedelta():
     td = dt.timedelta(days=30)
     encoded = encode_duration(td)
-    assert encoded == '30d'
+    assert encoded == 2592000, 'D-13: a timedelta is written as total seconds'
+    assert decode_duration(encoded) == td
+    assert encode_duration(dt.timedelta(seconds=1.5)) == 1.5
 
 
 def test_encode_duration_custom_duration():

@@ -14,56 +14,49 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
+from __future__ import annotations
+
 from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from gs_quant.base import Base, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import DateTime
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CountryXref(Base):
-    alpha2: str = field(default=None, metadata=field_metadata)
-    alpha3: str = field(default=None, metadata=field_metadata)
-    country_code: str = field(default=None, metadata=field_metadata)
-    bbid: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    alpha2: str | None = None
+    alpha3: str | None = None
+    country_code: str | None = None
+    bbid: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Country(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    xref: CountryXref = field(default=None, metadata=field_metadata)
-    region: str = field(default=None, metadata=field_metadata)
-    sub_region: str = field(default=None, metadata=field_metadata)
-    region_code: str = field(default=None, metadata=field_metadata)
-    sub_region_code: str = field(default=None, metadata=field_metadata)
-    active: Optional[bool] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    id_: str | None = renamed('id')
+    xref: CountryXref | None = None
+    region: str | None = None
+    sub_region: str | None = None
+    region_code: str | None = None
+    sub_region_code: str | None = None
+    active: bool | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    created_by_id: str | None = None
+    last_updated_by_id: str | None = None
+    owner_id: str | None = None
+    entitlements: Entitlements | None = None
+    tags: tuple[str | None, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Subdivision(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    country_id: str = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    id_: str | None = renamed('id')
+    country_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    created_by_id: str | None = None
+    last_updated_by_id: str | None = None
+    owner_id: str | None = None
+    entitlements: Entitlements | None = None

@@ -14,31 +14,25 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
+from __future__ import annotations
+
 from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from gs_quant.base import Base, gs_dataclass, name_field
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PositionsPricingParameters(Base):
-    currency: str = field(default=None, metadata=field_metadata)
-    weighting_strategy: str = field(default=None, metadata=field_metadata)
-    carryover_positions_for_missing_dates: Optional[bool] = field(default=False, metadata=field_metadata)
-    should_reweight: Optional[bool] = field(default=False, metadata=field_metadata)
-    allow_fractional_shares: Optional[bool] = field(default=True, metadata=field_metadata)
-    use_spot_price: Optional[bool] = field(default=False, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    currency: str | None = None
+    weighting_strategy: str | None = None
+    carryover_positions_for_missing_dates: bool | None = False
+    should_reweight: bool | None = False
+    allow_fractional_shares: bool | None = True
+    use_spot_price: bool | None = False
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PositionsPricingRequest(Base):
-    parameters: PositionsPricingParameters = field(default=None, metadata=field_metadata)
-    position_sets: tuple[PositionSetRequest, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    parameters: PositionsPricingParameters | None = None
+    position_sets: tuple[PositionSetRequest, ...] | None = None
+    name: str | None = name_field()

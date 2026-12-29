@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date
 
 
 class BasketPricingEngine(EnumBase, Enum):    
@@ -46,85 +46,77 @@ class PriceMeasure(EnumBase, Enum):
     MDV = 'MDV'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PositionPriceResponse(Base):
-    asset_id: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity: Optional[float] = field(default=None, metadata=field_metadata)
-    reference_weight: Optional[float] = field(default=None, metadata=field_metadata)
-    weight: Optional[float] = field(default=None, metadata=field_metadata)
-    fx_spot: Optional[float] = field(default=None, metadata=field_metadata)
-    spot: Optional[float] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    notional: Optional[float] = field(default=None, metadata=field_metadata)
-    market_cap: Optional[float] = field(default=None, metadata=field_metadata)
-    borrow_cost: Optional[float] = field(default=None, metadata=field_metadata)
-    hard_to_borrow: Optional[bool] = field(default=None, metadata=field_metadata)
-    composite5_day_adv: Optional[float] = field(default=None, metadata=field_metadata)
-    composite10_day_adv: Optional[float] = field(default=None, metadata=field_metadata)
-    composite22_day_adv: Optional[float] = field(default=None, metadata=field_metadata)
-    adv5_day_pct: Optional[float] = field(default=None, metadata=field_metadata)
-    adv10_day_pct: Optional[float] = field(default=None, metadata=field_metadata)
-    adv22_day_pct: Optional[float] = field(default=None, metadata=field_metadata)
-    median_daily_volume22_day: Optional[float] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[PositionTag, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    quantity: float | None = None
+    reference_weight: float | None = None
+    weight: float | None = None
+    fx_spot: float | None = None
+    spot: float | None = None
+    multiplier: float | None = None
+    notional: float | None = None
+    market_cap: float | None = None
+    borrow_cost: float | None = None
+    hard_to_borrow: bool | None = None
+    composite5_day_adv: float | None = None
+    composite10_day_adv: float | None = None
+    composite22_day_adv: float | None = None
+    adv5_day_pct: float | None = None
+    adv10_day_pct: float | None = None
+    adv22_day_pct: float | None = None
+    median_daily_volume22_day: float | None = None
+    tags: tuple[PositionTag | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PriceParameters(Base):
-    currency: Currency = field(default=None, metadata=field_metadata)
-    asset_data_set_id: Optional[str] = field(default=None, metadata=field_metadata)
-    divisor: Optional[float] = field(default=None, metadata=field_metadata)
-    fractional_shares: Optional[bool] = field(default=False, metadata=field_metadata)
-    price_regardless_of_assets_missing_prices: Optional[bool] = field(default=False, metadata=field_metadata)
-    frequency: Optional[MarketDataFrequency] = field(default=None, metadata=field_metadata)
-    fx_data_set_id: Optional[str] = field(default=None, metadata=field_metadata)
-    initial_price: Optional[float] = field(default=None, metadata=field_metadata)
-    target_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    pricing_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    fallback_date: Optional[str] = field(default=None, metadata=field_metadata)
-    vendor: Optional[MarketDataVendor] = field(default=None, metadata=field_metadata)
-    use_unadjusted_close_price: Optional[bool] = field(default=False, metadata=field_metadata)
-    use_exchange_currency: Optional[bool] = field(default=False, metadata=field_metadata)
-    weighting_strategy: Optional[PositionSetWeightingStrategy] = field(default=None, metadata=field_metadata)
-    notional_type: Optional[str] = field(default=None, metadata=field_metadata)
-    measures: Optional[tuple[PriceMeasure, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    currency: Currency | None = None
+    asset_data_set_id: str | None = None
+    divisor: float | None = None
+    fractional_shares: bool | None = False
+    price_regardless_of_assets_missing_prices: bool | None = False
+    frequency: MarketDataFrequency | None = None
+    fx_data_set_id: str | None = None
+    initial_price: float | None = None
+    target_notional: float | None = None
+    pricing_date: Date | None = None
+    fallback_date: str | None = None
+    vendor: MarketDataVendor | None = None
+    use_unadjusted_close_price: bool | None = False
+    use_exchange_currency: bool | None = False
+    weighting_strategy: PositionSetWeightingStrategy | None = None
+    notional_type: str | None = None
+    measures: tuple[PriceMeasure, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PositionSetPriceInput(Base):
-    positions: tuple[PositionPriceInput, ...] = field(default=None, metadata=field_metadata)
-    parameters: PriceParameters = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    positions: tuple[PositionPriceInput, ...] | None = None
+    parameters: PriceParameters | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PositionSetPriceResponse(Base):
-    positions: Optional[tuple[PositionPriceResponse, ...]] = field(default=None, metadata=field_metadata)
-    divisor: Optional[float] = field(default=None, metadata=field_metadata)
-    initial_price: Optional[float] = field(default=None, metadata=field_metadata)
-    target_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    actual_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    long_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    short_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    gross_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    net_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    error_message: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_ids_missing_prices: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_ids_missing_fx_fixings: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_ids_missing_market_caps: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    unsupported_currencies: Optional[tuple[Currency, ...]] = field(default=None, metadata=field_metadata)
-    asset_ids_missing_multiplier: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    pricing_engine: Optional[BasketPricingEngine] = field(default=None, metadata=field_metadata)
-    pricing_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    positions: tuple[PositionPriceResponse | None, ...] | None = None
+    divisor: float | None = None
+    initial_price: float | None = None
+    target_notional: float | None = None
+    actual_notional: float | None = None
+    long_notional: float | None = None
+    short_notional: float | None = None
+    gross_notional: float | None = None
+    net_notional: float | None = None
+    type_: str | None = renamed('type')
+    error_message: str | None = None
+    asset_ids_missing_prices: tuple[str | None, ...] | None = None
+    asset_ids_missing_fx_fixings: tuple[str | None, ...] | None = None
+    asset_ids_missing_market_caps: tuple[str | None, ...] | None = None
+    unsupported_currencies: tuple[Currency | None, ...] | None = None
+    asset_ids_missing_multiplier: tuple[str | None, ...] | None = None
+    pricing_engine: BasketPricingEngine | None = None
+    pricing_date: Date | None = None
+    name: str | None = name_field()

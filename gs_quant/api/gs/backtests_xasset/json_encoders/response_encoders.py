@@ -14,7 +14,9 @@ specific language governing permissions and limitations
 under the License.
 """
 
+import dataclasses
 import datetime as dt
+from collections.abc import Mapping
 from typing import Any, Union
 
 import pandas as pd
@@ -32,12 +34,42 @@ from gs_quant.api.gs.backtests_xasset.json_encoders.response_datatypes.risk_resu
     decode_risk_result_with_data,
 )
 from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import Transaction, TransactionDirection
-from gs_quant.api.gs.backtests_xasset.response_datatypes.risk_result_datatypes import RiskResultWithData
+from gs_quant.api.gs.backtests_xasset.response_datatypes.risk_result_datatypes import (
+    DefnValuesWithData,
+    RiskResultWithData,
+)
+from gs_quant.base import _unvalidated
 from gs_quant.common import Currency, CurrencyName, RiskMeasure
 from gs_quant.json_convertors import encode_callable
 from gs_quant.json_convertors_common import decode_risk_measure, encode_risk_measure
 from gs_quant.priceable import PriceableImpl
 from gs_quant.target.backtests import FlowVolBacktestMeasure
+
+_XASSET_PACKAGE = 'gs_quant.api.gs.backtests_xasset.'
+
+
+def _named_leg(leg: Any) -> Any:
+    if leg is None or isinstance(leg, Mapping):
+        return leg
+    encoded = leg.to_dict()
+    return {**encoded, 'properties': {**encoded.get('properties', {}), 'name': leg.name}}
+
+
+def _set_attributes(obj: Any) -> dict:
+    # orjson writes a stdlib dataclass from its __dict__, which never holds an init=False field's class default
+    return {f.name: getattr(obj, f.name) for f in dataclasses.fields(obj) if f.init}
+
+
+def _dto_attributes(dto: Any) -> dict:
+    # Imported here because response.py imports this module
+    from gs_quant.api.gs.backtests_xasset.response import RiskResponse
+
+    values = {f.name: getattr(dto, f.name) for f in dataclasses.fields(dto)}
+    if isinstance(dto, RiskResponse) and dto.legRefs is not None:
+        values['legRefs'] = {k: _named_leg(v) for k, v in dto.legRefs.items()}
+    elif isinstance(dto, DefnValuesWithData) and dataclasses.is_dataclass(dto.result):
+        values['result'] = _set_attributes(dto.result)
+    return values
 
 
 def encode_response_obj(data: Any) -> dict:
@@ -47,6 +79,8 @@ def encode_response_obj(data: Any) -> dict:
         return encode_series_result(data)
     if isinstance(data, pd.DataFrame):
         return encode_dataframe_result(data)
+    if dataclasses.is_dataclass(data) and type(data).__module__.startswith(_XASSET_PACKAGE):
+        return _dto_attributes(data)
     if callable(data):
         return encode_callable(data)
     if hasattr(data, 'to_dict'):
@@ -84,17 +118,16 @@ def decode_basic_bt_transactions(
         else:
             return s
 
-    return {
-        dt.date.fromisoformat(k): tuple(
-            Transaction(
-                decode_inst_tuple(t['portfolio']) if decode_instruments else t['portfolio'],
-                t.get('portfolio_price'),
-                t.get('cost'),
-                to_ccy(t['currency']) if t.get('currency') else None,
-                TransactionDirection(t['direction']) if t.get('direction') else None,
-                t.get('quantity'),
-            )
-            for t in v
-        )
-        for k, v in results.items()
-    }
+    def transaction(t: dict) -> Transaction:
+        t = Transaction._normalise_kwargs(t, strict=False)
+        values = {
+            'portfolio': decode_inst_tuple(t['portfolio']) if decode_instruments else t['portfolio'],
+            'portfolio_price': t.get('portfolio_price'),
+            'cost': t.get('cost'),
+            'currency': to_ccy(t['currency']) if t.get('currency') else None,
+            'direction': TransactionDirection(t['direction']) if t.get('direction') else None,
+            'quantity': t.get('quantity'),
+        }
+        return Transaction(**values) if decode_instruments else _unvalidated(Transaction, **values)
+
+    return {dt.date.fromisoformat(k): tuple(transaction(t) for t in v) for k, v in results.items()}

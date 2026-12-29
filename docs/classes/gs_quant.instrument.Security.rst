@@ -42,9 +42,6 @@ For methods of this class, see :doc:`gs_quant.base.Priceable`
    .. autoattribute:: cusip
    
    
-   .. autoattribute:: dataclass_json_config
-   
-   
    .. autoattribute:: delisted
    
    

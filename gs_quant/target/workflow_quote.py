@@ -14,13 +14,24 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import (
+    Base,
+    CustomComments,
+    EnumBase,
+    MarketDataScenario,
+    Polymorphic,
+    QuoteReport,
+    gs_dataclass,
+    name_field,
+    renamed,
+    static,
+)
+from gs_quant.json_convertors import Date, DateTime
 
 
 class Encoding(EnumBase, Enum):    
@@ -106,211 +117,175 @@ class RelativeStrikeType(EnumBase, Enum):
     Fixed = 'Fixed'    
 
 
-@dataclass
+@gs_dataclass
 class HedgeTypes(Base):
-    pass
+    _discriminator = {'type_': 'type'}
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CustomDeltaHedge(HedgeTypes):
-    amount: float = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='CustomDeltaHedge', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    amount: float | None = None
+    type_: str | None = static('CustomDeltaHedge', alias='type')
+    name: str | None = name_field()
 
 
 GenericResponse = dict
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HyperLinkImageComments(CustomComments):
-    url: Optional[str] = field(default=None, metadata=field_metadata)
-    comment_type: Optional[str] = field(init=False, default='hyperLinkImageComments', metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    url: str | None = None
+    comment_type: str | None = static('hyperLinkImageComments')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SalesPremiumAdjustment(Base):
-    value: Optional[float] = field(default=None, metadata=field_metadata)
-    unit: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    value: float | None = None
+    unit: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SolvingTarget(Base):
-    constraint: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    constraint: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkflowEntitlement(Base):
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    value: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    type_: str | None = renamed('type')
+    value: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BinaryImageComments(CustomComments):
-    data: Optional[str] = field(default=None, metadata=field_metadata)
-    img_type: Optional[ImgType] = field(default=None, metadata=field_metadata)
-    encoding: Optional[Encoding] = field(default=None, metadata=field_metadata)
-    comment_type: Optional[str] = field(init=False, default='binaryImageComments', metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    data: str | None = None
+    img_type: ImgType | None = None
+    encoding: Encoding | None = None
+    comment_type: str | None = static('binaryImageComments')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartingParameters(Base):
-    spot_style: Optional[str] = field(default=None, metadata=field_metadata)
-    overlay: Optional[OverlayType] = field(default=None, metadata=field_metadata)
-    underlay: Optional[OverlayType] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    spot_style: str | None = None
+    overlay: OverlayType | None = None
+    underlay: OverlayType | None = None
+    description: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DeltaHedge(HedgeTypes):
-    model: Optional[HedgeModel] = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='DeltaHedge', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    model: HedgeModel | None = None
+    type_: str | None = static('DeltaHedge', alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketRefOverride(Base):
-    asset: Optional[str] = field(default=None, metadata=field_metadata)
-    value: Optional[float] = field(default=None, metadata=field_metadata)
-    mkt_ref_override_type: Optional[MarketRefOverrideType] = field(default=None, metadata=field_metadata)
-    ref_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset: str | None = None
+    value: float | None = None
+    mkt_ref_override_type: MarketRefOverrideType | None = None
+    ref_date: Date | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class OverlayParameters(Base):
-    overlay_type: Optional[OverlayType] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    overlay_type: OverlayType | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SolvingInfo(Base):
-    target: Optional[SolvingTarget] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    target: SolvingTarget | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class StrategyDescription(Base):
-    strategy_type: Optional[str] = field(default=None, metadata=field_metadata)
-    long_short: Optional[LongShort] = field(default=LongShort.Long, metadata=field_metadata)
-    assets: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_classes: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    strategy_type: str | None = None
+    long_short: LongShort | None = LongShort.Long
+    assets: tuple[str | None, ...] | None = None
+    asset_classes: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkflowEntitlements(Base):
-    version: Optional[int] = field(default=None, metadata=field_metadata)
-    readers: Optional[tuple[WorkflowEntitlement, ...]] = field(default=None, metadata=field_metadata)
-    writers: Optional[tuple[WorkflowEntitlement, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    version: int | None = None
+    readers: tuple[WorkflowEntitlement | None, ...] | None = None
+    writers: tuple[WorkflowEntitlement | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketDataParameters(Base):
-    max_history: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    timestamp: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    spot_ref: Optional[float] = field(default=None, metadata=field_metadata)
-    mkt_ref_override: Optional[tuple[MarketRefOverride, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    max_history: Date | None = None
+    timestamp: DateTime | None = None
+    spot_ref: float | None = None
+    mkt_ref_override: tuple[MarketRefOverride | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class VisualStructuringReport(QuoteReport):
-    report_type: Optional[str] = field(default='VisualStructuringReport', metadata=field_metadata)
-    position_set_id: Optional[str] = field(default=None, metadata=field_metadata)
-    quick_entry_text: Optional[str] = field(default=None, metadata=field_metadata)
-    as_of_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    market_data_parameters: Optional[MarketDataParameters] = field(default=None, metadata=field_metadata)
-    overlay_parameters: Optional[OverlayParameters] = field(default=None, metadata=field_metadata)
-    solving_info: Optional[SolvingInfo] = field(default=None, metadata=field_metadata)
-    charting_parameters: Optional[ChartingParameters] = field(default=None, metadata=field_metadata)
-    comments: Optional[tuple[CustomComments, ...]] = field(default=None, metadata=field_metadata)
-    strategy_description: Optional[StrategyDescription] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[str] = field(default=None, metadata=field_metadata)
-    hedge_instruction: Optional[HedgeTypes] = field(default=None, metadata=field_metadata)
-    sales_premium_adjustment: Optional[SalesPremiumAdjustment] = field(default=None, metadata=field_metadata)
-    price_format: Optional[PriceFormat] = field(default=None, metadata=field_metadata)
-    strike_and_barrier_type: Optional[RelativeStrikeType] = field(default=None, metadata=field_metadata)
-    expiry_type: Optional[RelativeExpiryType] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    position_set_id: str | None = None
+    quick_entry_text: str | None = None
+    as_of_date: Date | None = None
+    market_data_parameters: MarketDataParameters | None = None
+    overlay_parameters: OverlayParameters | None = None
+    solving_info: SolvingInfo | None = None
+    charting_parameters: ChartingParameters | None = None
+    comments: tuple[Polymorphic[CustomComments] | None, ...] | None = None
+    strategy_description: StrategyDescription | None = None
+    asset_class: str | None = None
+    hedge_instruction: Polymorphic[HedgeTypes] | None = None
+    sales_premium_adjustment: SalesPremiumAdjustment | None = None
+    price_format: PriceFormat | None = None
+    strike_and_barrier_type: RelativeStrikeType | None = None
+    expiry_type: RelativeExpiryType | None = None
+    report_type: str | None = static('VisualStructuringReport')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SaveQuoteRequest(Base):
-    positions: tuple[PositionSet, ...] = field(default=None, metadata=field_metadata)
-    measures: tuple[RiskMeasure, ...] = field(default=None, metadata=field_metadata)
-    pricing_and_market_data_as_of: Optional[tuple[PricingDateAndMarketDataAsOf, ...]] = field(default=None, metadata=field_metadata)
-    pricing_location: Optional[PricingLocation] = field(default=None, metadata=field_metadata)
-    scenario: Optional[MarketDataScenario] = field(default=None, metadata=field_metadata)
-    parameters: Optional[RiskRequestParameters] = field(default=None, metadata=field_metadata)
-    reports: Optional[tuple[QuoteReport, ...]] = field(default=None, metadata=field_metadata)
-    shared_users: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    comments: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    original_workflow_id: Optional[str] = field(default=None, metadata=field_metadata)
-    is_sharing_parent: Optional[bool] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[WorkflowEntitlements] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    positions: tuple[PositionSet, ...] | None = None
+    measures: tuple[RiskMeasure, ...] | None = None
+    pricing_and_market_data_as_of: tuple[PricingDateAndMarketDataAsOf, ...] | None = None
+    pricing_location: PricingLocation | None = None
+    scenario: MarketDataScenario | None = None
+    parameters: RiskRequestParameters | None = None
+    reports: tuple[Polymorphic[QuoteReport], ...] | None = None
+    shared_users: tuple[str, ...] | None = None
+    comments: str | None = None
+    description: str | None = None
+    original_workflow_id: str | None = None
+    is_sharing_parent: bool | None = None
+    entitlements: WorkflowEntitlements | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkflowPosition(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    position_sets: Optional[tuple[PositionSet, ...]] = field(default=None, metadata=field_metadata)
-    reports: Optional[tuple[QuoteReport, ...]] = field(default=None, metadata=field_metadata)
-    comments: Optional[str] = field(default=None, metadata=field_metadata)
-    original_workflow_id: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[WorkflowEntitlements] = field(default=None, metadata=field_metadata)
-    creator: Optional[str] = field(default=None, metadata=field_metadata)
-    originating_system: Optional[str] = field(default=None, metadata=field_metadata)
-    is_read_only: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    position_sets: tuple[PositionSet | None, ...] | None = None
+    reports: tuple[Polymorphic[QuoteReport] | None, ...] | None = None
+    comments: str | None = None
+    original_workflow_id: str | None = None
+    description: str | None = None
+    entitlements: WorkflowEntitlements | None = None
+    creator: str | None = None
+    originating_system: str | None = None
+    is_read_only: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class WorkflowPositionsResponse(Base):
-    results: Optional[tuple[WorkflowPosition, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    results: tuple[WorkflowPosition | None, ...] | None = None
+    name: str | None = name_field()

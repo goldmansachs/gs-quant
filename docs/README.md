@@ -8,6 +8,7 @@ If you're looking for tutorials and other developer docs, check out the [develop
 
 - [GS Developer Marketing](https://developer.gs.com/discover/products/gs-quant/)
 - [GS Developer Docs](https://developer.gs.com/docs/gsquant/)
+- [Migrating to gs-quant 3.0](migrating-to-3.0.md)
 
 # Contacts
 

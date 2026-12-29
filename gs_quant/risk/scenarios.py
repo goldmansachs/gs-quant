@@ -30,11 +30,15 @@ from gs_quant.target.risk import (
 
 
 class MarketDataShockBasedScenario(__MarketDataShockBasedScenario):
+    _overlay = True
+
     def __init__(self, shocks: Mapping[MarketDataPattern, MarketDataShock], name: Optional[str] = None):
         super().__init__(tuple(MarketDataPatternAndShock(p, s) for p, s in shocks.items()), name=name)
 
 
 class MarketDataVolShockScenario(__MarketDataVolShockScenario):
+    _overlay = True
+
     @classmethod
     def from_dataframe(cls, asset_ric: str, df: pd.DataFrame, ref_spot: float = None, name=None):
         """

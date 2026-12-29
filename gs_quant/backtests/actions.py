@@ -17,34 +17,29 @@ under the License.
 import datetime as dt
 import warnings
 from collections import namedtuple
-from dataclasses import dataclass, field
 from enum import Enum
-from typing import Callable, ClassVar, Iterable, Optional, TypeVar, Union
-
-from dataclasses_json import config, dataclass_json
+from typing import TypeVar
 
 from gs_quant.backtests.backtest_objects import ConstantTransactionModel, TransactionModel
-from gs_quant.backtests.backtest_utils import CalcType, CustomDuration, decode_duration, encode_duration, make_list
-from gs_quant.base import Priceable, static_field
-from gs_quant.common import RiskMeasure
-from gs_quant.instrument import Instrument
-from gs_quant.json_convertors import (
-    dc_decode,
-    decode_callable,
-    decode_dict_date_key_or_float,
-    decode_named_instrument,
-    encode_callable,
-    encode_named_instrument,
+from gs_quant.backtests.backtest_utils import (
+    CalcType,
+    CallableCodec,
+    # Callers import CustomDuration from this module
+    CustomDuration,  # noqa: F401
+    DateKeyedOrFloat,
+    Duration,
+    NamedPriceables,
+    RiskMeasureCodec,
+    TransformerCodec,
+    _BacktestFamily,
+    make_list,
 )
-from gs_quant.json_convertors_common import decode_risk_measure, encode_risk_measure
+from gs_quant.base import Polymorphic, Priceable, _subclasses_breadth_first, gs_dataclass, static
+from gs_quant.json_convertors import Date, FloatOrStr
 from gs_quant.markets.portfolio import Portfolio
-from gs_quant.risk.transform import Transformer
 from gs_quant.target.backtests import BacktestTradingQuantityType
 
 action_count = 1
-
-
-Duration = Union[str, dt.date, dt.timedelta, CustomDuration]
 
 
 def default_transaction_cost():
@@ -57,24 +52,22 @@ class ScalingActionType(Enum):
     NAV = 'NAV'
 
 
-@dataclass_json
-@dataclass
-class Action(object):
+_Cost = Polymorphic[TransactionModel]
+
+
+@gs_dataclass(alias_generator=None, repr=True)
+class Action(_BacktestFamily):
+    _discriminator = {'class_type': 'class_type'}
     _needs_scaling = False
     _calc_type = CalcType.simple
-    _risk = None
-    _transaction_cost = ConstantTransactionModel(0)
-    _transaction_cost_exit = None
+    risk = None
+    transaction_cost = ConstantTransactionModel(0)
+    transaction_cost_exit = None
     name = None
-    __sub_classes: ClassVar[list[type]] = []
-
-    def __init_subclass__(cls, **kwargs):
-        super().__init_subclass__(**kwargs)
-        Action.__sub_classes.append(cls)
 
     @staticmethod
     def sub_classes():
-        return tuple(Action.__sub_classes)
+        return tuple(_subclasses_breadth_first(Action))
 
     def __post_init__(self):
         self.set_name(self.name)
@@ -83,38 +76,17 @@ class Action(object):
     def calc_type(self):
         return self._calc_type
 
-    @property
-    def risk(self):
-        return self._risk
-
     def set_name(self, name: str):
         global action_count
         if self.name is None:
             self.name = 'Action{}'.format(action_count)
             action_count += 1
 
-    @property
-    def transaction_cost(self):
-        return self._transaction_cost
-
-    @transaction_cost.setter
-    def transaction_cost(self, value):
-        self._transaction_cost = value
-
-    @property
-    def transaction_cost_exit(self):
-        return self._transaction_cost_exit
-
-    @transaction_cost_exit.setter
-    def transaction_cost_exit(self, value):
-        self._transaction_cost_exit = value
-
 
 TAction = TypeVar('TAction', bound='Action')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class AddTradeAction(Action):
     """
     create an action which adds a trade when triggered.  The trades are resolved on the trigger date (state) and
@@ -129,22 +101,13 @@ class AddTradeAction(Action):
     :param transaction_cost_exit: optionally specify a different model for exits; defaults to entry cost if None
     """
 
-    priceables: Union[Instrument, Iterable[Instrument]] = field(
-        default=None, metadata=config(decoder=decode_named_instrument, encoder=encode_named_instrument)
-    )
-    trade_duration: Duration = field(
-        default=None,
-        metadata=config(encoder=encode_duration, decoder=decode_duration),
-    )
-    name: str = None
-    transaction_cost: TransactionModel = field(
-        default_factory=default_transaction_cost, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    transaction_cost_exit: Optional[TransactionModel] = field(
-        default=None, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    holiday_calendar: Iterable[dt.date] = None
-    class_type: str = static_field('add_trade_action')
+    priceables: NamedPriceables | None = None
+    trade_duration: Duration | None = None
+    name: str | None = None
+    transaction_cost: _Cost | None = ConstantTransactionModel(0)
+    transaction_cost_exit: _Cost | None = None
+    holiday_calendar: tuple[Date, ...] | None = None
+    class_type: str | None = static('add_trade_action')
 
     def __post_init__(self):
         super().__post_init__()
@@ -179,8 +142,7 @@ AddScaledTradeActionInfo = namedtuple('AddScaledActionInfo', 'next_schedule')
 AddWeightedTradeActionInfo = namedtuple('AddWeightedActionInfo', 'next_schedule')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class AddScaledTradeAction(Action):
     """
     create an action which adds a trade when triggered.  The trade is scaled by a measure or trade property.
@@ -199,28 +161,17 @@ class AddScaledTradeAction(Action):
     :param transaction_cost_exit: optionally specify a different model for exits; defaults to entry cost if None
     """
 
-    priceables: Union[Priceable, Iterable[Priceable]] = field(
-        default=None, metadata=config(decoder=decode_named_instrument, encoder=encode_named_instrument)
-    )
-    trade_duration: Duration = field(
-        default=None,
-        metadata=config(encoder=encode_duration, decoder=decode_duration),
-    )
-    name: str = None
-    scaling_type: ScalingActionType = ScalingActionType.size
-    scaling_risk: RiskMeasure = None
-    scaling_level: Union[float, dict[dt.date, Union[float, int]]] = field(
-        default=1, metadata=config(decoder=decode_dict_date_key_or_float)
-    )
-    transaction_cost: TransactionModel = field(
-        default_factory=default_transaction_cost, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    transaction_cost_exit: Optional[TransactionModel] = field(
-        default=None, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    holiday_calendar: Iterable[dt.date] = None
-    dated_priceables: dict[dt.date, Priceable] = None
-    class_type: str = static_field('add_scaled_trade_action')
+    priceables: NamedPriceables | None = None
+    trade_duration: Duration | None = None
+    name: str | None = None
+    scaling_type: ScalingActionType | None = ScalingActionType.size
+    scaling_risk: RiskMeasureCodec | None = None
+    scaling_level: DateKeyedOrFloat | None = 1
+    transaction_cost: _Cost | None = ConstantTransactionModel(0)
+    transaction_cost_exit: _Cost | None = None
+    holiday_calendar: tuple[Date, ...] | None = None
+    dated_priceables: dict[dt.date, NamedPriceables] | None = None
+    class_type: str | None = static('add_scaled_trade_action')
 
     def __post_init__(self):
         super().__post_init__()
@@ -237,8 +188,7 @@ class AddScaledTradeAction(Action):
             self.transaction_cost_exit = self.transaction_cost
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class AddWeightedTradeAction(Action):
     """
     create an action which adds trades when triggered.  The trades are weighted by a measure.
@@ -257,24 +207,15 @@ class AddWeightedTradeAction(Action):
     :param holiday_calendar: optional an iterable list of holiday dates
     """
 
-    priceables: Portfolio = field(
-        default=None, metadata=config(decoder=decode_named_instrument, encoder=encode_named_instrument)
-    )
-    trade_duration: Duration = field(
-        default=None,
-        metadata=config(encoder=encode_duration, decoder=decode_duration),
-    )
-    name: str = None
-    scaling_risk: RiskMeasure = None
-    total_size: float = 100000.0
-    transaction_cost: TransactionModel = field(
-        default_factory=default_transaction_cost, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    transaction_cost_exit: Optional[TransactionModel] = field(
-        default=None, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    holiday_calendar: Iterable[dt.date] = None
-    class_type: str = static_field('add_weighted_trade_action')
+    priceables: NamedPriceables | None = None
+    trade_duration: Duration | None = None
+    name: str | None = None
+    scaling_risk: RiskMeasureCodec | None = None
+    total_size: float | None = 100000.0
+    transaction_cost: _Cost | None = ConstantTransactionModel(0)
+    transaction_cost_exit: _Cost | None = None
+    holiday_calendar: tuple[Date, ...] | None = None
+    class_type: str | None = static('add_weighted_trade_action')
 
     def __post_init__(self):
         super().__post_init__()
@@ -292,8 +233,7 @@ class AddWeightedTradeAction(Action):
             self.transaction_cost_exit = self.transaction_cost
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class EnterPositionQuantityScaledAction(Action):
     """
     create an action which enters trades when triggered.  The trades are executed with specified quantity and
@@ -309,25 +249,14 @@ class EnterPositionQuantityScaledAction(Action):
     :param transaction_cost_exit: optionally specify a different model for exits; defaults to entry cost if None
     """
 
-    priceables: Union[Priceable, Iterable[Priceable]] = field(
-        default=None, metadata=config(decoder=decode_named_instrument, encoder=encode_named_instrument)
-    )
-    trade_duration: Duration = field(
-        default=None,
-        metadata=config(encoder=encode_duration, decoder=decode_duration),
-    )
-    name: str = None
-    trade_quantity: Union[float, dict[dt.date, Union[float, int]]] = field(
-        default=1, metadata=config(decoder=decode_dict_date_key_or_float)
-    )
-    trade_quantity_type: BacktestTradingQuantityType = BacktestTradingQuantityType.quantity
-    transaction_cost: TransactionModel = field(
-        default_factory=default_transaction_cost, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    transaction_cost_exit: Optional[TransactionModel] = field(
-        default=None, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    class_type: str = static_field('enter_position_quantity_scaled_action')
+    priceables: NamedPriceables | None = None
+    trade_duration: Duration | None = None
+    name: str | None = None
+    trade_quantity: DateKeyedOrFloat | None = 1
+    trade_quantity_type: BacktestTradingQuantityType | None = BacktestTradingQuantityType.quantity
+    transaction_cost: _Cost | None = ConstantTransactionModel(0)
+    transaction_cost_exit: _Cost | None = None
+    class_type: str | None = static('enter_position_quantity_scaled_action')
 
     def __post_init__(self):
         super().__post_init__()
@@ -344,44 +273,38 @@ class EnterPositionQuantityScaledAction(Action):
             self.transaction_cost_exit = self.transaction_cost
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class ExitPositionAction(Action):
-    name: str = None
-    class_type: str = 'exit_position_action'
+    name: str | None = None
+    class_type: str | None = static('exit_position_action')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class ExitTradeAction(Action):
-    priceable_names: Union[str, Iterable[str]] = None
-    name: str = None
-    transaction_cost: TransactionModel = field(
-        default_factory=default_transaction_cost, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    class_type: str = static_field('exit_trade_action')
+    priceable_names: str | tuple[str, ...] | None = None
+    name: str | None = None
+    transaction_cost: _Cost | None = ConstantTransactionModel(0)
+    class_type: str | None = static('exit_trade_action')
 
     def __post_init__(self):
         super().__post_init__()
         self.priceables_names = make_list(self.priceable_names)
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class ExitAllPositionsAction(ExitTradeAction):
     """
     Fully exit all held positions
     """
 
-    class_type: str = static_field('exit_all_positions_action')
+    class_type: str | None = static('exit_all_positions_action')
 
     def __post_init__(self):
         super().__post_init__()
         self._calc_type = CalcType.path_dependent
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class HedgeAction(Action):
     """
     create an action which adds a hedge trade when triggered.  This trade will be scaled to hedge the risk
@@ -401,27 +324,18 @@ class HedgeAction(Action):
     :param risk_percentage: proportion of risk to hedge expressed as a percentage. Default is 100%
     """
 
-    risk: RiskMeasure = field(default=None, metadata=config(decoder=decode_risk_measure, encoder=encode_risk_measure))
-    priceables: Optional[Priceable] = field(
-        default=None, metadata=config(decoder=decode_named_instrument, encoder=encode_named_instrument)
-    )
-    trade_duration: Duration = field(
-        default=None,
-        metadata=config(encoder=encode_duration, decoder=decode_duration),
-    )
-    name: str = None
-    csa_term: str = None
-    scaling_parameter: str = 'notional_amount'
-    transaction_cost: TransactionModel = field(
-        default_factory=default_transaction_cost, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    transaction_cost_exit: Optional[TransactionModel] = field(
-        default=None, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    risk_transformation: Transformer = None
-    holiday_calendar: Iterable[dt.date] = None
-    risk_percentage: float = 100
-    class_type: str = static_field('hedge_action')
+    risk: RiskMeasureCodec | None = None
+    priceables: NamedPriceables | None = None
+    trade_duration: Duration | None = None
+    name: str | None = None
+    csa_term: str | None = None
+    scaling_parameter: str | None = 'notional_amount'
+    transaction_cost: _Cost | None = ConstantTransactionModel(0)
+    transaction_cost_exit: _Cost | None = None
+    risk_transformation: TransformerCodec | None = None
+    holiday_calendar: tuple[Date, ...] | None = None
+    risk_percentage: float | None = 100
+    class_type: str | None = static('hedge_action')
 
     def __post_init__(self):
         super().__post_init__()
@@ -464,21 +378,14 @@ class HedgeAction(Action):
         return self.priceables
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class RebalanceAction(Action):
-    priceable: Priceable = field(
-        default=None, metadata=config(decoder=decode_named_instrument, encoder=encode_named_instrument)
-    )
-    size_parameter: Union[str, float] = None
-    method: Callable = field(default=None, metadata=config(encoder=encode_callable, decoder=decode_callable))
-    transaction_cost: TransactionModel = field(
-        default_factory=default_transaction_cost, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    transaction_cost_exit: Optional[TransactionModel] = field(
-        default=None, metadata=config(decoder=dc_decode(ConstantTransactionModel))
-    )
-    name: str = None
+    priceable: NamedPriceables | None = None
+    size_parameter: FloatOrStr | None = None
+    method: CallableCodec | None = None
+    transaction_cost: _Cost | None = ConstantTransactionModel(0)
+    transaction_cost_exit: _Cost | None = None
+    name: str | None = None
 
     def __post_init__(self):
         super().__post_init__()
@@ -494,8 +401,7 @@ class RebalanceAction(Action):
             self.transaction_cost_exit = self.transaction_cost
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class EarlyExitPositionLimitScaledAction(AddScaledTradeAction):
     """
     Subclass of AddScaledTradeAction that holds information on early exits to precompute its trade final dates.
@@ -505,6 +411,6 @@ class EarlyExitPositionLimitScaledAction(AddScaledTradeAction):
     :param max_concurrent_pos: maximum number of positions that can be held a time - a portfolio is added as a whole
     """
 
-    early_exits: Optional[Iterable[dt.date]] = None
-    max_concurrent_pos: Optional[int] = None
-    class_type: str = static_field('early_exit_position_limit_scaled_action')
+    early_exits: tuple[Date, ...] | None = None
+    max_concurrent_pos: int | None = None
+    class_type: str | None = static('early_exit_position_limit_scaled_action')

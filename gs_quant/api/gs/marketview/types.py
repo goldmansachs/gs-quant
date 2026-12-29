@@ -15,7 +15,7 @@ under the License.
 """
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any, Optional
 
@@ -37,6 +37,24 @@ class DashboardChildType(Enum):
 
     WIDGET = 'Widget'
     TEXT = 'Text'
+
+
+class MarketviewSearchType(Enum):
+    ASSET = 'Asset'
+    COUNTRY = 'Country'
+    SUBDIVISION = 'Subdivision'
+    PORTFOLIO = 'Portfolio'
+    DASHBOARD = 'Dashboard'
+    DASHBOARD_LLM = 'Dashboard LLM'
+    MARKETVIEW_COLLECTION = 'Marketview Collection'
+    WIDGET = 'Widget'
+    WIDGET_LLM = 'Widget LLM'
+    WIDGET_RANKED = 'Widget Ranked'
+    WIDGET_ASSET = 'Widget Asset'
+    WIDGET_AUTHOR = 'Widget Author'
+    WIDGET_DASHBOARD = 'Widget Dashboard'
+    AUTHOR = 'Author'
+    USER = 'User'
 
 
 # ------------------------------------------------------------------
@@ -370,3 +388,38 @@ class SectionReorderRequest:
 
     def to_dict(self) -> dict[str, Any]:
         return {'sectionIds': self.section_ids}
+
+
+@dataclass
+class DashboardSectionUpdate:
+    """Partial section update: only fields that are set are sent, so the server keeps the rest, children included."""
+
+    title: Optional[str] = None
+    description: Optional[str] = None
+    rank: Optional[int] = None
+    children: Optional[list[str]] = None
+    id: Optional[str] = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {key: value for key, value in asdict(self).items() if value is not None}
+
+
+# ------------------------------------------------------------------
+# Widget types
+# ------------------------------------------------------------------
+
+
+@dataclass
+class WidgetConfigurationCreateRequest:
+    widget_id: str
+    parameters: list[dict] = field(default_factory=list)
+    underlying_chart_id: Optional[str] = None
+    relative_date: Optional[dict] = None
+
+    def to_dict(self) -> dict[str, Any]:
+        d: dict[str, Any] = {'widgetId': self.widget_id, 'parameters': self.parameters}
+        if self.underlying_chart_id is not None:
+            d['underlyingChartId'] = self.underlying_chart_id
+        if self.relative_date is not None:
+            d['relativeDate'] = self.relative_date
+        return d

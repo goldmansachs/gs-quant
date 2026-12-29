@@ -25,13 +25,14 @@ from gs_quant import risk
 from gs_quant.api.gs.risk import GsRiskApi
 from gs_quant.api.risk import RiskApi
 from gs_quant.base import RiskKey
-from gs_quant.common import Currency, PayReceive, PricingLocation
+from gs_quant.common import Currency, IndexCurveShift, PayReceive, PricingLocation
 from gs_quant.datetime import business_day_offset, today
 from gs_quant.errors import MqValueError
-from gs_quant.instrument import EqOption, IRSwap
+from gs_quant.instrument import EqOption, IRSwap, IRSwaption
 from gs_quant.markets import CloseMarket, MarketDataCoordinate, OverlayMarket, PricingContext
 from gs_quant.markets.portfolio import Portfolio
 from gs_quant.risk import RollFwd
+from gs_quant.session import GsSession
 from gs_quant.test.utils.mock_calc import MockCalc
 
 WEEKEND_DATE = dt.date(2022, 3, 19)
@@ -39,6 +40,42 @@ WEEKEND_DATE = dt.date(2022, 3, 19)
 
 class TestProvider:
     pass
+
+
+def test_curve_shocks_deduplicate_pricing_requests():
+    context = PricingContext(pricing_date=dt.date(2022, 6, 15))
+    swaption = IRSwaption()
+
+    with IndexCurveShift(ir_delta_shocks={'1y': 5.0, '5y': -2.0}, denominated='USD'):
+        first = context.calc(swaption, risk.Price)
+    with IndexCurveShift(ir_delta_shocks={'5y': -2.0, '1y': 5.0}, denominated='USD'):
+        repeated = context.calc(swaption, risk.Price)
+    with IndexCurveShift(ir_delta_shocks={'1y': 10.0, '5y': -2.0}, denominated='USD'):
+        different = context.calc(swaption, risk.Price)
+
+    assert first is repeated
+    assert first is not different
+
+
+def test_swaption_price_sends_curve_delta_shocks(mocker):
+    def complete_requests(_requests, _session, pending, **_kwargs):
+        for future in pending.values():
+            future.set_result(42.0)
+        pending.clear()
+
+    mocker.patch.object(GsSession, 'init')
+    dispatch = mocker.patch.object(GsRiskApi, 'populate_pending_futures', side_effect=complete_requests)
+    with GsSession('https://marquee.test', 'QA'), PricingContext(pricing_date=dt.date(2022, 6, 15)):
+        with IndexCurveShift(ir_delta_shocks={'1y': 5.0}, denominated='USD'):
+            price = IRSwaption().price()
+
+    assert price.result() == 42.0
+    requests = dispatch.call_args.args[0]
+    assert requests[0].to_dict()['scenario']['scenario'] == {
+        'scenarioType': 'IndexCurveShift',
+        'irDeltaShocks': {'1y': 5.0},
+        'denominated': 'USD',
+    }
 
 
 def test_pricing_context(mocker):

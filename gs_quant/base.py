@@ -14,58 +14,50 @@ specific language governing permissions and limitations
 under the License.
 """
 
-import builtins
 import copy
-import datetime as dt
+import dataclasses
+import functools
+import inspect
+import json
 import logging
+import re
 import sys
-import typing
+import threading
 from abc import ABC, ABCMeta, abstractmethod
 from collections import namedtuple
-from dataclasses import MISSING, Field, InitVar, dataclass, field, fields, replace
+from collections.abc import Iterable, Mapping
+from dataclasses import MISSING, dataclass
 from enum import Enum, EnumMeta
-from functools import update_wrapper
-from inspect import signature
-from typing import Iterable, Mapping, Optional, Union
+from types import MappingProxyType
+from typing import Annotated, Any, Callable, ClassVar, Optional, Union, get_args, get_origin
 
-import numpy as np
-from dataclasses_json import LetterCase, config, dataclass_json, global_config
-from dataclasses_json.core import _decode_generic, _is_supported_generic
+import pydantic_core
 from inflection import camelize, underscore
+from pydantic import (
+    AfterValidator,
+    BeforeValidator,
+    ConfigDict,
+    Discriminator,
+    PlainSerializer,
+    SerializationInfo,
+    SerializerFunctionWrapHandler,
+    Tag,
+    TypeAdapter,
+    WrapValidator,
+    model_serializer,
+)
+from pydantic.dataclasses import dataclass as pydantic_dataclass, rebuild_dataclass
 
 from gs_quant.context_base import ContextBase, ContextMeta
-from gs_quant.json_convertors import (
-    decode_custom_comment,
-    decode_custom_comments,
-    decode_date_or_str,
-    decode_datetime,
-    decode_float_or_str,
-    decode_instrument,
-    decode_optional_date,
-    decode_optional_time,
-    decode_quote_report,
-    decode_quote_reports,
-    encode_date_or_str,
-    encode_datetime,
-    encode_dictable,
-    encode_optional_time,
-)
 
 _logger = logging.getLogger(__name__)
 
-__builtins = set(dir(builtins))
-__getattribute__ = object.__getattribute__
-__setattr__ = object.__setattr__
 
-_rename_cache = {}
-_is_supported_generic_cache = {}
-
-
-def exclude_none(o):
+def _exclude_none(o):
     return o is None
 
 
-def exclude_always(_o):
+def _exclude_always(_o):
     return True
 
 
@@ -77,52 +69,137 @@ def is_instance_or_iterable(o, t):
     return isinstance(o, t) or is_iterable(o, t)
 
 
-def _get_underscore(arg):
-    if arg not in _rename_cache:
-        _rename_cache[arg] = underscore(arg)
-
-    return _rename_cache[arg]
-
-
-def _get_is_supported_generic(arg):
-    if arg in _is_supported_generic_cache:
-        is_supported_generic = _is_supported_generic_cache[arg]
-    else:
-        is_supported_generic = _is_supported_generic(arg)
-        _is_supported_generic_cache[arg] = is_supported_generic
-    return is_supported_generic
+def camelcase(name: str) -> str:
+    name = re.sub(r'^[\-_.]', '', name)
+    if not name:
+        return name
+    return name[0].lower() + re.sub(r'[\-_.\s]([a-z0-9])', lambda m: m.group(1).upper(), name[1:])
 
 
-def handle_camel_case_args(cls):
-    init = cls.__init__
-
-    def wrapper(self, *args, **kwargs):
-        normalised_kwargs = {}
-
-        for arg, value in kwargs.items():
-            if not arg.isupper():
-                snake_case_arg = _get_underscore(arg)
-                if snake_case_arg != arg and snake_case_arg in kwargs:
-                    raise ValueError('{} and {} both specified'.format(arg, snake_case_arg))
-
-                arg = snake_case_arg
-
-            arg = cls._field_mappings().get(arg, arg)
-            normalised_kwargs[arg] = value
-
-        return init(self, *args, **normalised_kwargs)
-
-    cls.__init__ = update_wrapper(wrapper=wrapper, wrapped=init)
-
-    return cls
+GS_CONFIG = ConfigDict(
+    alias_generator=camelcase,
+    validate_by_name=True,
+    validate_by_alias=True,
+    extra='ignore',
+    # Base.__setattr__ validates; pydantic's own validating setter would bypass the static-field check
+    validate_assignment=False,
+    coerce_numbers_to_str=True,
+    arbitrary_types_allowed=True,
+    defer_build=True,
+    validate_default=True,
+)
 
 
-def static_field(val):
-    return field(init=False, default=val)
+def gs_dataclass(
+    cls=None,
+    /,
+    *,
+    order: bool = False,
+    frozen: bool = False,
+    repr: bool = False,
+    alias_generator: Callable[[str], str] | None = camelcase,
+):
+    def wrap(c):
+        config = GS_CONFIG if alias_generator is camelcase else ConfigDict(GS_CONFIG, alias_generator=alias_generator)
+        c = pydantic_dataclass(c, config=config, unsafe_hash=True, repr=repr, order=order, frozen=frozen)
+        _route_lazy_build_through_lock(c)
+        _copy_inherited_fields(c)
+        _add_dataclasses_json_metadata(c)
+        return c
+
+    return wrap if cls is None else wrap(cls)
 
 
-field_metadata = config(exclude=exclude_none)
-name_metadata = config(exclude=exclude_always)
+def static(default: Any, alias: str | None = None) -> Any:
+    return dataclasses.field(init=False, default=default, metadata={'alias': alias} if alias else {})
+
+
+static_field = static
+
+
+def renamed(alias: str, default: Any = None) -> Any:
+    return dataclasses.field(default=default, metadata={'alias': alias})
+
+
+def name_field() -> Any:
+    return dataclasses.field(default=None, metadata={'exclude': True})
+
+
+_registry_version = [0]
+_adapter = functools.lru_cache(maxsize=None)(TypeAdapter)
+_underscore = functools.lru_cache(maxsize=None)(underscore)
+if sys.version_info >= (3, 14):
+    from annotationlib import Format
+
+    _UNEVALUATED_ANNOTATIONS = {'annotation_format': Format.FORWARDREF}
+else:
+    _UNEVALUATED_ANNOTATIONS = {}
+
+
+def _pydantic_owner(cls: type) -> type | None:
+    for c in cls.__mro__:
+        if '__pydantic_fields__' in c.__dict__:
+            return c
+    return None
+
+
+def _init_owner(cls: type) -> type:
+    return next(c for c in cls.__mro__ if '__init__' in c.__dict__)
+
+
+# Two threads building one class at once can leave it with a validator that cannot validate assignment
+_build_lock = threading.RLock()
+_LAZILY_BUILT = ('__pydantic_core_schema__', '__pydantic_validator__', '__pydantic_serializer__')
+
+
+def _ensure_built(cls: type) -> bool:
+    if getattr(cls, '__pydantic_complete__', True):
+        return True
+    with _build_lock:
+        owner = _pydantic_owner(cls)
+        if not owner.__pydantic_complete__:
+            # Depth 0 resolves annotations in the class's own module, never in whichever frame happened to call
+            rebuild_dataclass(owner, raise_errors=False, _parent_namespace_depth=0)
+            _route_lazy_build_through_lock(owner)
+        return bool(owner.__pydantic_complete__)
+
+
+def _route_lazy_build_through_lock(cls: type) -> None:
+    for name in _LAZILY_BUILT:
+        placeholder = cls.__dict__.get(name)
+        if '_attempt_rebuild' in getattr(type(placeholder), '__slots__', ()):
+            placeholder._attempt_rebuild = functools.partial(_built_attribute, cls, name)
+
+
+def _built_attribute(cls: type, name: str, **_: Any) -> Any:
+    return getattr(cls, name) if _ensure_built(cls) else None
+
+
+def _expect_mapping(cls: type, values: Any) -> None:
+    if not isinstance(values, Mapping):
+        raise TypeError(f'{cls.__name__}.from_dict expects a mapping, not {type(values).__name__}')
+
+
+def _lists(value: Any) -> Any:
+    if isinstance(value, (tuple, list)):
+        return [_lists(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _lists(v) for k, v in value.items()}
+    return value
+
+
+def _tag(value: Any) -> str:
+    return str(value.value).lower() if isinstance(value, Enum) else str(value).lower()
+
+
+def _subclasses_breadth_first(cls: type) -> list:
+    ordered, seen = [cls], {cls}
+    for c in ordered:
+        for sub in type.__subclasses__(c):
+            if sub not in seen:
+                seen.add(sub)
+                ordered.append(sub)
+    return ordered[1:]
 
 
 class RiskKey(namedtuple('RiskKey', ('provider', 'date', 'market', 'params', 'scenario', 'risk_measure'))):
@@ -183,13 +260,13 @@ class HashableDict(dict):
         hashables = []
         for it in in_dict.items():
             if isinstance(it[1], dict):
-                hashables.append((it[0], HashableDict.hashables(it[1])))
+                hashables.append((it[0], frozenset(HashableDict.hashables(it[1]))))
             else:
                 hashables.append(it)
         return tuple(hashables)
 
     def __hash__(self):
-        return hash(HashableDict.hashables(self))
+        return hash(frozenset(HashableDict.hashables(self)))
 
 
 class DictBase(HashableDict):
@@ -214,7 +291,7 @@ class DictBase(HashableDict):
 
     def __getattr__(self, item):
         if self._PROPERTIES:
-            if _get_underscore(item) in self._PROPERTIES:
+            if _underscore(item) in self._PROPERTIES:
                 return self.get(item)
         elif item in self:
             return self[item]
@@ -224,7 +301,7 @@ class DictBase(HashableDict):
     def __setattr__(self, key, value):
         if key in dir(self):
             return super().__setattr__(key, value)
-        elif self._PROPERTIES and _get_underscore(key) not in self._PROPERTIES:
+        elif self._PROPERTIES and _underscore(key) not in self._PROPERTIES:
             raise AttributeError(f"'{self.__class__.__name__}' has no attribute '{key}'")
 
         self[key] = value
@@ -234,130 +311,252 @@ class DictBase(HashableDict):
         return cls._PROPERTIES
 
 
-class Base(ABC):
-    """The base class for all generated classes"""
+@dataclass
+class Market(ABC):
+    def __hash__(self):
+        return hash(self.market or self.location)
 
-    __fields_by_name = None
-    __field_mappings = None
+    def __eq__(self, other):
+        return (self.market or self.location) == (other.market or other.location)
 
-    def __getattr__(self, item):
-        fields_by_name = __getattribute__(self, '_fields_by_name')()
+    def __lt__(self, other):
+        return repr(self) < repr(other)
 
-        if item.startswith('_') or item in fields_by_name:
-            return __getattribute__(self, item)
+    @property
+    @abstractmethod
+    def market(self): ...
 
-        # Handle setting via camelCase names (legacy behaviour) and field mappings from disallowed names
-        snake_case_item = _get_underscore(item)
-        field_mappings = __getattribute__(self, '_field_mappings')()
-        snake_case_item = field_mappings.get(snake_case_item, snake_case_item)
+    @property
+    @abstractmethod
+    def location(self): ...
 
-        try:
-            return __getattribute__(self, snake_case_item)
-        except AttributeError:
-            return __getattribute__(self, item)
+    def to_dict(self):
+        return self.market.to_dict()
+
+    def clone(self, **kwargs):
+        clone_kwargs = {k: getattr(self, k, None) for k in inspect.signature(self.__init__).parameters.keys()}
+        clone_kwargs.update(kwargs)
+        return self.__class__(**clone_kwargs)
+
+
+class _BaseMeta(ABCMeta):
+    # pydantic reassigns __init__ whenever a deferred class builds, so a per-class wrapper would be lost
+    def __call__(cls, *args, **kwargs):
+        _ensure_built(cls)
+        if (args or kwargs) and cls._normalises_init():
+            kwargs = cls._normalise_kwargs(kwargs, strict=True)
+            if args:
+                names = cls._init_field_names()
+                if len(args) > len(names):
+                    raise TypeError(
+                        f'{cls.__name__}() takes {len(names)} positional arguments but {len(args)} were given'
+                    )
+                for name, value in zip(names, args):
+                    if name in kwargs:
+                        raise TypeError(f"{cls.__name__}() got multiple values for argument '{name}'")
+                    kwargs[name] = value
+                args = ()
+        return super().__call__(*args, **kwargs)
+
+    @property
+    def __signature__(cls) -> inspect.Signature | None:
+        cached = cls.__dict__.get('_signature_cache')
+        if cached is not None:
+            return cached
+        init_owner = _init_owner(cls)
+        if init_owner is object:
+            return None
+        if init_owner is not _pydantic_owner(cls):
+            sig = inspect.signature(init_owner.__init__, **_UNEVALUATED_ANNOTATIONS)
+            return sig.replace(parameters=tuple(sig.parameters.values())[1:])
+        cls._signature_cache = inspect.Signature(
+            [
+                inspect.Parameter(
+                    f.name,
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                    default=None if f.default is MISSING else f.default,
+                    annotation=f.type,
+                )
+                for f in dataclasses.fields(cls)
+                if f.init
+            ]
+        )
+        return cls._signature_cache
+
+    # pydantic assigns its own signature when a class builds; this property must keep winning
+    @__signature__.setter
+    def __signature__(cls, value):
+        pass
+
+
+class Base(metaclass=_BaseMeta):
+    _discriminator: ClassVar[Mapping[str, str]] = {}
+    _tag_aliases: ClassVar[Mapping[str, str]] = {}
+    _overlay: ClassVar[bool] = False
+    _no_dispatch: ClassVar[bool] = False
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        _registry_version[0] += 1
+
+    @classmethod
+    def _fields_by_name(cls) -> Mapping[str, dataclasses.Field]:
+        cached = cls.__dict__.get('_fields_by_name_cache')
+        if cached is None:
+            fields = dataclasses.fields(cls) if dataclasses.is_dataclass(cls) else ()
+            cached = cls._fields_by_name_cache = MappingProxyType({f.name: f for f in fields})
+        return cached
+
+    @classmethod
+    def _init_field_names(cls) -> tuple:
+        cached = cls.__dict__.get('_init_field_names_cache')
+        if cached is None:
+            cached = cls._init_field_names_cache = tuple(n for n, f in cls._fields_by_name().items() if f.init)
+        return cached
+
+    @classmethod
+    def _normalises_init(cls) -> bool:
+        cached = cls.__dict__.get('_normalises_init_cache')
+        if cached is None:
+            owner = _pydantic_owner(cls)
+            cached = cls._normalises_init_cache = owner is not None and _init_owner(cls) is owner
+        return cached
 
     def __setattr__(self, key, value):
-        # Handle setting via camelCase names (legacy behaviour)
-        snake_case_key = _get_underscore(key)
-        snake_case_key = self._field_mappings().get(snake_case_key, snake_case_key)
-        fld = self._fields_by_name().get(snake_case_key)
+        cls = type(self)
+        if key.startswith('_') or not dataclasses.is_dataclass(cls):
+            return object.__setattr__(self, key, value)
+        fields = cls._fields_by_name()
+        field_ = fields.get(key) or fields.get(cls._names_by_wire().get(key) or cls._field_name(key))
+        if field_ is None:
+            return object.__setattr__(self, key, value)
+        if not field_.init:
+            raise ValueError(f'{key} cannot be set')
+        owned = getattr(cls, '__pydantic_fields__', None)
+        if owned is None or field_.name not in owned:
+            return object.__setattr__(self, field_.name, value)
+        state = self.__dict__
+        if len(state) < len(owned):
+            # validate_assignment reads every field, and one without a class default has none until __init__ sets it
+            for name in owned.keys() - state.keys():
+                if not hasattr(cls, name):
+                    state[name] = None
+        # validate_assignment rebuilds __dict__ from the owner's fields alone, dropping any other instance state
+        extras = None if state.keys() <= owned.keys() else {k: v for k, v in state.items() if k not in owned}
+        _ensure_built(cls)
+        cls.__pydantic_validator__.validate_assignment(self, field_.name, value)
+        if extras:
+            self.__dict__.update(extras)
 
-        if fld:
-            if not fld.init:
-                raise ValueError(f'{key} cannot be set')
+    @classmethod
+    def _wire_names(cls) -> Mapping[str, str]:
+        cached = cls.__dict__.get('_wire_names_cache')
+        if cached is not None:
+            return cached
+        if not dataclasses.is_dataclass(cls):
+            return {}
+        if _pydantic_owner(cls) is None:
+            cls._wire_names_cache = {f.name: f.name for f in dataclasses.fields(cls)}
+            return cls._wire_names_cache
+        complete = _ensure_built(cls)
+        generator = cls.__pydantic_config__.get('alias_generator')
+        names = {n: i.alias or (generator(n) if generator else n) for n, i in cls.__pydantic_fields__.items()}
+        if complete:
+            cls._wire_names_cache = names
+        return names
 
-            key = snake_case_key
-            value = self.__coerce_value(fld.type, value)
+    @classmethod
+    def _names_by_wire(cls) -> Mapping[str, str]:
+        cached = cls.__dict__.get('_names_by_wire_cache')
+        if cached is not None:
+            return cached
+        by_wire = {wire: name for name, wire in cls._wire_names().items()}
+        if '_wire_names_cache' in cls.__dict__:
+            cls._names_by_wire_cache = by_wire
+        return by_wire
 
-        __setattr__(self, key, value)
+    @classmethod
+    def _is_renamed(cls, name: str) -> bool:
+        info = getattr(cls, '__pydantic_fields__', {}).get(name)
+        return info is not None and (info.alias_priority or 0) > 1
+
+    @classmethod
+    def _field_name(cls, key: str) -> str:
+        if key in cls._fields_by_name():
+            return key
+        by_wire = cls._names_by_wire()
+        if key in by_wire:
+            return by_wire[key]
+        snake = key if key.isupper() else _underscore(key)
+        return by_wire.get(snake, snake)
+
+    @classmethod
+    def _normalise_kwargs(cls, kwargs: Mapping[str, Any], strict: bool) -> dict:
+        fields = cls._fields_by_name()
+        out = {}
+        for key, value in kwargs.items():
+            name = cls._field_name(key)
+            field_ = fields.get(name)
+            unknown = field_ is None or not field_.init
+            if unknown and not strict:
+                continue
+            if name != key and name in kwargs:
+                raise ValueError(f'{key} and {name} both specified')
+            if unknown:
+                raise TypeError(f"{cls.__name__}.__init__() got an unexpected keyword argument '{key}'")
+            out[name] = value
+        return out
+
+    def __getattr__(self, item):
+        if not item.startswith('_'):
+            cls = type(self)
+            name = cls._field_name(item)
+            if name != item and name in cls._fields_by_name():
+                return getattr(self, name)
+        raise AttributeError(f"'{type(self).__name__}' object has no attribute '{item}'")
 
     def __repr__(self):
-        if self.name is not None:
-            return f'{self.name} ({self.__class__.__name__})'
+        name = getattr(self, 'name', None)
+        return f'{name} ({type(self).__name__})' if name is not None else object.__repr__(self)
 
-        return super().__repr__()
-
-    @classmethod
-    def __is_type_match(cls, tp, val):
-        if sys.version_info >= (3, 9):
-            from types import GenericAlias
-
-            is_generic_alias = isinstance(tp, (typing._GenericAlias, GenericAlias))
-            if sys.version_info >= (3, 10) and not is_generic_alias:
-                from types import UnionType
-
-                if isinstance(tp, UnionType):
-                    args = tp.__args__
-                    if float in args:
-                        args += (int,)
-                    return any(cls.__is_type_match(arg, val) for arg in args)
-        else:
-            is_generic_alias = isinstance(tp, typing._GenericAlias)
-        if not is_generic_alias:
-            # Do not convert Enums to strings
-            is_enum_to_str = isinstance(val, Enum) and tp is str
-            return isinstance(tp, type) and (isinstance(val, tp) or is_enum_to_str)
-        if getattr(tp, '_special', False):
-            return False
-        origin = tp.__origin__
-        args = tp.__args__
-        if float in args:
-            args += (int,)
-        if origin == Union:
-            return any(cls.__is_type_match(arg, val) for arg in args)
-        if origin is tuple:
-            if not isinstance(val, tuple) or not args:
-                return False
-            if len(args) == 1 or args[1] == Ellipsis:
-                return all(cls.__is_type_match(args[0], x) for x in val)
-            else:
-                return len(args) == len(val) and all(cls.__is_type_match(arg, x) for arg, x in zip(args, val))
-        return False
-
-    @classmethod
-    def __coerce_value(cls, typ: type, value):
-        if cls.__is_type_match(typ, value):
-            return value
-        if isinstance(value, np.generic):
-            # Handle numpy types
-            return value.item()
-        elif hasattr(value, 'tolist'):
-            # tolist converts scalar or array to native python type if not already native.
-            return value.tolist()
-        elif typ in (DictBase, Optional[DictBase]) and isinstance(value, Base):
-            return value.to_dict()
-        is_supported_generic = _get_is_supported_generic(typ)
-        if is_supported_generic:
-            return _decode_generic(typ, value, False)
-        else:
-            return value
-
-    @classmethod
-    def _fields_by_name(cls) -> Mapping[str, Field]:
-        if cls is Base:
+    def to_dict(self, encode_json: bool = False) -> dict:
+        if not dataclasses.is_dataclass(type(self)):
             return {}
+        _ensure_built(type(self))
+        dumped = _adapter(type(self)).dump_python(
+            self, mode='json' if encode_json else 'python', by_alias=True, exclude_none=True
+        )
+        return _lists(dumped)
 
-        if cls.__fields_by_name is None:
-            cls.__fields_by_name = {f.name: f for f in fields(cls)}
-
-        return cls.__fields_by_name
+    def to_json(self, **json_kwargs) -> str:
+        return json.dumps(self.to_dict(encode_json=True), **json_kwargs)
 
     @classmethod
-    def _field_mappings(cls) -> Mapping[str, str]:
-        if cls is Base:
-            return {}
+    def from_dict(cls, values: Mapping[str, Any], infer_missing: bool = False):
+        if isinstance(values, cls):
+            return values
+        _expect_mapping(cls, values)
+        if cls._is_family_base():
+            member = cls._resolve(values)
+            if member is not cls:
+                return member.from_dict(values)
+        _ensure_built(cls)
+        return _adapter(cls).validate_python(cls._normalise_kwargs(values, strict=False))
 
-        if cls.__field_mappings is None:
-            field_mappings = {}
-            for fld in fields(cls):
-                config_fn = fld.metadata.get('dataclasses_json', {}).get('letter_case')
-                if config_fn:
-                    mapped_name = config_fn('field_name')
-                    if mapped_name:
-                        field_mappings[mapped_name] = fld.name
+    @classmethod
+    def from_json(cls, s: str, **kwargs):
+        return cls.from_dict(json.loads(s, **kwargs))
 
-            cls.__field_mappings = field_mappings
-        return cls.__field_mappings
+    def as_dict(self, as_camel_case: bool = False) -> dict:
+        """Dictionary of the public, non-null properties and values"""
+        cls = type(self)
+        ret = {}
+        for name, wire in cls._wire_names().items():
+            value = getattr(self, name)
+            if value is not None:
+                key = wire if cls._is_renamed(name) else name
+                ret[camelize(key, uppercase_first_letter=False) if as_camel_case else key] = value
+        return ret
 
     def clone(self, **kwargs):
         """
@@ -374,46 +573,24 @@ class Base(ABC):
         >>>
         >>> new_cap = cap.clone(cap_rate=0.01)
         """
-        return replace(self, **kwargs)
+        return dataclasses.replace(self, **self._normalise_kwargs(kwargs, strict=True))
 
     @classmethod
     def properties(cls) -> set:
         """The public property names of this class"""
-        return set(f[:-1] if f[-1] == '_' else f for f in cls._fields_by_name().keys())
+        return {f[:-1] if f[-1] == '_' else f for f in cls._fields_by_name()}
 
     @classmethod
     def properties_init(cls) -> set:
         """The public property names of this class"""
-        return set(f[:-1] if f[-1] == '_' else f for f, v in cls._fields_by_name().items() if v.init)
-
-    def as_dict(self, as_camel_case: bool = False) -> dict:
-        """Dictionary of the public, non-null properties and values"""
-
-        # to_dict() converts all the values to JSON type, does camel case and name mappings
-        # asdict() does not convert values or case of the keys or do name mappings
-
-        ret = {}
-        field_mappings = {v: k for k, v in self._field_mappings().items()}
-
-        for key in self.__fields_by_name.keys():
-            value = __getattribute__(self, key)
-            key = field_mappings.get(key, key)
-
-            if value is not None:
-                if as_camel_case:
-                    key = camelize(key, uppercase_first_letter=False)
-
-                ret[key] = value
-
-        return ret
+        return {f[:-1] if f[-1] == '_' else f for f, v in cls._fields_by_name().items() if v.init}
 
     @classmethod
     def default_instance(cls):
         """
         Construct a default instance of this type
         """
-        required = {f.name: None if f.default == MISSING else f.default for f in fields(cls) if f.init}
-        return cls(**required)
+        return cls(**{f.name: None if f.default is MISSING else f.default for f in dataclasses.fields(cls) if f.init})
 
     def from_instance(self, instance):
         """
@@ -423,15 +600,322 @@ class Base(ABC):
         """
         if not isinstance(instance, type(self)):
             raise ValueError('Can only use from_instance with an object of the same type')
+        for field_ in dataclasses.fields(type(self)):
+            if field_.init:
+                object.__setattr__(self, field_.name, getattr(instance, field_.name))
 
-        for fld in fields(self.__class__):
-            if fld.init:
-                __setattr__(self, fld.name, __getattribute__(instance, fld.name))
+    @classmethod
+    def _decode_member(cls, value):
+        if value is None or isinstance(value, cls) or not isinstance(value, Mapping):
+            return value
+        return cls.from_dict(value)
+
+    @classmethod
+    def _validate_member(cls, value, handler):
+        decoded = cls._decode_member(value)
+        # A null input still goes through the type's own check, so a null array element keeps raising
+        return None if decoded is None and value is not None else handler(decoded)
+
+    @classmethod
+    def _discriminator_key(cls) -> tuple | None:
+        fields = cls._fields_by_name()
+        key = []
+        for name in cls._discriminator:
+            field_ = fields.get(name)
+            if field_ is None or field_.init or field_.default is MISSING:
+                return None
+            key.append(_tag(field_.default))
+        return tuple(key)
+
+    @classmethod
+    def _is_family_base(cls) -> bool:
+        return '_discriminator' in cls.__dict__ and cls._discriminator_key() is None
+
+    @classmethod
+    def _members(cls) -> Mapping[tuple, type]:
+        cached = cls.__dict__.get('_members_cache')
+        if cached is None or cached[0] != _registry_version[0]:
+            members = {}
+            candidates = [sub for sub in _subclasses_breadth_first(cls) if not sub.__dict__.get('_no_dispatch')]
+            for sub in candidates:
+                key = sub._discriminator_key()
+                if key is not None:
+                    members.setdefault(key, sub)
+            overlays = {}
+            for sub in candidates:
+                if sub.__dict__.get('_overlay'):
+                    key = sub._discriminator_key()
+                    if key in overlays:
+                        raise TypeError(f'{overlays[key].__name__} and {sub.__name__} both overlay {key}')
+                    overlays[key] = members[key] = sub
+            cached = (_registry_version[0], MappingProxyType(members))
+            cls._members_cache = cached
+        return cached[1]
+
+    @classmethod
+    def _resolve(cls, values: Mapping[str, Any]) -> type:
+        key = tuple(
+            _tag(cls._tag_aliases.get(v, v) if isinstance(v, str) else v)
+            for v in (values.get(wire, values.get(name)) for name, wire in cls._discriminator.items())
+        )
+        member = cls._members().get(key)
+        if member is None:
+            raise ValueError(f'No {cls.__name__} subclass for {dict(zip(cls._discriminator.values(), key))}')
+        return member
 
 
-@dataclass_json
-@dataclass
+def _unvalidated(cls: type, **values: Any):
+    state = {}
+    for field_ in dataclasses.fields(cls):
+        if field_.name in values:
+            state[field_.name] = values[field_.name]
+        elif field_.default is not MISSING:
+            state[field_.name] = field_.default
+        elif field_.default_factory is not MISSING:
+            state[field_.name] = field_.default_factory()
+        else:
+            raise TypeError(f"{cls.__name__}() missing required argument: '{field_.name}'")
+    instance = object.__new__(cls)
+    instance.__dict__.update(state)
+    return instance
+
+
+class _KeepsNones(Base):
+    _drops_none: ClassVar[frozenset[str]] = frozenset()
+
+    @classmethod
+    def _keeps_none(cls, name: str) -> bool:
+        return name not in cls._drops_none and not cls.__pydantic_fields__[name].exclude
+
+    @model_serializer(mode='wrap')
+    def _serialize_with_nones(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo) -> Any:
+        out = handler(self)
+        if not info.exclude_none or not isinstance(out, dict):
+            return out
+        cls = type(self)
+        ordered = {}
+        for name, wire in cls._wire_names().items():
+            key = wire if info.by_alias else name
+            if key in out:
+                ordered[key] = out.pop(key)
+            elif getattr(self, name) is None and cls._keeps_none(name):
+                ordered[key] = None
+        ordered.update(out)
+        return ordered
+
+
+def _dump_to_dict(value: Any, info: SerializationInfo) -> Any:
+    out = value.to_dict()
+    return pydantic_core.to_jsonable_python(out) if info.mode == 'json' else out
+
+
+def _dump_runtime_type(value: Any, info: SerializationInfo) -> Any:
+    cls = type(value)
+    if dataclasses.is_dataclass(cls) and _pydantic_owner(cls) is not None:
+        _ensure_built(cls)
+        return _adapter(cls).dump_python(value, mode=info.mode, by_alias=True, exclude_none=True)
+    if isinstance(value, Mapping):
+        return {k: _dump_runtime_type(v, info) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(_dump_runtime_type(v, info) for v in value)
+    if hasattr(value, 'to_dict'):
+        return _dump_to_dict(value, info)
+    return pydantic_core.to_jsonable_python(value) if info.mode == 'json' else value
+
+
+class Polymorphic:
+    def __class_getitem__(cls, base: type) -> Any:
+        return Annotated[
+            base, WrapValidator(base._validate_member), PlainSerializer(_dump_runtime_type, when_used='unless-none')
+        ]
+
+
+def _statics(cls: type) -> dict:
+    generator = (getattr(cls, '__pydantic_config__', None) or {}).get('alias_generator')
+    return {
+        f.name: (f.metadata.get('alias') or (generator(f.name) if generator else f.name), _tag(f.default))
+        for f in dataclasses.fields(cls)
+        if not f.init and f.default is not MISSING and f.default is not None
+    }
+
+
+def _static_discriminator(members: tuple) -> tuple:
+    statics = [_statics(m) for m in members]
+    for name, (wire, _) in statics[0].items():
+        found = [s.get(name) for s in statics]
+        if all(f is not None and f[0] == wire for f in found):
+            tags = [f[1] for f in found]
+            if len(set(tags)) == len(tags):
+                return name, wire, tags
+    raise TypeError(f'No static field tells {", ".join(m.__name__ for m in members)} apart')
+
+
+def _schema_class(schema: Mapping) -> type | None:
+    while schema is not None:
+        if 'cls' in schema:
+            return schema['cls']
+        schema = schema.get('schema')
+    return None
+
+
+def _union_member(member: Any, handler) -> type:
+    if isinstance(member, type):
+        return member
+    cls = _schema_class(handler.resolve_ref_schema(handler.generate_schema(member)))
+    if cls is None:
+        raise TypeError(f'{member} is not a dataclass that a StaticUnion can tell apart')
+    return cls
+
+
+class _StaticTags:
+    def __get_pydantic_core_schema__(self, source: Any, handler) -> Any:
+        members = tuple(_union_member(m, handler) for m in get_args(source))
+        name, wire, tags = _static_discriminator(members)
+
+        def static_tag(value: Any) -> str | None:
+            tag = value.get(wire, value.get(name)) if isinstance(value, Mapping) else getattr(value, name, None)
+            return None if tag is None else _tag(tag)
+
+        tagged = tuple(Annotated[m, Tag(t)] for m, t in zip(members, tags))
+        return handler.generate_schema(Annotated[Union[tagged], Discriminator(static_tag)])
+
+
+class StaticUnion:
+    def __class_getitem__(cls, members: Any) -> Any:
+        return Annotated[members, _StaticTags()]
+
+
+class HashableMap:
+    def __class_getitem__(cls, params: tuple) -> Any:
+        key, value = params
+        return Annotated[dict[key, value], AfterValidator(HashableDict)]
+
+
+def _dict_like(value: Any) -> Any:
+    if value is None or isinstance(value, DictBase):
+        return value
+    if isinstance(value, Base):
+        return DictBase(value.to_dict())
+    if isinstance(value, Mapping):
+        return DictBase(value)
+    raise ValueError(f'Cannot convert {type(value).__name__} to DictBase')
+
+
+DictLike = Annotated[DictBase, BeforeValidator(_dict_like)]
+
+
+def _market_instance(value: Any) -> Any:
+    if value is None or isinstance(value, Market):
+        return value
+    raise ValueError(f'Cannot decode a Market from {type(value).__name__}; construct one from gs_quant.markets')
+
+
+AnyMarket = Annotated[
+    Market, BeforeValidator(_market_instance), PlainSerializer(_dump_to_dict, when_used='unless-none')
+]
+
+
+def _has_codec(tp: Any) -> bool:
+    return get_origin(tp) is Annotated or any(_has_codec(arg) for arg in get_args(tp))
+
+
+def _codec_for(cls: type, name: str) -> dict:
+    info = cls.__pydantic_fields__[name]
+    if not (info.metadata or _has_codec(info.annotation)):
+        return {}
+    tp = Annotated[(info.annotation, *info.metadata)] if info.metadata else info.annotation
+    # Optional lets the class's config apply even when the field type is itself a dataclass
+    adapter = functools.cache(lambda: TypeAdapter(Optional[tp], config=cls.__pydantic_config__))
+    return {
+        'encoder': lambda value: (
+            value if value is None else adapter().dump_python(value, by_alias=True, exclude_none=True)
+        ),
+        'decoder': lambda value: adapter().validate_python(value),
+    }
+
+
+def _dataclasses_json_exclude(cls: type, name: str) -> dict:
+    if cls.__pydantic_fields__[name].exclude:
+        return {'exclude': _exclude_always}
+    if issubclass(cls, _KeepsNones) and cls._keeps_none(name):
+        return {}
+    return {'exclude': _exclude_none}
+
+
+def _dataclasses_json_metadata(cls: type, name: str) -> dict:
+    wire = cls._wire_names()[name]
+    return {'letter_case': lambda _: wire, **_dataclasses_json_exclude(cls, name), **_codec_for(cls, name)}
+
+
+class _LazyDcjMetadata(Mapping):
+    # Computed on first read: resolving at decoration would build every referenced class during import
+    def __init__(self, cls: type, name: str):
+        self._cls, self._name, self._resolved = cls, name, None
+
+    def _metadata(self) -> dict:
+        if self._resolved is not None:
+            return self._resolved
+        metadata = _dataclasses_json_metadata(self._cls, self._name)
+        if _ensure_built(self._cls):
+            self._resolved = metadata
+        return metadata
+
+    def __getitem__(self, key):
+        return self._metadata()[key]
+
+    def __iter__(self):
+        return iter(self._metadata())
+
+    def __len__(self):
+        return len(self._metadata())
+
+
+def _copy_inherited_fields(cls: type) -> None:
+    # The stdlib shares a parent's Field objects with its subclasses, and the metadata set below is per class
+    inherited = {id(f) for base in cls.__mro__[1:] for f in getattr(base, '__dataclass_fields__', {}).values()}
+    fields = cls.__dataclass_fields__
+    for name, field_ in fields.items():
+        if id(field_) in inherited:
+            fields[name] = copy.copy(field_)
+
+
+def _add_dataclasses_json_metadata(cls: type) -> None:
+    for field_ in dataclasses.fields(cls):
+        field_.metadata = MappingProxyType({**field_.metadata, 'dataclasses_json': _LazyDcjMetadata(cls, field_.name)})
+
+
+_INSTRUMENT_TAGS = ('assetClass', 'asset_class', 'type', '$type', 'builder', 'defn')
+
+
+def _decode_instrument_member(cls: type, value: Any) -> Any:
+    if value is None or isinstance(value, cls) or not isinstance(value, Mapping):
+        return value
+    from gs_quant.common import AssetIdPriceable
+
+    if (
+        issubclass(AssetIdPriceable, cls)
+        and ('assetId' in value or 'asset_id' in value)
+        and not any(tag in value for tag in _INSTRUMENT_TAGS)
+    ):
+        return AssetIdPriceable.from_dict(value)
+    from gs_quant.instrument import Instrument
+
+    return Instrument.from_dict(value)
+
+
 class Priceable(Base):
+    @classmethod
+    def _decode_member(cls, value):
+        return _decode_instrument_member(cls, value)
+
+    @classmethod
+    def from_dict(cls, values: Mapping[str, Any], infer_missing: bool = False):
+        if dataclasses.is_dataclass(cls):
+            return super().from_dict(values)
+        if not (values is None or isinstance(values, cls)):
+            _expect_mapping(cls, values)
+        return _decode_instrument_member(cls, values)
+
     def resolve(self, in_place: bool = True):
         """
         Resolve non-supplied properties of an instrument
@@ -542,12 +1026,13 @@ class Priceable(Base):
         raise NotImplementedError
 
 
-class __ScenarioMeta(ABCMeta, ContextMeta):
+class _ScenarioMeta(_BaseMeta, ContextMeta):
     pass
 
 
-@dataclass
-class Scenario(Base, ContextBase, ABC, metaclass=__ScenarioMeta):
+class Scenario(Base, ContextBase, metaclass=_ScenarioMeta):
+    _discriminator = {'scenario_type': 'scenarioType'}
+
     def __lt__(self, other):
         if self.__repr__ != other.__repr__:
             return self.name < other.name
@@ -565,8 +1050,9 @@ class Scenario(Base, ContextBase, ABC, metaclass=__ScenarioMeta):
             return self.scenario_type + '(' + params + ')'
 
 
-@dataclass
-class RiskMeasureParameter(Base, ABC):
+class RiskMeasureParameter(Base):
+    _discriminator = {'parameter_type': 'parameterType'}
+
     def __repr__(self):
         params = self.as_dict()
         params.pop("parameter_type", None)
@@ -577,9 +1063,20 @@ class RiskMeasureParameter(Base, ABC):
         return f"{self.parameter_type}({params})"
 
 
-@dataclass
-class InstrumentBase(Base, ABC):
-    quantity_: InitVar[float] = field(default=1, init=False)
+class InstrumentBase(Base):
+    quantity_: ClassVar[float] = 1
+
+    @classmethod
+    def _decode_member(cls, value):
+        return _decode_instrument_member(cls, value)
+
+    @classmethod
+    def from_dict(cls, values: Mapping[str, Any], infer_missing: bool = False):
+        if dataclasses.is_dataclass(cls):
+            return super().from_dict(values)
+        if not (values is None or isinstance(values, cls)):
+            _expect_mapping(cls, values)
+        return _decode_instrument_member(cls, values)
 
     @property
     @abstractmethod
@@ -637,34 +1134,6 @@ class InstrumentBase(Base, ABC):
         return new_instrument
 
 
-@dataclass
-class Market(ABC):
-    def __hash__(self):
-        return hash(self.market or self.location)
-
-    def __eq__(self, other):
-        return (self.market or self.location) == (other.market or other.location)
-
-    def __lt__(self, other):
-        return repr(self) < repr(other)
-
-    @property
-    @abstractmethod
-    def market(self): ...
-
-    @property
-    @abstractmethod
-    def location(self): ...
-
-    def to_dict(self):
-        return self.market.to_dict()
-
-    def clone(self, **kwargs):
-        clone_kwargs = {k: getattr(self, k, None) for k in signature(self.__init__).parameters.keys()}
-        clone_kwargs.update(kwargs)
-        return self.__class__(**clone_kwargs)
-
-
 class Sentinel:
     def __init__(self, name: str):
         self.__name = name
@@ -673,14 +1142,12 @@ class Sentinel:
         return self.__name == other.__name
 
 
-@dataclass
-class QuoteReport(Base, ABC):
-    pass
+class QuoteReport(Base):
+    _discriminator = {'report_type': 'reportType'}
 
 
-@dataclass
-class CustomComments(Base, ABC):
-    pass
+class CustomComments(Base):
+    _discriminator = {'comment_type': 'commentType'}
 
 
 def get_enum_value(enum_type: EnumMeta, value: Union[EnumBase, str]):
@@ -699,40 +1166,8 @@ def get_enum_value(enum_type: EnumMeta, value: Union[EnumBase, str]):
     return enum_value
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketDataScenario(Base):
-    scenario: Scenario = field(default=None, metadata=field_metadata)
-    subtract_base: Optional[bool] = field(default=False, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
-
-
-# Yes, I know this is a little evil ...
-global_config.encoders[dt.date] = dt.date.isoformat
-global_config.encoders[Optional[dt.date]] = encode_date_or_str
-global_config.decoders[dt.date] = decode_optional_date
-global_config.decoders[Optional[dt.date]] = decode_optional_date
-global_config.encoders[Union[dt.date, str]] = encode_date_or_str
-global_config.encoders[Optional[Union[dt.date, str]]] = encode_date_or_str
-global_config.decoders[Union[dt.date, str]] = decode_date_or_str
-global_config.decoders[Optional[Union[dt.date, str]]] = decode_date_or_str
-global_config.encoders[dt.time] = dt.time.isoformat
-global_config.decoders[dt.time] = dt.time.fromisoformat
-global_config.encoders[Optional[dt.time]] = encode_optional_time
-global_config.decoders[Optional[dt.time]] = decode_optional_time
-global_config.encoders[dt.datetime] = encode_datetime
-global_config.encoders[Optional[dt.datetime]] = encode_datetime
-global_config.decoders[dt.datetime] = decode_datetime
-global_config.decoders[Optional[dt.datetime]] = decode_datetime
-global_config.decoders[Union[float, str]] = decode_float_or_str
-global_config.decoders[Optional[Union[float, str]]] = decode_float_or_str
-
-global_config.decoders[InstrumentBase] = decode_instrument
-global_config.decoders[Optional[InstrumentBase]] = decode_instrument
-global_config.decoders[QuoteReport] = decode_quote_report
-global_config.decoders[Optional[tuple[QuoteReport, ...]]] = decode_quote_reports
-global_config.decoders[CustomComments] = decode_custom_comment
-global_config.decoders[Optional[tuple[CustomComments, ...]]] = decode_custom_comments
-global_config.encoders[Market] = encode_dictable
-global_config.encoders[Optional[Market]] = encode_dictable
+    scenario: Polymorphic[Scenario] | None = None
+    subtract_base: bool | None = False
+    name: str | None = name_field()

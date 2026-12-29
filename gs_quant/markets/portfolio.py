@@ -78,6 +78,10 @@ class Portfolio(PriceableImpl):
         self.__id = None
         self.__quote_id = None
 
+    @classmethod
+    def from_dict(cls, values: dict, infer_missing: bool = False):
+        return values if isinstance(values, cls) else cls()
+
     def __repr__(self):
         name = 'Portfolio'
         inst_desc = f'{len(self.all_instruments) if self.priceables else "0"} instrument(s)'

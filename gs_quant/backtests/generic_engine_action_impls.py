@@ -15,6 +15,7 @@ under the License.
 """
 
 import datetime as dt
+import json
 from abc import ABCMeta
 from bisect import insort
 from collections import defaultdict, namedtuple
@@ -508,22 +509,26 @@ class ExitTradeActionImpl(ActionHandler):
 
             for trade in trades_to_remove:
                 if trade.name not in [x.trade.name for x in backtest.cash_payments[s]]:
-                    # to_dict omits name
                     trade_instruments = (
-                        set(t.to_dict() for t in trade.all_instruments)
+                        set(_instrument_key(t) for t in trade.all_instruments)
                         if isinstance(trade, Portfolio)
-                        else {trade.to_dict()}
+                        else {_instrument_key(trade)}
                     )
                     # find TCE corresponding to trade
                     trade_tce = [
                         tce
                         for tce in backtest.transaction_cost_entries[s]
-                        if set(i.to_dict() for i in tce.all_instruments) == trade_instruments
+                        if set(_instrument_key(i) for i in tce.all_instruments) == trade_instruments
                     ]
                     tce = trade_tce[0] if trade_tce else None
                     backtest.cash_payments[s].append(CashPayment(trade, effective_date=s, transaction_cost_entry=tce))
 
         return backtest
+
+
+def _instrument_key(instrument) -> str:
+    # to_dict omits name, so instruments differing only by name share a key
+    return json.dumps(instrument.to_dict(encode_json=True), sort_keys=True)
 
 
 class RebalanceActionImpl(ActionHandler):

@@ -45,7 +45,6 @@
       ~Portfolio.save_as_quote
       ~Portfolio.save_to_shadowbook
       ~Portfolio.scale
-      ~Portfolio.schema
       ~Portfolio.subset
       ~Portfolio.to_csv
       ~Portfolio.to_dict

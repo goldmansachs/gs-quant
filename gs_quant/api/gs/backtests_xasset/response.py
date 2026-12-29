@@ -15,66 +15,124 @@ under the License.
 """
 
 import datetime as dt
-from dataclasses import dataclass, field
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Annotated, Any
 
-from dataclasses_json import LetterCase, config, dataclass_json
+from pydantic import PlainSerializer
 
 from gs_quant.api.gs.backtests_xasset.json_encoders.response_datatypes.generic_datatype_encoders import (
     decode_daily_portfolio,
+    decode_inst,
 )
 from gs_quant.api.gs.backtests_xasset.json_encoders.response_encoders import (
     decode_basic_bt_measure_dict,
     decode_basic_bt_transactions,
-    decode_leg_refs,
     decode_result_tuple,
     decode_risk_measure_refs,
 )
-from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import AdditionalResults, Transaction
+from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import (
+    AdditionalResults,
+    Transaction,
+    _DailyInstruments,
+)
 from gs_quant.api.gs.backtests_xasset.response_datatypes.generic_backtest_datatypes import decode_strategy
 from gs_quant.api.gs.backtests_xasset.response_datatypes.risk_result import RiskResults
 from gs_quant.api.gs.backtests_xasset.response_datatypes.risk_result_datatypes import RiskResultWithData
+from gs_quant.base import Polymorphic, _dump_runtime_type, _dump_to_dict, _KeepsNones, _unvalidated, gs_dataclass
 from gs_quant.common import RiskMeasure
-from gs_quant.instrument import Instrument
+from gs_quant.json_convertors import _validator
+from gs_quant.json_convertors_common import encode_risk_measure
 from gs_quant.priceable import PriceableImpl
 from gs_quant.target.backtests import FlowVolBacktestMeasure
 
+_BY_RUNTIME_TYPE = PlainSerializer(_dump_runtime_type, when_used='unless-none')
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
-class RiskResponse:
-    legRefs: dict[str, PriceableImpl] = field(default=None, metadata=config(decoder=decode_leg_refs))
-    riskMeasureRefs: dict[str, RiskMeasure] = field(default=None, metadata=config(decoder=decode_risk_measure_refs))
-    results: tuple[RiskResults, ...] = field(default=None, metadata=config(decoder=decode_result_tuple))
+
+def _raw_entries(value: Any, raw) -> bool:
+    return isinstance(value, Mapping) and all(raw(k, v) for k, v in value.items())
+
+
+def _named_instrument(leg: Mapping) -> Any:
+    name = (leg.get('properties') or {}).get('name')
+    instrument = decode_inst(leg) if name is not None else None
+    if instrument is None:
+        return leg
+    instrument.name = name
+    return instrument
+
+
+def _leg_refs(value: Any) -> Any:
+    if not isinstance(value, Mapping):
+        return value
+    return {k: _named_instrument(v) if isinstance(v, Mapping) else v for k, v in value.items()}
+
+
+def _risk_measure_refs(value: Any) -> Any:
+    if _raw_entries(value, lambda _, v: isinstance(v, Mapping)):
+        return decode_risk_measure_refs(value)
+    return value
+
+
+def _encode_risk_measure_refs(refs: Mapping[str, RiskMeasure]) -> dict:
+    return {k: encode_risk_measure(v) for k, v in refs.items()}
+
+
+def _result_tuple(value: Any) -> Any:
+    if isinstance(value, (list, tuple)) and all(isinstance(r, Mapping) for r in value):
+        return decode_result_tuple(value)
+    return value
+
+
+def _measure_dict(value: Any) -> Any:
+    if _raw_entries(value, lambda k, v: isinstance(k, str) and _raw_entries(v, lambda d, _: isinstance(d, str))):
+        return decode_basic_bt_measure_dict(value)
+    return value
+
+
+def _transactions(value: Any) -> Any:
+    if _raw_entries(value, lambda k, v: isinstance(k, str) and all(isinstance(t, Mapping) for t in v)):
+        return decode_basic_bt_transactions(value)
+    return value
+
+
+@gs_dataclass(repr=True)
+class RiskResponse(_KeepsNones):
+    legRefs: Annotated[dict[str, Polymorphic[PriceableImpl]], _validator(_leg_refs)] | None = None
+    riskMeasureRefs: (
+        Annotated[dict[str, RiskMeasure], _validator(_risk_measure_refs), PlainSerializer(_encode_risk_measure_refs)]
+        | None
+    ) = None
+    results: Annotated[tuple[RiskResults, ...], _validator(_result_tuple), _BY_RUNTIME_TYPE] | None = None
 
     def serializable(self):
-        self.legRefs = {
-            k: {**v.to_dict(), 'properties': {**v.to_dict().get('properties', {}), 'name': v.name}}
-            for k, v in self.legRefs.items()
-        }
         return self
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
-class BacktestResponse:
-    measures: dict[FlowVolBacktestMeasure, dict[dt.date, RiskResultWithData]] = field(
-        default=None, metadata=config(decoder=decode_basic_bt_measure_dict)
+@gs_dataclass(repr=True)
+class BacktestResponse(_KeepsNones):
+    measures: (
+        Annotated[
+            dict[FlowVolBacktestMeasure, dict[dt.date, Polymorphic[RiskResultWithData]]],
+            _validator(_measure_dict),
+        ]
+        | None
+    ) = None
+    portfolio: _DailyInstruments | None = None
+    transactions: (
+        Annotated[dict[dt.date, tuple[Transaction, ...]], _validator(_transactions), _BY_RUNTIME_TYPE] | None
+    ) = None
+    strategy: Annotated[Any, _validator(decode_strategy), PlainSerializer(_dump_to_dict, when_used='unless-none')] = (
+        None
     )
-    portfolio: dict[dt.date, tuple[Instrument, ...]] = field(
-        default=None, metadata=config(decoder=decode_daily_portfolio)
-    )
-    transactions: dict[dt.date, tuple[Transaction, ...]] = field(
-        default=None, metadata=config(decoder=decode_basic_bt_transactions)
-    )
-    strategy: Optional[object] = field(default=None, metadata=config(decoder=decode_strategy))
-    additional_results: Optional[AdditionalResults] = field(default=None)
+    additional_results: AdditionalResults | None = None
 
     @classmethod
     def from_dict_custom(cls, data: Any, decode_instruments: bool = True):
         if decode_instruments:
             return cls.from_dict(data)
-        return BacktestResponse(
+        data = cls._normalise_kwargs(data, strict=False)
+        return _unvalidated(
+            cls,
             measures=decode_basic_bt_measure_dict(data['measures']),
             portfolio=decode_daily_portfolio(data['portfolio'], decode_instruments),
             transactions=decode_basic_bt_transactions(data['transactions'], decode_instruments),
@@ -85,6 +143,5 @@ class BacktestResponse:
         )
 
 
-# Backward compatibility aliases
 BasicBacktestResponse = BacktestResponse
 GenericBacktestResponse = BacktestResponse

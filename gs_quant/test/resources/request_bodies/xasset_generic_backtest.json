@@ -159,7 +159,7 @@
               },
               "risk_transformation": null,
               "holiday_calendar": null,
-              "risk_percentage": 100,
+              "risk_percentage": 100.0,
               "class_type": "hedge_action"
             }
           ],
@@ -281,7 +281,7 @@
               "name": "Scaled1",
               "scaling_type": "NAV",
               "scaling_risk": null,
-              "scaling_level": 100,
+              "scaling_level": 100.0,
               "transaction_cost": {
                 "cost": 0,
                 "class_type": "constant_transaction_model"
@@ -314,7 +314,7 @@
         {
           "trigger_requirements": {
             "data_source": "len",
-            "trigger_level": 2,
+            "trigger_level": 2.0,
             "class_type": "portfolio_trigger_requirements"
           },
           "actions": [],

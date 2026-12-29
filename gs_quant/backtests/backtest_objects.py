@@ -18,26 +18,25 @@ import datetime as dt
 from abc import ABC
 from collections import defaultdict
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from queue import Queue as FifoQueue
 from typing import Callable, ClassVar, Iterable, Optional, TypeVar, Union
 
 import numpy as np
 import pandas as pd
-from dataclasses_json import config, dataclass_json
 
-from gs_quant.backtests.backtest_utils import make_list
+from gs_quant.backtests.backtest_utils import RiskMeasureCodec, StrOrRiskMeasure, _BacktestFamily, make_list
 from gs_quant.backtests.core import ValuationMethod
 from gs_quant.backtests.data_handler import DataHandler
 from gs_quant.backtests.data_sources import DataSource, GenericDataSource, MissingDataStrategy
 from gs_quant.backtests.event import FillEvent
 from gs_quant.backtests.order import OrderBase, OrderCost
-from gs_quant.base import field_metadata, static_field
+from gs_quant.base import Polymorphic, _KeepsNones, gs_dataclass, static
 from gs_quant.common import RiskMeasure
 from gs_quant.datetime.relative_date import RelativeDate
 from gs_quant.instrument import Cash, Instrument, IRSwap
-from gs_quant.json_convertors import dc_decode
+from gs_quant.json_convertors import DateOrTenor
 from gs_quant.markets import PricingContext
 from gs_quant.markets.portfolio import Portfolio
 from gs_quant.risk import (
@@ -66,29 +65,29 @@ class TransactionAggType(Enum):
     MIN = 'min'
 
 
-@dataclass_json()
-@dataclass
-class PnlAttribute:
-    attribute_name: str
-    attribute_metric: RiskMeasure
-    market_data_metric: RiskMeasure
-    scaling_factor: float
-    second_order: bool = False
+_LEGACY_CASH_ACCRUAL_TAG = 'cash_accrual_model'
+
+
+@gs_dataclass(alias_generator=None, repr=True)
+class PnlAttribute(_KeepsNones):
+    attribute_name: str | None
+    attribute_metric: RiskMeasureCodec | None
+    market_data_metric: RiskMeasureCodec | None
+    scaling_factor: float | None
+    second_order: bool | None = False
 
     def get_risks(self):
         return [self.attribute_metric, self.market_data_metric]
 
 
-@dataclass_json()
-@dataclass
-class PnlDefinition:
-    attributes: Iterable[PnlAttribute]
+@gs_dataclass(alias_generator=None, repr=True)
+class PnlDefinition(_KeepsNones):
+    attributes: tuple[PnlAttribute, ...] | None
 
     def get_risks(self):
         return [risk for attribute in self.attributes for risk in attribute.get_risks()]
 
 
-@dataclass_json
 @dataclass
 class BackTest(BaseBacktest):
     CUMULATIVE_CASH_COLUMN: ClassVar[str] = "Cumulative Cash"
@@ -539,29 +538,28 @@ class ScalingPortfolio:
         self.results = None
 
 
-@dataclass_json()
-@dataclass(frozen=True)
-class TransactionModel:
+@gs_dataclass(alias_generator=None, frozen=True, repr=True)
+class TransactionModel(_BacktestFamily):
+    _discriminator = {'class_type': 'class_type'}
+
     def get_unit_cost(self, state, info, instrument) -> float:
         pass
 
 
-@dataclass_json()
-@dataclass(frozen=True)
+@gs_dataclass(alias_generator=None, frozen=True, repr=True)
 class ConstantTransactionModel(TransactionModel):
-    cost: Union[float, int] = 0
-    class_type: str = static_field('constant_transaction_model')
+    cost: float | int | None = 0
+    class_type: str | None = static('constant_transaction_model')
 
     def get_unit_cost(self, state, info, instrument) -> float:
         return self.cost
 
 
-@dataclass_json
-@dataclass(frozen=True)
+@gs_dataclass(alias_generator=None, frozen=True, repr=True)
 class ScaledTransactionModel(TransactionModel):
-    scaling_type: Union[str, RiskMeasure] = 'notional_amount'
-    scaling_level: Union[float, int] = 0.0001
-    class_type: str = static_field('scaled_transaction_model')
+    scaling_type: StrOrRiskMeasure | None = 'notional_amount'
+    scaling_level: float | int | None = 0.0001
+    class_type: str | None = static('scaled_transaction_model')
 
     def get_unit_cost(self, state, info, instrument) -> Union[float, PricingFuture]:
         if isinstance(self.scaling_type, str):
@@ -576,11 +574,12 @@ class ScaledTransactionModel(TransactionModel):
         return risk
 
 
-@dataclass_json()
-@dataclass(frozen=True)
+@gs_dataclass(alias_generator=None, frozen=True, repr=True)
 class AggregateTransactionModel(TransactionModel):
-    transaction_models: tuple = tuple()
-    aggregate_type: TransactionAggType = field(default=TransactionAggType.SUM, metadata=field_metadata)
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'aggregate_type'})
+    transaction_models: tuple[Polymorphic[TransactionModel], ...] | None = ()
+    aggregate_type: TransactionAggType | None = TransactionAggType.SUM
+    class_type: str | None = static('aggregate_transaction_model')
 
     def get_unit_cost(self, state, info, instrument) -> float:
         if not self.transaction_models:
@@ -777,7 +776,6 @@ class WeightedTrade:
         self.exit_payments = exit_payments
 
 
-@dataclass_json
 @dataclass
 class PredefinedAssetBacktest(BaseBacktest):
     data_handler: DataHandler
@@ -909,21 +907,25 @@ class PredefinedAssetBacktest(BaseBacktest):
         )
 
 
-@dataclass_json
-@dataclass
-class CashAccrualModel:
-    class_type: str = static_field('cash_accrual_model')
+@gs_dataclass(alias_generator=None, repr=True)
+class CashAccrualModel(_BacktestFamily):
+    _discriminator = {'class_type': 'class_type'}
+
+    @classmethod
+    def _resolve(cls, values):
+        if str(values.get('class_type')).lower() == _LEGACY_CASH_ACCRUAL_TAG:
+            return DataCashAccrualModel if 'data_source' in values else ConstantCashAccrualModel
+        return super()._resolve(values)
 
     def get_accrued_value(self, current_value, to_state) -> dict:
         pass
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class ConstantCashAccrualModel(CashAccrualModel):
-    rate: float = 0
-    annual: bool = True
-    class_type: str = static_field('cash_accrual_model')
+    rate: float | None = 0
+    annual: bool | None = True
+    class_type: str | None = static('constant_cash_accrual_model')
 
     def get_accrued_value(self, current_value, to_state) -> dict:
         new_value = {}
@@ -935,14 +937,11 @@ class ConstantCashAccrualModel(CashAccrualModel):
         return new_value
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class DataCashAccrualModel(CashAccrualModel):
-    data_source: DataSource = field(
-        default=None, metadata=config(decoder=dc_decode(*DataSource.sub_classes(), allow_missing=True))
-    )
-    annual: bool = True
-    class_type: str = static_field('cash_accrual_model')
+    data_source: Polymorphic[DataSource] | None = None
+    annual: bool | None = True
+    class_type: str | None = static('data_cash_accrual_model')
 
     def get_accrued_value(self, current_value, to_state) -> dict:
         new_value = {}
@@ -957,12 +956,11 @@ class DataCashAccrualModel(CashAccrualModel):
 ois_fixings = {}
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class OisFixingCashAccrualModel(CashAccrualModel):
-    start_date: Union[dt.date, str] = '-1y'
-    end_date: Union[dt.date, str] = dt.date.today()
-    class_type: str = static_field('ois_fixing_cash_accrual_model')
+    start_date: DateOrTenor | None = '-1y'
+    end_date: DateOrTenor | None = dt.date.today()
+    class_type: str | None = static('ois_fixing_cash_accrual_model')
 
     def get_accrued_value(self, current_value, to_state) -> dict:
         for currency in current_value[0].keys():

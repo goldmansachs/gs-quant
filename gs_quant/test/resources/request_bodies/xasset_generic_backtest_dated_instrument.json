@@ -1,0 +1,78 @@
+{
+  "method": "POST",
+  "path": "/v1/backtests/xasset/strategy/generic",
+  "contentType": "application/json; charset=utf-8",
+  "encoding": "json",
+  "body": {
+    "strategy": {
+      "initial_portfolio": [
+        {
+          "pay_or_receive": "Pay",
+          "termination_date": "10y",
+          "notional_currency": "USD",
+          "notional_amount": 1000000.0,
+          "effective_date": "2021-03-04",
+          "fixed_rate": 0.01,
+          "fee": 0.0,
+          "asset_class": "Rates",
+          "type": "Swap",
+          "name": "swap"
+        }
+      ],
+      "triggers": [
+        {
+          "trigger_requirements": {
+            "start_date": "2021-03-04",
+            "end_date": "2021-06-04",
+            "frequency": "1m",
+            "class_type": "periodic_trigger_requirements"
+          },
+          "actions": [
+            {
+              "priceables": [
+                {
+                  "pay_or_receive": "Pay",
+                  "termination_date": "10y",
+                  "notional_currency": "USD",
+                  "notional_amount": 1000000.0,
+                  "effective_date": "2021-03-04",
+                  "fixed_rate": 0.01,
+                  "fee": 0.0,
+                  "asset_class": "Rates",
+                  "type": "Swap",
+                  "name": "Add_swap"
+                }
+              ],
+              "trade_duration": null,
+              "name": "Add",
+              "transaction_cost": {
+                "cost": 0,
+                "class_type": "constant_transaction_model"
+              },
+              "transaction_cost_exit": {
+                "cost": 0,
+                "class_type": "constant_transaction_model"
+              },
+              "holiday_calendar": null,
+              "class_type": "add_trade_action"
+            }
+          ],
+          "class_type": "periodic_trigger"
+        }
+      ],
+      "cash_accrual": null
+    },
+    "dates": {
+      "startDate": "2021-03-04",
+      "endDate": "2021-06-04",
+      "frequency": "1b",
+      "holidayCalendar": null
+    },
+    "measures": [
+      {
+        "measureType": "PV",
+        "name": "Price"
+      }
+    ]
+  }
+}

@@ -16,9 +16,6 @@ For methods of this class, see :doc:`gs_quant.base.Priceable`
    .. autoattribute:: coupon_frequency
    
    
-   .. autoattribute:: dataclass_json_config
-   
-   
    .. autoattribute:: expiration_date
    
    

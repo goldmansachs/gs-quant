@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime
 
 
 class MqexsAssetClass(EnumBase, Enum):    
@@ -448,62 +448,52 @@ class MqexsSide(EnumBase, Enum):
     _ = ''    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MqexsErrorInfo(Base):
-    error_code: str = field(default=None, metadata=field_metadata)
-    error_msg: str = field(default=None, metadata=field_metadata)
-    error_severity: Optional[MqexsErrorSeverity] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[MqexsAssetClass] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    error_code: str | None = None
+    error_msg: str | None = None
+    error_severity: MqexsErrorSeverity | None = None
+    asset_class: MqexsAssetClass | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MqexsProductDetails(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    contract_code: Optional[str] = field(default=None, metadata=field_metadata)
-    clearer: Optional[MqexsClearer] = field(default=None, metadata=field_metadata)
-    settlement_type: Optional[MqexsOtcSettlementType] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    contract_code: str | None = None
+    clearer: MqexsClearer | None = None
+    settlement_type: MqexsOtcSettlementType | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MqexsTradeDetails(Base):
-    side: MqexsSide = field(default=None, metadata=field_metadata)
-    quantity: str = field(default=None, metadata=field_metadata)
-    unit_price: str = field(default=None, metadata=field_metadata)
-    currency: MqexsCurrencyExt = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    quantity_lots: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    side: MqexsSide | None = None
+    quantity: str | None = None
+    unit_price: str | None = None
+    currency: MqexsCurrencyExt | None = None
+    settlement_date: Date | None = None
+    quantity_lots: str | None = None
+    quantity_unit: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MqexsTradeExt(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    trade_details: MqexsTradeDetails = field(default=None, metadata=field_metadata)
-    product_details: MqexsProductDetails = field(default=None, metadata=field_metadata)
-    quote_id: str = field(default=None, metadata=field_metadata)
-    asset_class: MqexsAssetClassExt = field(default=None, metadata=field_metadata)
-    created_by_id: str = field(default=None, metadata=field_metadata)
-    created_time: datetime.datetime = field(default=None, metadata=field_metadata)
-    last_updated_time: datetime.datetime = field(default=None, metadata=field_metadata)
-    last_updated_by_id: str = field(default=None, metadata=field_metadata)
-    inquiry_id: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    trade_details: MqexsTradeDetails | None = None
+    product_details: MqexsProductDetails | None = None
+    quote_id: str | None = None
+    asset_class: MqexsAssetClassExt | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    inquiry_id: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MqexsTradesWErrorExt(Base):
-    trades: Optional[tuple[MqexsTradeExt, ...]] = field(default=None, metadata=field_metadata)
-    errors: Optional[tuple[MqexsErrorInfo, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    trades: tuple[MqexsTradeExt | None, ...] | None = None
+    errors: tuple[MqexsErrorInfo | None, ...] | None = None
+    name: str | None = name_field()

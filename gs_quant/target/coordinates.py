@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime
 
 
 class MDAPIQueryField(EnumBase, Enum):    
@@ -32,39 +32,33 @@ class MDAPIQueryField(EnumBase, Enum):
     actualDataQuality = 'actualDataQuality'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MDAPIDataQuery(Base):
-    market_data_coordinates: tuple[MarketDataCoordinate, ...] = field(default=None, metadata=field_metadata)
-    format_: Optional[Format] = field(default=None, metadata=config(field_name='format', exclude=exclude_none))
-    pricing_location: Optional[PricingLocation] = field(default=None, metadata=field_metadata)
-    selector_function: Optional[str] = field(default=None, metadata=field_metadata)
-    samples: Optional[int] = field(default=None, metadata=field_metadata)
-    interval: Optional[str] = field(default=None, metadata=field_metadata)
-    vendor: Optional[MarketDataVendor] = field(default=None, metadata=field_metadata)
-    start_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    end_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    real_time: Optional[bool] = field(default=True, metadata=field_metadata)
-    fields: Optional[tuple[MDAPIQueryField, ...]] = field(default=None, metadata=field_metadata)
-    time_filter: Optional[TimeFilter] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    market_data_coordinates: tuple[MarketDataCoordinate, ...] | None = None
+    format_: Format | None = renamed('format')
+    pricing_location: PricingLocation | None = None
+    selector_function: str | None = None
+    samples: int | None = None
+    interval: str | None = None
+    vendor: MarketDataVendor | None = None
+    start_time: DateTime | None = None
+    end_time: DateTime | None = None
+    start_date: Date | None = None
+    end_date: Date | None = None
+    real_time: bool | None = True
+    fields: tuple[MDAPIQueryField, ...] | None = None
+    time_filter: TimeFilter | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MDAPIDataQueryResponse(Base):
-    data: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    data: tuple[FieldValueMap | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MDAPIDataBatchResponse(Base):
-    request_id: Optional[str] = field(default=None, metadata=field_metadata)
-    responses: Optional[tuple[MDAPIDataQueryResponse, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    request_id: str | None = None
+    responses: tuple[MDAPIDataQueryResponse | None, ...] | None = None
+    name: str | None = name_field()

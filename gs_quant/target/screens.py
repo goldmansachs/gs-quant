@@ -14,35 +14,30 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
+from __future__ import annotations
+
 from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from gs_quant.base import Base, gs_dataclass, name_field, renamed, static
+from gs_quant.json_convertors import DateTime
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ScreenerQueryBuilder(Base):
-    filters: Optional[AssetScreenerCreditRequestFilters] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[str] = field(init=False, default='Credit', metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='Bond', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    filters: AssetScreenerCreditRequestFilters | None = None
+    asset_class: str | None = static('Credit')
+    type_: str | None = static('Bond', alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Screen(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    query_builder: ScreenerQueryBuilder = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    active: Optional[bool] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    query_builder: ScreenerQueryBuilder | None = None
+    id_: str | None = renamed('id')
+    active: bool | None = None
+    owner_id: str | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    entitlements: Entitlements | None = None

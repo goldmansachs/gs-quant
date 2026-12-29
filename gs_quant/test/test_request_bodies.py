@@ -202,6 +202,17 @@ def _xasset_generic_backtest():
     asyncio.run(GsBacktestXassetApiAsync.calculate_generic_backtest(request))
 
 
+def _xasset_generic_backtest_dated_instrument():
+    swap = utils.irswap()
+    trigger = PeriodicTrigger(
+        PeriodicTriggerRequirements(dt.date(2021, 3, 4), dt.date(2021, 6, 4), '1m'), AddTradeAction(swap, name='Add')
+    )
+    request = GenericBacktestRequest(
+        strategy=Strategy(swap, trigger), dates=DateConfig(dt.date(2021, 3, 4), dt.date(2021, 6, 4)), measures=(Price,)
+    )
+    asyncio.run(GsBacktestXassetApiAsync.calculate_generic_backtest(request))
+
+
 def _xasset_basic_backtest():
     option = utils.eq_option().clone(expiration_date=dt.date(2021, 6, 18))
     request = BasicBacktestRequest(
@@ -219,6 +230,7 @@ CASES = {
     'save_workflow_quote_msgpack': (_save_workflow_quote_msgpack, {'results': 'abc'}),
     'backtest_calculate': (_backtest_calculate, {'RiskData': {}}),
     'xasset_generic_backtest': (_xasset_generic_backtest, BACKTEST_RESPONSE),
+    'xasset_generic_backtest_dated_instrument': (_xasset_generic_backtest_dated_instrument, BACKTEST_RESPONSE),
     'xasset_basic_backtest': (_xasset_basic_backtest, BACKTEST_RESPONSE),
 }
 
@@ -248,17 +260,3 @@ def test_request_body(transport, case):
 
 def test_data_query_cache_key():
     assert utils.type_tagged(data_query_cache_key()) == utils.type_tagged(_expected('data_query_cache_key'))
-
-
-@pytest.mark.xfail(strict=True, reason='D-13: Strategy.to_json() raises for an instrument with a date field')
-def test_generic_backtest_with_dated_instrument(transport):
-    swap = utils.irswap()
-    trigger = PeriodicTrigger(
-        PeriodicTriggerRequirements(dt.date(2021, 3, 4), dt.date(2021, 6, 4), '1m'), AddTradeAction(swap, name='Add')
-    )
-    request = GenericBacktestRequest(
-        strategy=Strategy(swap, trigger), dates=DateConfig(dt.date(2021, 3, 4), dt.date(2021, 6, 4)), measures=(Price,)
-    )
-    transport.response = BACKTEST_RESPONSE
-    asyncio.run(GsBacktestXassetApiAsync.calculate_generic_backtest(request))
-    assert transport.sent[0]['body']['strategy']['initial_portfolio'][0]['effective_date'] == '2021-03-04'

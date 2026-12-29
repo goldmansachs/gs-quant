@@ -19,6 +19,10 @@ Please refer to [Goldman Sachs Developer](https://developer.gs.com/docs/gsquant/
 pip install gs-quant
 ```
 
+## Upgrading to 3.0
+
+gs-quant 3.0 replaces dataclasses-json with pydantic. See [Migrating to gs-quant 3.0](https://github.com/goldmansachs/gs-quant/blob/master/docs/migrating-to-3.0.md) for what changes and what you can fix on 2.x now.
+
 ## Examples
 
 You can find examples, guides and tutorials in the respective folders on [Goldman Sachs Developer](https://developer.gs.com/docs/gsquant/).

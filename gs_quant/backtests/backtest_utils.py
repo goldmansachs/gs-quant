@@ -16,17 +16,31 @@ under the License.
 
 import datetime as dt
 import re
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Mapping
 from enum import Enum
-from typing import Callable, Optional, Union
+from typing import Annotated, Any, Optional, Union
 
 import pandas as pd
-from dataclasses_json import config, dataclass_json
+from pydantic import PlainSerializer
 
-from gs_quant.common import CurrencyName
+from gs_quant.base import _dump_runtime_type, _KeepsNones, gs_dataclass
+from gs_quant.common import CurrencyName, RiskMeasure
 from gs_quant.datetime.relative_date import RelativeDate
 from gs_quant.instrument import Instrument
-from gs_quant.json_convertors import decode_callable, decode_date_or_str, encode_callable, encode_timedelta
+from gs_quant.json_convertors import (
+    _validator,
+    decode_callable,
+    decode_date_or_str,
+    decode_dict_date_key_or_float,
+    decode_iso_date_or_datetime,
+    decode_named_instrument,
+    encode_callable,
+    encode_date_or_time,
+    encode_frequency,
+    encode_named_instrument,
+)
+from gs_quant.json_convertors_common import decode_risk_measure, encode_risk_measure
+from gs_quant.risk.transform import ResultWithInfoAggregator, Transformer
 from gs_quant.timeseries import Interpolate, interpolate
 
 
@@ -36,16 +50,51 @@ class CalcType(Enum):
     path_dependent = 'path_dependent'
 
 
-@dataclass_json
-@dataclass
-class CustomDuration:
-    durations: tuple[Union[str, dt.date, dt.timedelta], ...]
-    function: Callable[[tuple[Union[str, dt.date, dt.timedelta], ...]], Union[str, dt.date, dt.timedelta]] = field(
-        default=None, metadata=config(encoder=encode_callable, decoder=decode_callable)
-    )
+class _BacktestFamily(_KeepsNones):
+    @classmethod
+    def _decode_member(cls, value):
+        try:
+            return super()._decode_member(value)
+        # pydantic reports only ValueErrors as a ValidationError, and a member's __post_init__ can raise these
+        except (AttributeError, IndexError, KeyError, TypeError) as e:
+            raise ValueError(f'Cannot decode {cls.__name__} from {value!r}: {e!r}') from e
 
-    def __hash__(self):
-        return hash((self.durations, self.function))
+
+def _listed(value):
+    if value is None or isinstance(value, (list, tuple)):
+        return value
+    if isinstance(value, (str, Mapping)) or not isinstance(value, Iterable):
+        return (value,)
+    return tuple(value)
+
+
+Listed = _validator(_listed)
+
+
+def _is_date_keyed(value) -> bool:
+    return isinstance(value, Mapping) and bool(value) and all(isinstance(k, dt.date) for k in value)
+
+
+def _decode_priceables(value):
+    if isinstance(value, (list, tuple)):
+        return tuple(_decode_priceables(v) for v in value)
+    # A date-keyed initial portfolio isn't an instrument payload, so it stays as given
+    if isinstance(value, Mapping) and not _is_date_keyed(value):
+        return decode_named_instrument(value)
+    return value
+
+
+NamedPriceables = Annotated[
+    Any, _validator(_decode_priceables), PlainSerializer(encode_named_instrument, when_used='unless-none')
+]
+
+
+def _decode_duration_element(value):
+    if value is None or isinstance(value, dt.timedelta):
+        return value
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return dt.timedelta(seconds=value)
+    return decode_date_or_str(value)
 
 
 def encode_duration(value):
@@ -54,20 +103,81 @@ def encode_duration(value):
     if isinstance(value, dt.date):
         return value.isoformat()
     if isinstance(value, dt.timedelta):
-        return encode_timedelta(value)
+        return encode_frequency(value)
     if isinstance(value, CustomDuration):
         return value.to_dict()
     return value
 
 
 def decode_duration(value):
-    if value is None:
+    if isinstance(value, CustomDuration):
         return value
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return CustomDuration.from_dict(value)
-    if isinstance(value, dt.timedelta):
+    return _decode_duration_element(value)
+
+
+_DurationElement = Annotated[
+    str | dt.datetime | dt.date | dt.timedelta, _validator(_decode_duration_element), PlainSerializer(encode_duration)
+]
+CallableCodec = Annotated[Any, _validator(decode_callable), PlainSerializer(encode_callable)]
+
+
+@gs_dataclass(alias_generator=None, repr=True)
+class CustomDuration(_KeepsNones):
+    durations: tuple[_DurationElement, ...] | None
+    function: CallableCodec | None = None
+
+
+Duration = Annotated[
+    str | dt.datetime | dt.date | dt.timedelta | CustomDuration,
+    _validator(decode_duration),
+    PlainSerializer(encode_duration),
+]
+
+
+def _decode_risk_measure(value):
+    return decode_risk_measure(value) if isinstance(value, Mapping) else value
+
+
+def _encode_str_or_risk_measure(value):
+    return value if isinstance(value, str) else encode_risk_measure(value)
+
+
+RiskMeasureCodec = Annotated[RiskMeasure, _validator(_decode_risk_measure), PlainSerializer(encode_risk_measure)]
+StrOrRiskMeasure = Annotated[
+    str | RiskMeasure, _validator(_decode_risk_measure), PlainSerializer(_encode_str_or_risk_measure)
+]
+
+
+def _date_keyed_or_float(value):
+    if isinstance(value, dict) and all(isinstance(k, dt.date) for k in value):
         return value
-    return decode_date_or_str(value)
+    return decode_dict_date_key_or_float(value)
+
+
+DateKeyedOrFloat = Annotated[float | dict[dt.date, float | int], _validator(_date_keyed_or_float)]
+
+
+def _decode_transformer(value):
+    return ResultWithInfoAggregator.from_dict(value) if isinstance(value, Mapping) else value
+
+
+TransformerCodec = Annotated[
+    Transformer, _validator(_decode_transformer), PlainSerializer(_dump_runtime_type, when_used='unless-none')
+]
+
+
+def _dates_or_datetimes(value):
+    if isinstance(value, (str, dt.date)) or not isinstance(value, Iterable):
+        return decode_iso_date_or_datetime(value)
+    return tuple(decode_iso_date_or_datetime(v) for v in value)
+
+
+DatesOrDateTimes = Annotated[
+    tuple[Annotated[dt.date | dt.datetime, PlainSerializer(encode_date_or_time)], ...],
+    _validator(_dates_or_datetimes),
+]
 
 
 def make_list(thing):

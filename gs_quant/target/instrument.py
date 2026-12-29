@@ -14,415 +14,374 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
+from __future__ import annotations
+
 from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from gs_quant.base import gs_dataclass, name_field, renamed, static
 from gs_quant.instrument.core import Instrument
+from gs_quant.json_convertors import Date, DateOrTenor, FloatOrStr
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqSyntheticDateInfo(Instrument):
-    date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SyntheticDateInfo, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.SyntheticDateInfo, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqSyntheticOETTerms(Instrument):
-    client_fee: Optional[str] = field(default=None, metadata=field_metadata)
-    client_notice: Optional[str] = field(default=None, metadata=field_metadata)
-    client_terms: Optional[str] = field(default=None, metadata=field_metadata)
-    client_fee_at: Optional[float] = field(default=None, metadata=field_metadata)
-    firm_fee: Optional[str] = field(default=None, metadata=field_metadata)
-    firm_notice: Optional[str] = field(default=None, metadata=field_metadata)
-    firm_terms: Optional[str] = field(default=None, metadata=field_metadata)
-    firm_fee_at: Optional[float] = field(default=None, metadata=field_metadata)
-    oet_type: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SyntheticOETTerms, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    client_fee: str | None = None
+    client_notice: str | None = None
+    client_terms: str | None = None
+    client_fee_at: float | None = None
+    firm_fee: str | None = None
+    firm_notice: str | None = None
+    firm_terms: str | None = None
+    firm_fee_at: float | None = None
+    oet_type: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.SyntheticOETTerms, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXCorrelationSwapLeg(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CorrelationSwapLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.CorrelationSwapLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AssetRef(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    product_code: Optional[ProductCode] = field(default=None, metadata=field_metadata)
-    size: Optional[float] = field(default=None, metadata=field_metadata)
-    asset_id: Optional[str] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[float] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Cross_Asset, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Any, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    product_code: ProductCode | None = None
+    size: float | None = None
+    asset_id: str | None = None
+    number_of_options: float | None = None
+    asset_class: AssetClass | None = static(AssetClass.Cross_Asset)
+    type_: AssetType | None = static(AssetType.Any, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Bond(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    identifier: Optional[str] = field(default=None, metadata=field_metadata)
-    identifier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    size: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Cross_Asset, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Bond, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    identifier: str | None = None
+    identifier_type: UnderlierType | None = None
+    size: float | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    asset_class: AssetClass | None = static(AssetClass.Cross_Asset)
+    type_: AssetType | None = static(AssetType.Bond, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Cash(Instrument):
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    payment_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Cash, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Cash, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    currency: Currency | None = None
+    payment_date: Date | None = None
+    notional_amount: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Cash)
+    type_: AssetType | None = static(AssetType.Cash, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodIndexSwap(Instrument):
-    index: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days: Optional[int] = field(default=None, metadata=field_metadata)
-    settlement_days_after: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days_type: Optional[str] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    reset_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    reset_day: Optional[int] = field(default=None, metadata=field_metadata)
-    reset_frequency_multiplier: Optional[int] = field(default=None, metadata=field_metadata)
-    index_name_source: Optional[str] = field(default=None, metadata=field_metadata)
-    execution_method_name: Optional[str] = field(default=None, metadata=field_metadata)
-    execution_method_start_time: Optional[str] = field(default=None, metadata=field_metadata)
-    execution_method_end_time: Optional[str] = field(default=None, metadata=field_metadata)
-    execution_method_location: Optional[str] = field(default=None, metadata=field_metadata)
-    reinvestment_flag: Optional[YesNo] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.IndexSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    index: str | None = None
+    quantity: FloatOrStr | None = None
+    quantity_unit: str | None = None
+    settlement_days: int | None = None
+    settlement_days_after: str | None = None
+    settlement_days_type: str | None = None
+    effective_date: DateOrTenor | None = None
+    termination_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    reset_frequency: str | None = None
+    reset_day: int | None = None
+    reset_frequency_multiplier: int | None = None
+    index_name_source: str | None = None
+    execution_method_name: str | None = None
+    execution_method_start_time: str | None = None
+    execution_method_end_time: str | None = None
+    execution_method_location: str | None = None
+    reinvestment_flag: YesNo | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.IndexSwap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodListedOptionPeriod(Instrument):
-    contract: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ListedOptionPeriod, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    contract: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.ListedOptionPeriod, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodListedSwapPeriod(Instrument):
-    contract: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ListedSwapPeriod, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    contract: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.ListedSwapPeriod, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodOTCOptionPeriod(Instrument):
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OptionPeriod, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start: DateOrTenor | None = None
+    end: DateOrTenor | None = None
+    contract: str | None = None
+    quantity: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.OptionPeriod, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodOTCSwapLeg(Instrument):
-    fixing_currency: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    leg_description: Optional[str] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency_source: Optional[str] = field(default=None, metadata=field_metadata)
-    underlier: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity_multiplier: Optional[int] = field(default=None, metadata=field_metadata)
-    fixed_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SwapLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    fixing_currency: CurrencyName | None = None
+    leg_description: str | None = None
+    contract: str | None = None
+    fixing_currency_source: str | None = None
+    underlier: str | None = None
+    quantity_multiplier: int | None = None
+    fixed_price: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.SwapLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodOTCSwapPeriod(Instrument):
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SwapPeriod, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start: DateOrTenor | None = None
+    end: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.SwapPeriod, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodPhysicalForwardSeries(Instrument):
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    delivery_dates: Optional[tuple[Union[datetime.date, str], ...]] = field(default=None, metadata=field_metadata)
-    delivery_locations: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    fixing_dates: Optional[tuple[Union[datetime.date, str], ...]] = field(default=None, metadata=field_metadata)
-    forward_types: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    fixing_sources: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    underlier_short_names: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    reference_quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity_units: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    quantities: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    fixed_price_currencies: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    product_group: Optional[ProductGroup] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.PhysicalForwardSeries, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    strategy: str | None = None
+    delivery_dates: tuple[DateOrTenor | None, ...] | None = None
+    delivery_locations: tuple[str | None, ...] | None = None
+    fixing_dates: tuple[DateOrTenor | None, ...] | None = None
+    forward_types: tuple[str | None, ...] | None = None
+    fixing_sources: tuple[str | None, ...] | None = None
+    underlier_short_names: tuple[str | None, ...] | None = None
+    reference_quantity_unit: str | None = None
+    quantity_units: tuple[str | None, ...] | None = None
+    quantities: tuple[str | None, ...] | None = None
+    fixed_price_currencies: tuple[str | None, ...] | None = None
+    product_group: ProductGroup | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.PhysicalForwardSeries, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodSwapData(Instrument):
-    commodity: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency_source: Optional[str] = field(default=None, metadata=field_metadata)
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_type: Optional[str] = field(default=None, metadata=field_metadata)
-    number_of_periods: Optional[int] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_price_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    commodity_reference_price: Optional[str] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity_period: Optional[Period] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    buy_sells: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    underlier_short_name: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_days_type: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days_from: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    currency_summary: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    native_quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SwapData, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    commodity: str | None = None
+    quantity: FloatOrStr | None = None
+    contract: str | None = None
+    fixing_currency_source: str | None = None
+    start: DateOrTenor | None = None
+    floating_type: str | None = None
+    number_of_periods: int | None = None
+    quantity_unit: str | None = None
+    fixed_price: FloatOrStr | None = None
+    settlement: str | None = None
+    fixing_currency: str | None = None
+    fixed_price_unit: str | None = None
+    commodity_reference_price: str | None = None
+    end: DateOrTenor | None = None
+    quantity_period: Period | None = None
+    strategy: str | None = None
+    buy_sell: BuySell | None = None
+    buy_sells: tuple[str | None, ...] | None = None
+    underlier_short_name: str | None = None
+    settlement_days: FloatOrStr | None = None
+    settlement_days_type: str | None = None
+    settlement_days_from: str | None = None
+    settlement_frequency: str | None = None
+    currency_summary: CurrencyName | None = None
+    native_quantity_unit: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.SwapData, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqAsianOption(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    holiday_calendar: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    payment_holidays: Optional[Currency] = field(default=None, metadata=field_metadata)
-    composite_ccy: Optional[Currency] = field(default=None, metadata=field_metadata)
-    accumstart_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    margin_id: Optional[str] = field(default=None, metadata=field_metadata)
-    fx_data_source: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date_bdc: Optional[str] = field(default=None, metadata=field_metadata)
-    observation_date_bdc: Optional[str] = field(default=None, metadata=field_metadata)
-    averaging_date_disruption: Optional[str] = field(default=None, metadata=field_metadata)
-    strike_adjust_type: Optional[str] = field(default=None, metadata=field_metadata)
-    use_dividend_dates: Optional[str] = field(default=None, metadata=field_metadata)
-    include_special_div: Optional[str] = field(default=None, metadata=field_metadata)
-    strike_weights_customized: Optional[str] = field(default=None, metadata=field_metadata)
-    asian_performance: Optional[str] = field(default=None, metadata=field_metadata)
-    use_contract_div: Optional[str] = field(default=None, metadata=field_metadata)
-    use_net_divs: Optional[str] = field(default=None, metadata=field_metadata)
-    asian_dates_customized: Optional[str] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    strike_fixing_dates_customized: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_share: Optional[str] = field(default=None, metadata=field_metadata)
-    asian_weights_customized: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.AsianOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    option_style: OptionStyle | None = None
+    number_of_options: FloatOrStr | None = None
+    valuation_time: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    buy_sell: BuySell | None = None
+    holiday_calendar: str | None = None
+    premium_currency: Currency | None = None
+    notional: FloatOrStr | None = None
+    denominated: Currency | None = None
+    payment_holidays: Currency | None = None
+    composite_ccy: Currency | None = None
+    accumstart_date: DateOrTenor | None = None
+    margin_id: str | None = None
+    fx_data_source: str | None = None
+    termination_date_bdc: str | None = None
+    observation_date_bdc: str | None = None
+    averaging_date_disruption: str | None = None
+    strike_adjust_type: str | None = None
+    use_dividend_dates: str | None = None
+    include_special_div: str | None = None
+    strike_weights_customized: str | None = None
+    asian_performance: str | None = None
+    use_contract_div: str | None = None
+    use_net_divs: str | None = None
+    asian_dates_customized: str | None = None
+    expiry_settlement_days: str | None = None
+    strike_fixing_dates_customized: str | None = None
+    fixed_share: str | None = None
+    asian_weights_customized: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.AsianOption, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqAutoroll(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    last_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    trigger_level: Optional[float] = field(default=None, metadata=field_metadata)
-    buffer_level: Optional[float] = field(default=None, metadata=field_metadata)
-    local_return_cap: Optional[float] = field(default=None, metadata=field_metadata)
-    upside_leverage: Optional[float] = field(default=None, metadata=field_metadata)
-    initial_fixing_override: Optional[float] = field(default=None, metadata=field_metadata)
-    apply_trigger_level_shift: Optional[str] = field(default=None, metadata=field_metadata)
-    trigger_level_shift: Optional[float] = field(default=None, metadata=field_metadata)
-    notional: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    business_day_calendar: Optional[str] = field(default=None, metadata=field_metadata)
-    payment_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_delay: Optional[str] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Autoroll, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    first_fixing_date: DateOrTenor | None = None
+    last_fixing_date: DateOrTenor | None = None
+    fixing_frequency: str | None = None
+    trigger_level: float | None = None
+    buffer_level: float | None = None
+    local_return_cap: float | None = None
+    upside_leverage: float | None = None
+    initial_fixing_override: float | None = None
+    apply_trigger_level_shift: str | None = None
+    trigger_level_shift: float | None = None
+    notional: FloatOrStr | None = None
+    business_day_calendar: str | None = None
+    payment_currency: Currency | None = None
+    settlement_delay: str | None = None
+    underlier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    premium: float | None = None
+    premium_payment_date: DateOrTenor | None = None
+    premium_currency: Currency | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Autoroll, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqBarrier(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    barrier_start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    barrier_end_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knock_up_or_down: Optional[UpDown] = field(default=None, metadata=field_metadata)
-    barrier_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[float] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Barrier, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    barrier_start_date: DateOrTenor | None = None
+    barrier_end_date: DateOrTenor | None = None
+    barrier_level: FloatOrStr | None = None
+    knock_up_or_down: UpDown | None = None
+    barrier_frequency: str | None = None
+    knock_in_or_out: InOut | None = None
+    number_of_options: float | None = None
+    multiplier: float | None = None
+    premium: FloatOrStr | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    currency: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Barrier, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqBinary(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Binary, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    expiration_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    notional_amount: FloatOrStr | None = None
+    currency: str | None = None
+    premium: FloatOrStr | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Binary, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqCliquet(Instrument):
-    return_style: Optional[ReturnStyle] = field(default=ReturnStyle.Rate_of_Return, metadata=field_metadata)
-    last_valuation_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    payment_frequency: Optional[PaymentFrequency] = field(default=PaymentFrequency.Maturity, metadata=field_metadata)
-    global_cap: Optional[float] = field(default=1000000.0, metadata=field_metadata)
-    first_valuation_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    global_floor: Optional[float] = field(default=-1000000.0, metadata=field_metadata)
-    strike_price: Optional[float] = field(default=None, metadata=field_metadata)
-    return_type: Optional[ReturnType] = field(default=ReturnType.Sum, metadata=field_metadata)
-    valuation_period: Optional[str] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=0.0, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Cliquet, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    return_style: ReturnStyle | None = ReturnStyle.Rate_of_Return
+    last_valuation_date: Date | None = None
+    notional_amount: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    underlier: FloatOrStr | None = None
+    payment_frequency: PaymentFrequency | None = PaymentFrequency.Maturity
+    global_cap: float | None = 1000000.0
+    first_valuation_date: Date | None = None
+    currency: Currency | None = None
+    global_floor: float | None = -1000000.0
+    strike_price: float | None = None
+    return_type: ReturnType | None = ReturnType.Sum
+    valuation_period: str | None = None
+    expiration_date: DateOrTenor | None = None
+    premium: float | None = 0.0
+    buy_sell: BuySell | None = None
+    number_of_options: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Cliquet, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqContractDivOption(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=0.0, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    trade_as: Optional[TradeAs] = field(default=None, metadata=field_metadata)
-    future_contract: Optional[str] = field(default=None, metadata=field_metadata)
-    underlier_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    expiry_settle_date: Optional[str] = field(default=None, metadata=field_metadata)
-    accum_start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ContractDivOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    option_type: OptionType | None = None
+    option_style: OptionStyle | None = None
+    number_of_options: FloatOrStr | None = None
+    exchange: str | None = None
+    multiplier: float | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    premium: float | None = 0.0
+    premium_payment_date: DateOrTenor | None = None
+    valuation_time: ValuationTime | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    underlier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    premium_currency: Currency | None = None
+    trade_as: TradeAs | None = None
+    future_contract: str | None = None
+    underlier_currency: Currency | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    expiry_settlement_days: str | None = None
+    expiry_settle_date: str | None = None
+    accum_start_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.ContractDivOption, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -441,184 +400,170 @@ class EqContractDivOption(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqConvertibleBond(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    ref_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    quantity: Optional[float] = field(default=None, metadata=field_metadata)
-    isin: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Convertible, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    ref_currency: Currency | None = None
+    buy_sell: BuySell | None = None
+    quantity: float | None = None
+    isin: str | None = None
+    premium_currency: Currency | None = None
+    denominated: Currency | None = None
+    multiplier: float | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Convertible, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqDigital(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=0.0, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    trade_as: Optional[TradeAs] = field(default=None, metadata=field_metadata)
-    future_contract: Optional[str] = field(default=None, metadata=field_metadata)
-    underlier_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    expiry_settle_date: Optional[str] = field(default=None, metadata=field_metadata)
-    binary_position: Optional[str] = field(default=None, metadata=field_metadata)
-    binary_width_bps: Optional[float] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    payment_style: Optional[str] = field(default=None, metadata=field_metadata)
-    strict_barrier: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Digital, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    option_type: OptionType | None = None
+    option_style: OptionStyle | None = None
+    number_of_options: FloatOrStr | None = None
+    exchange: str | None = None
+    multiplier: float | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    premium: float | None = 0.0
+    premium_payment_date: DateOrTenor | None = None
+    valuation_time: ValuationTime | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    underlier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    premium_currency: Currency | None = None
+    trade_as: TradeAs | None = None
+    future_contract: str | None = None
+    underlier_currency: Currency | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    expiry_settlement_days: str | None = None
+    expiry_settle_date: str | None = None
+    binary_position: str | None = None
+    binary_width_bps: float | None = None
+    denominated: Currency | None = None
+    payment_style: str | None = None
+    strict_barrier: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Digital, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqForward(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    forward_price: Optional[float] = field(default=None, metadata=field_metadata)
-    number_of_shares: Optional[int] = field(default=1, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Forward, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    expiration_date: DateOrTenor | None = None
+    forward_price: float | None = None
+    number_of_shares: int | None = 1
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Forward, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqForwardVarianceSwap(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    variance_cap: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    days_in_contract: Optional[float] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fixing_schedule_dates: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    holiday_calendar: Optional[str] = field(default=None, metadata=field_metadata)
-    initial_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    initial_spot: Optional[float] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    initial_spot_valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    force_forward_tradable: Optional[bool] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ForwardVarianceSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    variance_cap: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    buy_sell: BuySell | None = None
+    days_in_contract: float | None = None
+    valuation_time: ValuationTime | None = None
+    denominated: Currency | None = None
+    fixing_schedule_dates: tuple[str | None, ...] | None = None
+    holiday_calendar: str | None = None
+    initial_date: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    initial_spot: float | None = None
+    expiry_settlement_days: str | None = None
+    initial_spot_valuation_time: ValuationTime | None = None
+    force_forward_tradable: bool | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.ForwardVarianceSwap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqFuture(Instrument):
-    identifier: Optional[str] = field(default=None, metadata=field_metadata)
-    identifier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    underlier: Optional[str] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    quantity: Optional[float] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    traded_price: Optional[float] = field(default=0.0, metadata=field_metadata)
-    total_quantity: Optional[float] = field(default=None, metadata=field_metadata)
-    trade_as: Optional[str] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Future, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    identifier: str | None = None
+    identifier_type: UnderlierType | None = None
+    underlier: str | None = None
+    exchange: str | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    strike_date: DateOrTenor | None = None
+    multiplier: float | None = None
+    expiration_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    quantity: float | None = None
+    currency: Currency | None = None
+    traded_price: float | None = 0.0
+    total_quantity: float | None = None
+    trade_as: str | None = None
+    denominated: Currency | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Future, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqLockedLadder(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=0.0, metadata=field_metadata)
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    first_valuation_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    last_valuation_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    valuation_period: Optional[str] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[float] = field(default=None, metadata=field_metadata)
-    payment_frequency: Optional[PaymentFrequency] = field(default=PaymentFrequency.Maturity, metadata=field_metadata)
-    ladder_multipliers: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    weights: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.LockedLadder, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    premium_payment_date: str | None = None
+    premium_currency: Currency | None = None
+    premium: float | None = 0.0
+    underlier: FloatOrStr | None = None
+    currency: Currency | None = None
+    expiration_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    first_valuation_date: Date | None = None
+    last_valuation_date: Date | None = None
+    valuation_period: str | None = None
+    strike_price: float | None = None
+    payment_frequency: PaymentFrequency | None = PaymentFrequency.Maturity
+    ladder_multipliers: tuple[float | None, ...] | None = None
+    weights: tuple[float | None, ...] | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.LockedLadder, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqOption(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=0.0, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    trade_as: Optional[TradeAs] = field(default=None, metadata=field_metadata)
-    future_contract: Optional[str] = field(default=None, metadata=field_metadata)
-    underlier_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    expiry_settle_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Option, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    option_type: OptionType | None = None
+    option_style: OptionStyle | None = None
+    number_of_options: FloatOrStr | None = None
+    exchange: str | None = None
+    multiplier: float | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    premium: float | None = 0.0
+    premium_payment_date: DateOrTenor | None = None
+    valuation_time: ValuationTime | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    underlier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    premium_currency: Currency | None = None
+    trade_as: TradeAs | None = None
+    future_contract: str | None = None
+    underlier_currency: Currency | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    expiry_settlement_days: str | None = None
+    expiry_settle_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Option, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -637,118 +582,108 @@ class EqOption(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqOptionLeg(Instrument):
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    trade_as: Optional[TradeAs] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OptionLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    method_of_settlement: OptionSettlementMethod | None = None
+    premium_payment_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    option_style: OptionStyle | None = None
+    multiplier: float | None = None
+    number_of_options: float | None = None
+    settlement_date: DateOrTenor | None = None
+    valuation_time: ValuationTime | None = None
+    option_type: OptionType | None = None
+    settlement_currency: Currency | None = None
+    premium: float | None = None
+    premium_currency: Currency | None = None
+    trade_as: TradeAs | None = None
+    exchange: str | None = None
+    strike_price: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.OptionLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqQuantoOption(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=0.0, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    future_contract: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    trade_as: Optional[TradeAs] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.QuantoOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    option_type: OptionType | None = None
+    number_of_options: FloatOrStr | None = None
+    settlement_currency: Currency | None = None
+    premium: float | None = 0.0
+    valuation_time: ValuationTime | None = None
+    underlier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    premium_currency: Currency | None = None
+    future_contract: str | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    expiry_settlement_days: str | None = None
+    denominated: Currency | None = None
+    multiplier: float | None = None
+    trade_as: TradeAs | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    exchange: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.QuantoOption, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqStock(Instrument):
-    identifier: Optional[str] = field(default=None, metadata=field_metadata)
-    identifier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    traded_price: Optional[float] = field(default=0.0, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    quantity: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Single_Stock, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    identifier: str | None = None
+    identifier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    traded_price: float | None = 0.0
+    currency: Currency | None = None
+    quantity: float | None = None
+    settlement_date: Date | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Single_Stock, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqSyntheticSchedule(Instrument):
-    period: Optional[str] = field(default=None, metadata=field_metadata)
-    delay: Optional[str] = field(default=None, metadata=field_metadata)
-    date_rule: Optional[str] = field(default=None, metadata=field_metadata)
-    dates: Optional[tuple[EqSyntheticDateInfo, ...]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SyntheticSchedule, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    period: str | None = None
+    delay: str | None = None
+    date_rule: str | None = None
+    dates: tuple[EqSyntheticDateInfo | None, ...] | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.SyntheticSchedule, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqVarianceSwap(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    variance_cap: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    days_in_contract: Optional[float] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fixing_schedule_dates: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    holiday_calendar: Optional[str] = field(default=None, metadata=field_metadata)
-    initial_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    initial_spot: Optional[float] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    initial_spot_source_flag: Optional[float] = field(default=None, metadata=field_metadata)
-    force_forward_tradable: Optional[bool] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.VarianceSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    variance_cap: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    days_in_contract: float | None = None
+    valuation_time: ValuationTime | None = None
+    denominated: Currency | None = None
+    fixing_schedule_dates: tuple[str | None, ...] | None = None
+    holiday_calendar: str | None = None
+    initial_date: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    initial_spot: float | None = None
+    expiry_settlement_days: str | None = None
+    initial_spot_source_flag: float | None = None
+    force_forward_tradable: bool | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.VarianceSwap, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -767,72 +702,66 @@ class EqVarianceSwap(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqVolatilitySwap(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    variance_cap: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    days_in_contract: Optional[float] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fixing_schedule_dates: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    holiday_calendar: Optional[str] = field(default=None, metadata=field_metadata)
-    initial_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    initial_spot: Optional[float] = field(default=None, metadata=field_metadata)
-    expiry_settlement_days: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.VolatilitySwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    variance_cap: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_settlement_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    days_in_contract: float | None = None
+    valuation_time: ValuationTime | None = None
+    denominated: Currency | None = None
+    fixing_schedule_dates: tuple[str | None, ...] | None = None
+    holiday_calendar: str | None = None
+    initial_date: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    initial_spot: float | None = None
+    expiry_settlement_days: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.VolatilitySwap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXAccumulatorScheduleLeg(Instrument):
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    european_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knock_out_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.AccumulatorScheduleLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    strike: FloatOrStr | None = None
+    european_knock_in: FloatOrStr | None = None
+    knock_out_level: FloatOrStr | None = None
+    fixing_date: DateOrTenor | None = None
+    payment_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    leverage_ratio: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.AccumulatorScheduleLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXBinary(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Binary, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    settlement_rate_option: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Binary, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -851,56 +780,52 @@ class FXBinary(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXBinaryDoubleKnockout(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    lower_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.BinaryDoubleKnockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    knock_in_or_out: InOut | None = None
+    lower_barrier_level: FloatOrStr | None = None
+    upper_barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.BinaryDoubleKnockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXCorrelationSwap(Instrument):
-    legs: tuple[FXCorrelationSwapLeg, ...] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    strike_corr: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    last_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    calculate_mean_return: Optional[float] = field(default=0.0, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=0, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CorrelationSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    legs: tuple[FXCorrelationSwapLeg | None, ...] | None = None
+    buy_sell: BuySell | None = None
+    strike_corr: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    first_fixing_date: DateOrTenor | None = None
+    last_fixing_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    fixing_source: str | None = None
+    fixing_frequency: str | None = None
+    calculate_mean_return: float | None = 0.0
+    premium: FloatOrStr | None = 0
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.CorrelationSwap, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -919,117 +844,107 @@ class FXCorrelationSwap(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXDoubleKnockout(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    lower_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.DoubleKnockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    knock_in_or_out: InOut | None = None
+    lower_barrier_level: FloatOrStr | None = None
+    upper_barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.DoubleKnockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXDoubleOneTouch(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    lower_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    payout_type: Optional[PayoutType] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    touch_or_no_touch: Optional[TouchNoTouch] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.DoubleTouch, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    lower_barrier_level: FloatOrStr | None = None
+    upper_barrier_level: FloatOrStr | None = None
+    payout_type: PayoutType | None = None
+    knockout_convention: KnockoutConvention | None = None
+    touch_or_no_touch: TouchNoTouch | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.DoubleTouch, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXDualDoubleKnockoutLeg(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    lower_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.DualDoubleKnockoutLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    lower_barrier_level: FloatOrStr | None = None
+    upper_barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.DualDoubleKnockoutLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXEuropeanKnockout(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[str] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knock_up_or_down: Optional[UpDown] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.EuropeanKnockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    expiration_date: str | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    barrier_level: FloatOrStr | None = None
+    knock_up_or_down: UpDown | None = None
+    knock_in_or_out: InOut | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.EuropeanKnockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXForward(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    forward_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount_in_other_currency: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Forward, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    settlement_date: DateOrTenor | None = None
+    forward_rate: FloatOrStr | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount_in_other_currency: FloatOrStr | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Forward, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -1049,166 +964,150 @@ class FXForward(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXForwardVolatilityAgreement(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    strike_vol: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    underlying_expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    underlying_settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_type: Optional[FVAStrikeType] = field(default=None, metadata=field_metadata)
-    underlying_payoff: Optional[FVAUnderlyingOptionType] = field(default=None, metadata=field_metadata)
-    underlying_fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    underlying_premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=0, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ForwardVolatilityAgreement, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    strike_vol: FloatOrStr | None = None
+    notional_amount: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    fixing_source: str | None = None
+    settlement_date: DateOrTenor | None = None
+    underlying_expiration_date: DateOrTenor | None = None
+    underlying_settlement_date: DateOrTenor | None = None
+    strike_type: FVAStrikeType | None = None
+    underlying_payoff: FVAUnderlyingOptionType | None = None
+    underlying_fixing_source: str | None = None
+    underlying_premium_currency: Currency | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    premium: FloatOrStr | None = 0
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.ForwardVolatilityAgreement, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXKnockout(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    knock_up_or_down: Optional[UpDown] = field(default=None, metadata=field_metadata)
-    barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Knockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    knock_in_or_out: InOut | None = None
+    knock_up_or_down: UpDown | None = None
+    barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Knockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXMultiCrossBinaryLeg(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.MultiCrossBinaryLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    option_type: OptionType | None = None
+    strike_price: FloatOrStr | None = None
+    fixing_source: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.MultiCrossBinaryLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXMultiCrossDoubleBinaryLeg(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    lower_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.MultiCrossDoubleBinaryLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    lower_barrier_level: FloatOrStr | None = None
+    upper_barrier_level: FloatOrStr | None = None
+    fixing_source: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.MultiCrossDoubleBinaryLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXMultiCrossDoubleOneTouchLeg(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    lower_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.MultiCrossDoubleTouchLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    lower_barrier_level: FloatOrStr | None = None
+    upper_barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.MultiCrossDoubleTouchLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXNDFSwap(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    near_leg_notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    near_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    far_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    start_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.NDFSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    near_leg_notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    start_date: DateOrTenor | None = None
+    end_date: DateOrTenor | None = None
+    near_rate: FloatOrStr | None = None
+    far_rate: FloatOrStr | None = None
+    start_fixing_date: DateOrTenor | None = None
+    end_fixing_date: DateOrTenor | None = None
+    fixing_source: str | None = None
+    settlement_currency: Currency | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.NDFSwap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXNonDeliverableForward(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    forward_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount_in_other_currency: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.NonDeliverableForward, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    settlement_date: DateOrTenor | None = None
+    forward_rate: FloatOrStr | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount_in_other_currency: FloatOrStr | None = None
+    buy_sell: BuySell | None = None
+    fixing_date: DateOrTenor | None = None
+    fixing_source: str | None = None
+    settlement_currency: Currency | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.NonDeliverableForward, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXOneTouch(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_up_or_down: Optional[UpDown] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    touch_or_no_touch: Optional[TouchNoTouch] = field(default=None, metadata=field_metadata)
-    payout_type: Optional[PayoutType] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OneTouch, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    knock_up_or_down: UpDown | None = None
+    knockout_convention: KnockoutConvention | None = None
+    touch_or_no_touch: TouchNoTouch | None = None
+    payout_type: PayoutType | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.OneTouch, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -1227,32 +1126,30 @@ class FXOneTouch(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXOption(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount_in_other_currency: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    exercise_style: Optional[OptionExerciseStyle] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Option, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount_in_other_currency: FloatOrStr | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    exercise_style: OptionExerciseStyle | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Option, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -1272,132 +1169,120 @@ class FXOption(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXOptionLeg(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount_in_other_currency: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    exercise_style: Optional[OptionExerciseStyle] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OptionLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount_in_other_currency: FloatOrStr | None = None
+    strike_price: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_time: str | None = None
+    exercise_style: OptionExerciseStyle | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.OptionLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXPivotScheduleLeg(Instrument):
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    lower_leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    lower_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    lower_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    pivot: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.PivotScheduleLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    notional_amount: FloatOrStr | None = None
+    fixing_date: DateOrTenor | None = None
+    payment_date: DateOrTenor | None = None
+    lower_leverage_ratio: FloatOrStr | None = None
+    lower_knock_in: FloatOrStr | None = None
+    lower_strike: FloatOrStr | None = None
+    pivot: FloatOrStr | None = None
+    upper_strike: FloatOrStr | None = None
+    upper_knock_in: FloatOrStr | None = None
+    upper_leverage_ratio: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.PivotScheduleLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXShiftingBermForward(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount_in_other_currency: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    window_start_date: Optional[str] = field(default=None, metadata=field_metadata)
-    exercise_decision_freq: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ShiftingBermForward, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount_in_other_currency: FloatOrStr | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    expiration_date: DateOrTenor | None = None
+    window_start_date: str | None = None
+    exercise_decision_freq: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.ShiftingBermForward, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXSwap(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    near_leg_notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    near_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    far_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    swap_points: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Swap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    buy_sell: BuySell | None = None
+    near_leg_notional_amount: FloatOrStr | None = None
+    start_date: DateOrTenor | None = None
+    end_date: DateOrTenor | None = None
+    near_rate: FloatOrStr | None = None
+    far_rate: FloatOrStr | None = None
+    swap_points: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Swap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXTarfScheduleLeg(Instrument):
-    profit_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    loss_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    european_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.TarfScheduleLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    profit_strike: FloatOrStr | None = None
+    loss_strike: FloatOrStr | None = None
+    fixing_date: DateOrTenor | None = None
+    payment_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    european_knock_in: FloatOrStr | None = None
+    leverage_ratio: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.TarfScheduleLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXVarianceSwap(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    strike_vol: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    last_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    annualization_factor: Optional[float] = field(default=None, metadata=field_metadata)
-    calculate_mean_return: Optional[float] = field(default=0.0, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=0, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.VarianceSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    strike_vol: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    first_fixing_date: DateOrTenor | None = None
+    last_fixing_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    fixing_source: str | None = None
+    fixing_frequency: str | None = None
+    annualization_factor: float | None = None
+    calculate_mean_return: float | None = 0.0
+    premium: FloatOrStr | None = 0
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.VarianceSwap, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -1416,57 +1301,53 @@ class FXVarianceSwap(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXVolatilityKnockout(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.VolatilityKnockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    first_fixing_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    knock_in_or_out: InOut | None = None
+    barrier_level: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.VolatilityKnockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXVolatilitySwap(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    strike_vol: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    last_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    annualization_factor: Optional[float] = field(default=None, metadata=field_metadata)
-    calculate_mean_return: Optional[float] = field(default=0.0, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=0, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.VolatilitySwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    strike_vol: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    first_fixing_date: DateOrTenor | None = None
+    last_fixing_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    fixing_source: str | None = None
+    fixing_frequency: str | None = None
+    annualization_factor: float | None = None
+    calculate_mean_return: float | None = 0.0
+    premium: FloatOrStr | None = 0
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.VolatilitySwap, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -1485,229 +1366,209 @@ class FXVolatilitySwap(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXWindowDoubleKnockout(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    lower_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    upper_barrier_start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    upper_barrier_end_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    lower_barrier_start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    lower_barrier_end_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.WindowDoubleKnockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    knock_in_or_out: InOut | None = None
+    lower_barrier_level: FloatOrStr | None = None
+    upper_barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    upper_barrier_start_date: DateOrTenor | None = None
+    upper_barrier_end_date: DateOrTenor | None = None
+    lower_barrier_start_date: DateOrTenor | None = None
+    lower_barrier_end_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.WindowDoubleKnockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXWindowKnockout(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    knock_up_or_down: Optional[UpDown] = field(default=None, metadata=field_metadata)
-    barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    barrier_start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    barrier_end_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.WindowKnockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    knock_in_or_out: InOut | None = None
+    knock_up_or_down: UpDown | None = None
+    barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    barrier_start_date: DateOrTenor | None = None
+    barrier_end_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.WindowKnockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXWorstOfKOLeg(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knock_up_or_down: Optional[UpDown] = field(default=None, metadata=field_metadata)
-    knock_in_or_out: Optional[InOut] = field(default=None, metadata=field_metadata)
-    barrier_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knockout_convention: Optional[KnockoutConvention] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.WorstOfKOLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    option_type: OptionType | None = None
+    strike_price: FloatOrStr | None = None
+    knock_up_or_down: UpDown | None = None
+    knock_in_or_out: InOut | None = None
+    barrier_level: FloatOrStr | None = None
+    knockout_convention: KnockoutConvention | None = None
+    settlement_rate_option: str | None = None
+    expiration_time: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.WorstOfKOLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXWorstOfLeg(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_scale_factor: Optional[float] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.WorstOfLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    notional_scale_factor: float | None = None
+    option_type: OptionType | None = None
+    strike_price: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_time: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.WorstOfLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Forward(Instrument):
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Cash, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Forward, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    currency: Currency | None = None
+    expiration_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Cash)
+    type_: AssetType | None = static(AssetType.Forward, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRBondFuture(Instrument):
-    identifier: Optional[str] = field(default=None, metadata=field_metadata)
-    identifier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    traded_price: Optional[float] = field(default=None, metadata=field_metadata)
-    trade_settle: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.BondFuture, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    identifier: str | None = None
+    identifier_type: UnderlierType | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    underlier: FloatOrStr | None = None
+    currency: Currency | None = None
+    expiration_date: DateOrTenor | None = None
+    exchange: str | None = None
+    traded_price: float | None = None
+    trade_settle: DateOrTenor | None = None
+    description: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.BondFuture, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRCap(Instrument):
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    cap_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Cap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    cap_rate: FloatOrStr | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.Cap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRCapFloor(Instrument):
-    cap_floor: Optional[CapOrFloor] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=None, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CapOrFloor, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    cap_floor: CapOrFloor | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    strike: FloatOrStr | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = None
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.CapOrFloor, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRFloor(Instrument):
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    floor_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Floor, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    floor_rate: FloatOrStr | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.Floor, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class InflationSwap(Instrument):
-    pay_or_receive: Optional[PayReceive] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    index: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    base_cpi: Optional[float] = field(default=None, metadata=field_metadata)
-    clearing_house: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.InflationSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pay_or_receive: PayReceive | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    effective_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    index: str | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    fixed_rate: FloatOrStr | None = None
+    fixed_rate_business_day_convention: BusinessDayConvention | None = None
+    fee: float | None = 0.0
+    base_cpi: float | None = None
+    clearing_house: SwapClearingHouse | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.InflationSwap, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -1727,944 +1588,874 @@ class InflationSwap(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class InstrumentsRepoIRDiscreteLock(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    spot_clean_price: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement: Optional[str] = field(default=None, metadata=field_metadata)
-    repo_rate: Optional[float] = field(default=None, metadata=field_metadata)
-    forward_clean_price: Optional[float] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Repo, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Bond_Forward, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    underlier: FloatOrStr | None = None
+    underlier_type: UnderlierType | None = None
+    settlement_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    currency: Currency | None = None
+    spot_clean_price: float | None = None
+    settlement: str | None = None
+    repo_rate: float | None = None
+    forward_clean_price: float | None = None
+    asset_class: AssetClass | None = static(AssetClass.Repo)
+    type_: AssetType | None = static(AssetType.Bond_Forward, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MetalForward(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    delivery_location: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Forward, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    delivery_location: str | None = None
+    settlement_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    quantity: FloatOrStr | None = None
+    quantity_unit: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.Forward, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CDIndex(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    clearinghouse: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    first_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    first_roll_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    index_family: Optional[str] = field(default=None, metadata=field_metadata)
-    index_for_basis: Optional[str] = field(default=None, metadata=field_metadata)
-    index_series: Optional[float] = field(default=None, metadata=field_metadata)
-    index_version: Optional[float] = field(default=None, metadata=field_metadata)
-    isda_docs: Optional[str] = field(default='2014', metadata=config(field_name='ISDADocs', exclude=exclude_none))
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Credit, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Index, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    clearinghouse: SwapClearingHouse | None = None
+    effective_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    first_payment_date: DateOrTenor | None = None
+    first_roll_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    termination_date: DateOrTenor | None = None
+    index_family: str | None = None
+    index_for_basis: str | None = None
+    index_series: float | None = None
+    index_version: float | None = None
+    isda_docs: str | None = renamed('ISDADocs', default='2014')
+    asset_class: AssetClass | None = static(AssetClass.Credit)
+    type_: AssetType | None = static(AssetType.Index, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CDIndexOption(Instrument):
-    automatic_exercise: Optional[float] = field(default=0.0, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    clearinghouse: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    earliest_exercise_time: Optional[str] = field(default=None, metadata=field_metadata)
-    earliest_exercise_time_centre: Optional[str] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    exercise_date_business_day_convention: Optional[BusinessDayConvention] = field(default='Following', metadata=field_metadata)
-    exercise_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    expiration_time_centre: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=0.0, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    first_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    first_roll_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    index_family: Optional[str] = field(default=None, metadata=field_metadata)
-    index_for_basis: Optional[str] = field(default=None, metadata=field_metadata)
-    index_series: Optional[float] = field(default=None, metadata=field_metadata)
-    index_version: Optional[float] = field(default=None, metadata=field_metadata)
-    isda_docs: Optional[str] = field(default='2014', metadata=config(field_name='ISDADocs', exclude=exclude_none))
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[CDOptionType] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[float] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    strike_type: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Credit, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.IndexOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    automatic_exercise: float | None = 0.0
+    buy_sell: BuySell | None = None
+    clearinghouse: SwapClearingHouse | None = None
+    notional_currency: Currency | None = None
+    earliest_exercise_time: str | None = None
+    earliest_exercise_time_centre: str | None = None
+    effective_date: DateOrTenor | None = None
+    exercise_date_business_day_convention: BusinessDayConvention | None = 'Following'
+    exercise_holidays: str | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    expiration_time_centre: str | None = None
+    premium: float | None = 0.0
+    premium_currency: Currency | None = None
+    premium_payment_date: DateOrTenor | None = None
+    first_payment_date: DateOrTenor | None = None
+    first_roll_date: DateOrTenor | None = None
+    index_family: str | None = None
+    index_for_basis: str | None = None
+    index_series: float | None = None
+    index_version: float | None = None
+    isda_docs: str | None = renamed('ISDADocs', default='2014')
+    termination_date: DateOrTenor | None = None
+    option_type: CDOptionType | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    notional_amount: FloatOrStr | None = None
+    fixed_rate: float | None = None
+    strike: FloatOrStr | None = None
+    strike_type: str | None = None
+    settlement_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Credit)
+    type_: AssetType | None = static(AssetType.IndexOption, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodListedOption(Instrument):
-    buy_sells: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    venue: Optional[str] = field(default=None, metadata=field_metadata)
-    underlier: Optional[str] = field(default=None, metadata=field_metadata)
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    native_quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    strikes: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    quantity_period: Optional[str] = field(default=None, metadata=field_metadata)
-    option_types: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    number_of_periods: Optional[int] = field(default=None, metadata=field_metadata)
-    period_details: Optional[tuple[CommodListedOptionPeriod, ...]] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ListedOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sells: tuple[str | None, ...] | None = None
+    venue: str | None = None
+    underlier: str | None = None
+    start: DateOrTenor | None = None
+    end: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    native_quantity_unit: str | None = None
+    premium: str | None = None
+    premium_unit: str | None = None
+    strategy: str | None = None
+    strikes: tuple[str | None, ...] | None = None
+    quantity_period: str | None = None
+    option_types: tuple[str | None, ...] | None = None
+    number_of_periods: int | None = None
+    period_details: tuple[CommodListedOptionPeriod | None, ...] | None = None
+    option_style: OptionStyle | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.ListedOption, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodListedSwap(Instrument):
-    buy_sells: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    venue: Optional[str] = field(default=None, metadata=field_metadata)
-    commodity: Optional[str] = field(default=None, metadata=field_metadata)
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    native_quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency: Optional[str] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    number_of_periods: Optional[int] = field(default=None, metadata=field_metadata)
-    period_details: Optional[tuple[CommodListedSwapPeriod, ...]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.ListedSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sells: tuple[str | None, ...] | None = None
+    venue: str | None = None
+    commodity: str | None = None
+    start: DateOrTenor | None = None
+    end: DateOrTenor | None = None
+    quantity: FloatOrStr | None = None
+    native_quantity_unit: str | None = None
+    fixing_currency: str | None = None
+    strategy: str | None = None
+    number_of_periods: int | None = None
+    period_details: tuple[CommodListedSwapPeriod | None, ...] | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.ListedSwap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodOTCOptionLeg(Instrument):
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    fixing_currency: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    premium: Optional[CommodPrice] = field(default=None, metadata=field_metadata)
-    leg_description: Optional[str] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency_source: Optional[str] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_settlement: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity_multiplier: Optional[int] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OptionLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    option_type: OptionType | None = None
+    fixing_currency: CurrencyName | None = None
+    premium: CommodPrice | None = None
+    leg_description: str | None = None
+    contract: str | None = None
+    fixing_currency_source: str | None = None
+    strike: FloatOrStr | None = None
+    underlier: str | None = None
+    premium_settlement: str | None = None
+    quantity_multiplier: int | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.OptionLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodOTCSwap(Instrument):
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    legs: Optional[tuple[CommodOTCSwapLeg, ...]] = field(default=None, metadata=field_metadata)
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    number_of_periods: Optional[int] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity_period: Optional[Period] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SwapStrategy, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    quantity: FloatOrStr | None = None
+    legs: tuple[CommodOTCSwapLeg | None, ...] | None = None
+    start: DateOrTenor | None = None
+    end: DateOrTenor | None = None
+    number_of_periods: int | None = None
+    quantity_unit: str | None = None
+    quantity_period: Period | None = None
+    strategy: str | None = None
+    settlement: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.SwapStrategy, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodOption(Instrument):
-    commodity: Optional[str] = field(default=None, metadata=field_metadata)
-    number_of_periods: Optional[int] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    currency_summary: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    option_types: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[str] = field(default=None, metadata=field_metadata)
-    strike_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    strikes: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sells: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    underlier_short_name: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_days_type: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days_from: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    strike_currency: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency_source: Optional[str] = field(default=None, metadata=field_metadata)
-    strike: Optional[str] = field(default=None, metadata=field_metadata)
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_type: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency: Optional[str] = field(default=None, metadata=field_metadata)
-    commodity_reference_price: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity_period: Optional[str] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_type: Optional[str] = field(default=None, metadata=field_metadata)
-    period_details: Optional[tuple[CommodOTCOptionPeriod, ...]] = field(default=None, metadata=field_metadata)
-    native_quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Option, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    commodity: str | None = None
+    number_of_periods: int | None = None
+    quantity_unit: str | None = None
+    currency_summary: CurrencyName | None = None
+    option_types: tuple[str | None, ...] | None = None
+    option_type: str | None = None
+    strike_unit: str | None = None
+    strikes: tuple[str | None, ...] | None = None
+    end: DateOrTenor | None = None
+    buy_sells: tuple[str | None, ...] | None = None
+    underlier_short_name: str | None = None
+    settlement: str | None = None
+    settlement_frequency: str | None = None
+    settlement_days: FloatOrStr | None = None
+    settlement_days_type: str | None = None
+    settlement_days_from: str | None = None
+    buy_sell: BuySell | None = None
+    strike_currency: CurrencyName | None = None
+    quantity: FloatOrStr | None = None
+    contract: str | None = None
+    fixing_currency_source: str | None = None
+    strike: str | None = None
+    start: DateOrTenor | None = None
+    floating_type: str | None = None
+    fixing_currency: str | None = None
+    commodity_reference_price: str | None = None
+    quantity_period: str | None = None
+    strategy: str | None = None
+    premium: str | None = None
+    premium_unit: str | None = None
+    premium_type: str | None = None
+    period_details: tuple[CommodOTCOptionPeriod | None, ...] | None = None
+    native_quantity_unit: str | None = None
+    option_style: OptionStyle | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.Option, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodSwap(Instrument):
-    commodity: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency_source: Optional[str] = field(default=None, metadata=field_metadata)
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_type: Optional[str] = field(default=None, metadata=field_metadata)
-    number_of_periods: Optional[int] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_currency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_price_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    commodity_reference_price: Optional[str] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity_period: Optional[Period] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    buy_sells: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    underlier_short_name: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_days_type: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_days_from: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    currency_summary: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    period_details: Optional[tuple[CommodOTCSwapPeriod, ...]] = field(default=None, metadata=field_metadata)
-    native_quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Swap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    commodity: str | None = None
+    quantity: FloatOrStr | None = None
+    contract: str | None = None
+    fixing_currency_source: str | None = None
+    start: DateOrTenor | None = None
+    floating_type: str | None = None
+    number_of_periods: int | None = None
+    quantity_unit: str | None = None
+    fixed_price: FloatOrStr | None = None
+    settlement: str | None = None
+    fixing_currency: str | None = None
+    fixed_price_unit: str | None = None
+    commodity_reference_price: str | None = None
+    end: DateOrTenor | None = None
+    quantity_period: Period | None = None
+    strategy: str | None = None
+    buy_sell: BuySell | None = None
+    buy_sells: tuple[str | None, ...] | None = None
+    underlier_short_name: str | None = None
+    settlement_days: FloatOrStr | None = None
+    settlement_days_type: str | None = None
+    settlement_days_from: str | None = None
+    settlement_frequency: str | None = None
+    currency_summary: CurrencyName | None = None
+    period_details: tuple[CommodOTCSwapPeriod | None, ...] | None = None
+    native_quantity_unit: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.Swap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodVolVarSwap(Instrument):
-    notional_currency: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    notional: Optional[float] = field(default=1.0, metadata=field_metadata)
-    floating_rate_is_capped: Optional[str] = field(default=None, metadata=field_metadata)
-    end_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    margined: Optional[float] = field(default=None, metadata=field_metadata)
-    market_disruption_agreement: Optional[str] = field(default=None, metadata=field_metadata)
-    mean_rule: Optional[CommodMeanRule] = field(default=None, metadata=field_metadata)
-    divisor: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_mean: Optional[float] = field(default=None, metadata=field_metadata)
-    first_fixing: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_cap: Optional[float] = field(default=None, metadata=field_metadata)
-    fx_fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    annualization_factor: Optional[float] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    contract: Optional[str] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    swap_type: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixing_currency: Optional[CurrencyName] = field(default=None, metadata=field_metadata)
-    asset_fixing_source: Optional[str] = field(default=None, metadata=field_metadata)
-    sampling_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    variance_convention: Optional[VarianceConvention] = field(default=None, metadata=field_metadata)
-    asset: Optional[str] = field(default=None, metadata=field_metadata)
-    start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.VolVarSwap, metadata=config(field_name='type', exclude=exclude_none))
-    extra_sampling_calendars: Optional[str] = field(init=False, default='--Blank--', metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    notional_currency: CurrencyName | None = None
+    notional: float | None = 1.0
+    floating_rate_is_capped: str | None = None
+    end_date: DateOrTenor | None = None
+    margined: float | None = None
+    market_disruption_agreement: str | None = None
+    mean_rule: CommodMeanRule | None = None
+    divisor: str | None = None
+    fixed_mean: float | None = None
+    first_fixing: FloatOrStr | None = None
+    floating_rate_cap: float | None = None
+    fx_fixing_source: str | None = None
+    annualization_factor: float | None = None
+    buy_sell: BuySell | None = None
+    contract: str | None = None
+    strike: FloatOrStr | None = None
+    swap_type: str | None = None
+    settlement_date: DateOrTenor | None = None
+    fixing_currency: CurrencyName | None = None
+    asset_fixing_source: str | None = None
+    sampling_frequency: str | None = None
+    variance_convention: VarianceConvention | None = None
+    asset: str | None = None
+    start_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.VolVarSwap, alias='type')
+    extra_sampling_calendars: str | None = static('--Blank--')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqOptionStrategy(Instrument):
-    underlier: Union[float, str] = field(default=None, metadata=field_metadata)
-    strategy: str = field(default=None, metadata=field_metadata)
-    legs: tuple[EqOptionLeg, ...] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    option_style: Optional[OptionStyle] = field(default=None, metadata=field_metadata)
-    number_of_options: Optional[float] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium: Optional[float] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    valuation_time: Optional[ValuationTime] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    exchange: Optional[str] = field(default=None, metadata=field_metadata)
-    trade_as: Optional[TradeAs] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OptionStrategy, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    strategy: str | None = None
+    legs: tuple[EqOptionLeg | None, ...] | None = None
+    underlier_type: UnderlierType | None = None
+    expiration_date: DateOrTenor | None = None
+    strike_price: FloatOrStr | None = None
+    option_type: OptionType | None = None
+    option_style: OptionStyle | None = None
+    number_of_options: float | None = None
+    multiplier: float | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    premium: float | None = None
+    premium_payment_date: DateOrTenor | None = None
+    valuation_time: ValuationTime | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    buy_sell: BuySell | None = None
+    premium_currency: Currency | None = None
+    exchange: str | None = None
+    trade_as: TradeAs | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.OptionStrategy, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqSyntheticLeg(Instrument):
-    schedule_type: Optional[str] = field(default=None, metadata=field_metadata)
-    first_roll_date: Optional[str] = field(default=None, metadata=field_metadata)
-    first_roll_date_day_of_month: Optional[float] = field(default=None, metadata=field_metadata)
-    payment_schedule: Optional[tuple[EqSyntheticSchedule, ...]] = field(default=None, metadata=field_metadata)
-    reset_schedule: Optional[tuple[EqSyntheticSchedule, ...]] = field(default=None, metadata=field_metadata)
-    valuation_schedule: Optional[tuple[EqSyntheticSchedule, ...]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.SyntheticLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    schedule_type: str | None = None
+    first_roll_date: str | None = None
+    first_roll_date_day_of_month: float | None = None
+    payment_schedule: tuple[EqSyntheticSchedule | None, ...] | None = None
+    reset_schedule: tuple[EqSyntheticSchedule | None, ...] | None = None
+    valuation_schedule: tuple[EqSyntheticSchedule | None, ...] | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.SyntheticLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FRA(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    clearing_house: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    clearing_legally_binding: Optional[float] = field(default=None, metadata=field_metadata)
-    day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    calendar: Optional[str] = field(default=None, metadata=field_metadata)
-    rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    maturity: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    payment_delay: Optional[str] = field(default=None, metadata=field_metadata)
-    roll_convention: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.FRA, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    clearing_house: SwapClearingHouse | None = None
+    clearing_legally_binding: float | None = None
+    day_count_fraction: DayCountFraction | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    fixed_rate: FloatOrStr | None = None
+    frequency: str | None = None
+    calendar: str | None = None
+    rate_option: str | None = None
+    maturity: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    payment_delay: str | None = None
+    roll_convention: str | None = None
+    notional_amount: FloatOrStr | None = None
+    spread: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.FRA, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXAccumulator(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    new_or_unwind: Optional[NewOrUnwind] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    european_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    knock_out_level: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    accum_or_decum: Optional[AccumOrDecum] = field(default=None, metadata=field_metadata)
-    accumulator_type: Optional[AccumulatorType] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    coupon_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    guaranteed_coupons: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    number_of_expiry: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixing_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    schedules: Optional[tuple[FXAccumulatorScheduleLeg, ...]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Accumulator, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    new_or_unwind: NewOrUnwind | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    leverage_ratio: FloatOrStr | None = None
+    european_knock_in: FloatOrStr | None = None
+    strike: FloatOrStr | None = None
+    knock_out_level: FloatOrStr | None = None
+    accum_or_decum: AccumOrDecum | None = None
+    accumulator_type: AccumulatorType | None = None
+    expiration_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    first_fixing_date: DateOrTenor | None = None
+    coupon_frequency: str | None = None
+    guaranteed_coupons: FloatOrStr | None = None
+    number_of_expiry: FloatOrStr | None = None
+    fixing_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    schedules: tuple[FXAccumulatorScheduleLeg | None, ...] | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Accumulator, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXDualDoubleKnockout(Instrument):
-    legs: tuple[FXDualDoubleKnockoutLeg, ...] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.DualDoubleKnockout, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    legs: tuple[FXDualDoubleKnockoutLeg | None, ...] | None = None
+    buy_sell: BuySell | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.DualDoubleKnockout, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXMultiCrossBinary(Instrument):
-    legs: tuple[FXMultiCrossBinaryLeg, ...] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.MultiCrossBinary, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    legs: tuple[FXMultiCrossBinaryLeg | None, ...] | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    settlement_date: DateOrTenor | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.MultiCrossBinary, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXMultiCrossDoubleBinary(Instrument):
-    legs: tuple[FXMultiCrossDoubleBinaryLeg, ...] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.MultiCrossDoubleBinary, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    legs: tuple[FXMultiCrossDoubleBinaryLeg | None, ...] | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    settlement_date: DateOrTenor | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.MultiCrossDoubleBinary, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXMultiCrossDoubleOneTouch(Instrument):
-    legs: tuple[FXMultiCrossDoubleOneTouchLeg, ...] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    payout_type: Optional[PayoutType] = field(default=None, metadata=field_metadata)
-    touch_or_no_touch: Optional[TouchNoTouch] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.MultiCrossDoubleTouch, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    legs: tuple[FXMultiCrossDoubleOneTouchLeg | None, ...] | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    payout_type: PayoutType | None = None
+    touch_or_no_touch: TouchNoTouch | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.MultiCrossDoubleTouch, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXOptionStrategy(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    strategy_name: Optional[str] = field(default=None, metadata=field_metadata)
-    legs: Optional[tuple[FXOptionLeg, ...]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount_in_other_currency: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    strike_price: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    expiration_time: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    exercise_style: Optional[OptionExerciseStyle] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OptionStrategy, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    buy_sell: BuySell | None = None
+    strategy_name: str | None = None
+    legs: tuple[FXOptionLeg | None, ...] | None = None
+    option_type: OptionType | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    notional_amount_in_other_currency: FloatOrStr | None = None
+    strike_price: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    settlement_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    expiration_time: str | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    exercise_style: OptionExerciseStyle | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.OptionStrategy, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXPivot(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    new_or_unwind: Optional[NewOrUnwind] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    lower_leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    lower_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    lower_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    pivot: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    upper_leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fixing_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    number_of_expiry: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    coupon_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    target_type: Optional[TargetType] = field(default=None, metadata=field_metadata)
-    target: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    schedules: Optional[tuple[FXPivotScheduleLeg, ...]] = field(default=None, metadata=field_metadata)
-    target_adj_notional_or_strike: Optional[NotionalOrStrike] = field(default=None, metadata=field_metadata)
-    payment_on_hitting_target: Optional[TargetPaymentType] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Pivot, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    new_or_unwind: NewOrUnwind | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    lower_leverage_ratio: FloatOrStr | None = None
+    lower_knock_in: FloatOrStr | None = None
+    lower_strike: FloatOrStr | None = None
+    pivot: FloatOrStr | None = None
+    upper_strike: FloatOrStr | None = None
+    upper_knock_in: FloatOrStr | None = None
+    upper_leverage_ratio: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    fixing_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    number_of_expiry: FloatOrStr | None = None
+    coupon_frequency: str | None = None
+    first_fixing_date: DateOrTenor | None = None
+    target_type: TargetType | None = None
+    target: FloatOrStr | None = None
+    schedules: tuple[FXPivotScheduleLeg | None, ...] | None = None
+    target_adj_notional_or_strike: NotionalOrStrike | None = None
+    payment_on_hitting_target: TargetPaymentType | None = None
+    settlement_rate_option: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Pivot, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXTarf(Instrument):
-    pair: Optional[str] = field(default=None, metadata=field_metadata)
-    new_or_unwind: Optional[NewOrUnwind] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    profit_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    loss_strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fixing_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    long_or_short: Optional[LongShort] = field(default=None, metadata=field_metadata)
-    european_knock_in: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    number_of_expiry: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    coupon_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    first_fixing_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    leverage_ratio: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    target_type: Optional[TargetType] = field(default=None, metadata=field_metadata)
-    target: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    schedules: Optional[tuple[FXTarfScheduleLeg, ...]] = field(default=None, metadata=field_metadata)
-    target_adj_notional_or_strike: Optional[NotionalOrStrike] = field(default=None, metadata=field_metadata)
-    payment_on_hitting_target: Optional[TargetPaymentType] = field(default=None, metadata=field_metadata)
-    settlement_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Tarf, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pair: str | None = None
+    new_or_unwind: NewOrUnwind | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    profit_strike: FloatOrStr | None = None
+    loss_strike: FloatOrStr | None = None
+    settlement_date: DateOrTenor | None = None
+    settlement_currency: Currency | None = None
+    fixing_rate_option: str | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    expiration_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    long_or_short: LongShort | None = None
+    european_knock_in: FloatOrStr | None = None
+    number_of_expiry: FloatOrStr | None = None
+    coupon_frequency: str | None = None
+    first_fixing_date: DateOrTenor | None = None
+    leverage_ratio: FloatOrStr | None = None
+    target_type: TargetType | None = None
+    target: FloatOrStr | None = None
+    schedules: tuple[FXTarfScheduleLeg | None, ...] | None = None
+    target_adj_notional_or_strike: NotionalOrStrike | None = None
+    payment_on_hitting_target: TargetPaymentType | None = None
+    settlement_rate_option: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.Tarf, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXWorstOf(Instrument):
-    legs: tuple[FXWorstOfLeg, ...] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    best_or_worst: Optional[BestWorst] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.WorstOf, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    legs: tuple[FXWorstOfLeg | None, ...] | None = None
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    best_or_worst: BestWorst | None = None
+    settlement_date: DateOrTenor | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.WorstOf, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FXWorstOfKO(Instrument):
-    legs: tuple[FXWorstOfKOLeg, ...] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    best_or_worst: Optional[BestWorst] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    method_of_settlement: Optional[OptionSettlementMethod] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.FX, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.WorstOfKO, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    legs: tuple[FXWorstOfKOLeg | None, ...] | None = None
+    buy_sell: BuySell | None = None
+    best_or_worst: BestWorst | None = None
+    expiration_date: DateOrTenor | None = None
+    settlement_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    settlement_currency: Currency | None = None
+    method_of_settlement: OptionSettlementMethod | None = None
+    premium: FloatOrStr | None = None
+    premium_currency: Currency | None = None
+    premium_payment_date: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.FX)
+    type_: AssetType | None = static(AssetType.WorstOfKO, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRAssetSwapFxdFlt(Instrument):
-    asw_type: Optional[AswType] = field(default=None, metadata=field_metadata)
-    clearing_house: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=None, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    fixed_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_fx: Optional[float] = field(default=None, metadata=field_metadata)
-    floating_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_maturity: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    identifier: Optional[str] = field(default=None, metadata=field_metadata)
-    identifier_type: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    pay_or_receive: Optional[PayReceive] = field(default=None, metadata=field_metadata)
-    roll_convention: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    traded_clean_price: Optional[float] = field(default=100.0, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.AssetSwapFxdFlt, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asw_type: AswType | None = None
+    clearing_house: SwapClearingHouse | None = None
+    fee: float | None = None
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    fixed_rate_day_count_fraction: DayCountFraction | None = None
+    fixed_first_stub: DateOrTenor | None = None
+    fixed_rate_frequency: str | None = None
+    fixed_holidays: str | None = None
+    fixed_rate_business_day_convention: BusinessDayConvention | None = None
+    fixed_rate: FloatOrStr | None = None
+    floating_rate_currency: Currency | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_first_stub: DateOrTenor | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_fx: float | None = None
+    floating_holidays: str | None = None
+    floating_maturity: DateOrTenor | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    identifier: str | None = None
+    identifier_type: str | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    termination_date: DateOrTenor | None = None
+    pay_or_receive: PayReceive | None = None
+    roll_convention: str | None = None
+    notional_amount: FloatOrStr | None = None
+    floating_rate_spread: FloatOrStr | None = None
+    traded_clean_price: float | None = 100.0
+    settlement_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.AssetSwapFxdFlt, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRAssetSwapFxdFxd(Instrument):
-    asw_type: Optional[AswType] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=None, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    fixed_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    coupon: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    asset_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    asset_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    identifier: Optional[str] = field(default=None, metadata=field_metadata)
-    identifier_type: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_maturity: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_maturity: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    roll_convention: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixed_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    clean_price: Optional[float] = field(default=100.0, metadata=field_metadata)
-    settlement_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.AssetSwapFxdFxd, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asw_type: AswType | None = None
+    buy_sell: BuySell | None = None
+    fee: float | None = None
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    fixed_rate_day_count_fraction: DayCountFraction | None = None
+    fixed_first_stub: DateOrTenor | None = None
+    fixed_rate_frequency: str | None = None
+    fixed_holidays: str | None = None
+    fixed_rate_business_day_convention: BusinessDayConvention | None = None
+    fixed_rate: FloatOrStr | None = None
+    coupon: FloatOrStr | None = None
+    fixed_rate_currency: Currency | None = None
+    asset_day_count_fraction: DayCountFraction | None = None
+    asset_first_stub: DateOrTenor | None = None
+    asset_frequency: str | None = None
+    asset_holidays: str | None = None
+    asset_business_day_convention: BusinessDayConvention | None = None
+    identifier: str | None = None
+    identifier_type: str | None = None
+    asset_maturity: DateOrTenor | None = None
+    fixed_maturity: DateOrTenor | None = None
+    roll_convention: str | None = None
+    notional_amount: FloatOrStr | None = None
+    fixed_amount: FloatOrStr | None = None
+    clean_price: float | None = 100.0
+    settlement_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.AssetSwapFxdFxd, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRBasisSwap(Instrument):
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    payer_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    payer_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    payer_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    receiver_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    receiver_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    receiver_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    clearing_house: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.BasisSwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    termination_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    notional_currency: Currency | None = None
+    effective_date: DateOrTenor | None = None
+    principal_exchange: PrincipalExchange | None = None
+    payer_spread: FloatOrStr | None = None
+    payer_rate_option: str | None = None
+    payer_designated_maturity: str | None = None
+    payer_frequency: str | None = None
+    payer_day_count_fraction: DayCountFraction | None = None
+    payer_business_day_convention: BusinessDayConvention | None = None
+    receiver_spread: FloatOrStr | None = None
+    receiver_rate_option: str | None = None
+    receiver_designated_maturity: str | None = None
+    receiver_frequency: str | None = None
+    receiver_day_count_fraction: DayCountFraction | None = None
+    receiver_business_day_convention: BusinessDayConvention | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    clearing_house: SwapClearingHouse | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.BasisSwap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRBondOption(Instrument):
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionType] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    strike_type: Optional[BondStrikeType] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    settlement: Optional[SettlementType] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.BondOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    notional_amount: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    option_type: OptionType | None = None
+    effective_date: DateOrTenor | None = None
+    strike: FloatOrStr | None = None
+    strike_type: BondStrikeType | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    settlement: SettlementType | None = None
+    underlier_type: UnderlierType | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.BondOption, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRCMSOption(Instrument):
-    cap_floor: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    index: Optional[str] = field(default=None, metadata=field_metadata)
-    rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CMSOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    cap_floor: str | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    strike: FloatOrStr | None = None
+    index: str | None = None
+    rate_option: str | None = None
+    multiplier: float | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    start_date: DateOrTenor | None = None
+    fee_payment_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.CMSOption, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRCMSOptionStrip(Instrument):
-    cap_floor: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    index: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    reset_delay: Optional[str] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CMSOptionStrip, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    cap_floor: str | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    strike: FloatOrStr | None = None
+    index: str | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    reset_delay: str | None = None
+    multiplier: float | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.CMSOptionStrip, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRCMSSpreadOption(Instrument):
-    cap_floor: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    index1_tenor: Optional[str] = field(default=None, metadata=field_metadata)
-    index2_tenor: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CMSSpreadOption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    cap_floor: str | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    strike: FloatOrStr | None = None
+    index1_tenor: str | None = None
+    index2_tenor: str | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.CMSSpreadOption, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRCMSSpreadOptionStrip(Instrument):
-    cap_floor: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    index1: Optional[str] = field(default=None, metadata=field_metadata)
-    index2: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    reset_delay: Optional[str] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CMSSpreadOptionStrip, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    cap_floor: str | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    strike: FloatOrStr | None = None
+    index1: str | None = None
+    index2: str | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    reset_delay: str | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.CMSSpreadOptionStrip, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRFixedLeg(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    fixed_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    fixed_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    roll_convention: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.FixedLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    fixed_rate_day_count_fraction: DayCountFraction | None = None
+    fixed_first_stub: DateOrTenor | None = None
+    fixed_rate_frequency: str | None = None
+    fixed_holidays: str | None = None
+    fixed_last_stub: DateOrTenor | None = None
+    fixed_rate_business_day_convention: BusinessDayConvention | None = None
+    fixed_rate: FloatOrStr | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    principal_exchange: PrincipalExchange | None = None
+    roll_convention: str | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.FixedLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRFloatLeg(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    floating_rate_for_the_initial_calculation_period: Optional[float] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    roll_convention: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.FloatLeg, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    floating_rate_for_the_initial_calculation_period: float | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_first_stub: DateOrTenor | None = None
+    floating_rate_frequency: str | None = None
+    floating_holidays: str | None = None
+    floating_last_stub: DateOrTenor | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    principal_exchange: PrincipalExchange | None = None
+    roll_convention: str | None = None
+    notional_amount: FloatOrStr | None = None
+    floating_rate_spread: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.FloatLeg, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRSwap(Instrument):
-    pay_or_receive: Optional[PayReceive] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    floating_rate_for_the_initial_calculation_period: Optional[float] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    fixed_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    clearing_house: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    fixed_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    roll_convention: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_rate_accrual_convention: Optional[AccrualConvention] = field(default=None, metadata=field_metadata)
-    floating_rate_accrual_convention: Optional[AccrualConvention] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Swap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pay_or_receive: PayReceive | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    principal_exchange: PrincipalExchange | None = None
+    floating_rate_for_the_initial_calculation_period: float | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    floating_rate_spread: FloatOrStr | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    fixed_rate: FloatOrStr | None = None
+    fixed_rate_frequency: str | None = None
+    fixed_rate_day_count_fraction: DayCountFraction | None = None
+    fixed_rate_business_day_convention: BusinessDayConvention | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    clearing_house: SwapClearingHouse | None = None
+    fixed_first_stub: DateOrTenor | None = None
+    floating_first_stub: DateOrTenor | None = None
+    fixed_last_stub: DateOrTenor | None = None
+    floating_last_stub: DateOrTenor | None = None
+    fixed_holidays: str | None = None
+    floating_holidays: str | None = None
+    roll_convention: str | None = None
+    fixed_rate_accrual_convention: AccrualConvention | None = None
+    floating_rate_accrual_convention: AccrualConvention | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.Swap, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -2684,39 +2475,37 @@ class IRSwap(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRSwaption(Instrument):
-    pay_or_receive: Optional[PayReceive] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    expiration_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_spread: Optional[float] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fixed_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    fixed_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    clearing_house: Optional[SwapClearingHouse] = field(default=None, metadata=field_metadata)
-    settlement: Optional[SwapSettlement] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Swaption, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pay_or_receive: PayReceive | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    effective_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    expiration_date: DateOrTenor | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    floating_rate_spread: float | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    fixed_rate_frequency: str | None = None
+    fixed_rate_day_count_fraction: DayCountFraction | None = None
+    fixed_rate_business_day_convention: BusinessDayConvention | None = None
+    strike: FloatOrStr | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    clearing_house: SwapClearingHouse | None = None
+    settlement: SwapSettlement | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.Swaption, alias='type')
+    name: str | None = name_field()
 
-    def scale_in_place(self, scaling: Optional[float] = None, check_resolved: bool = True):
+    def scale_in_place(self, scaling: float | None = None, check_resolved: bool = True):
         if scaling is None or scaling == 1:
             return
         if self.unresolved is None:
@@ -2736,272 +2525,254 @@ class IRSwaption(Instrument):
         return
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRXccySwap(Instrument):
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    payer_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    payer_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    payer_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    payer_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    receiver_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    receiver_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    receiver_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    receiver_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    initial_fx_rate: Optional[float] = field(default=None, metadata=field_metadata)
-    payer_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    receiver_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payer_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    receiver_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payer_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    notional_reset_side: Optional[PayReceive] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.XccySwapMTM, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    termination_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    principal_exchange: PrincipalExchange | None = None
+    payer_currency: Currency | None = None
+    payer_spread: FloatOrStr | None = None
+    payer_rate_option: str | None = None
+    payer_designated_maturity: str | None = None
+    payer_frequency: str | None = None
+    payer_day_count_fraction: DayCountFraction | None = None
+    payer_business_day_convention: BusinessDayConvention | None = None
+    receiver_currency: Currency | None = None
+    receiver_spread: FloatOrStr | None = None
+    receiver_rate_option: str | None = None
+    receiver_designated_maturity: str | None = None
+    receiver_frequency: str | None = None
+    receiver_day_count_fraction: DayCountFraction | None = None
+    receiver_business_day_convention: BusinessDayConvention | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    initial_fx_rate: float | None = None
+    payer_first_stub: DateOrTenor | None = None
+    receiver_first_stub: DateOrTenor | None = None
+    payer_last_stub: DateOrTenor | None = None
+    receiver_last_stub: DateOrTenor | None = None
+    payer_holidays: str | None = None
+    receiver_holidays: str | None = None
+    notional_reset_side: PayReceive | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.XccySwapMTM, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRXccySwapFixFix(Instrument):
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    receiver_notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    payer_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    payer_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    payer_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    payer_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    receiver_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    receiver_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    receiver_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    receiver_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.XccySwapFixFix, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    termination_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    receiver_notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    principal_exchange: PrincipalExchange | None = None
+    payer_currency: Currency | None = None
+    payer_rate: FloatOrStr | None = None
+    payer_frequency: str | None = None
+    payer_day_count_fraction: DayCountFraction | None = None
+    payer_business_day_convention: BusinessDayConvention | None = None
+    receiver_currency: Currency | None = None
+    receiver_rate: FloatOrStr | None = None
+    receiver_frequency: str | None = None
+    receiver_day_count_fraction: DayCountFraction | None = None
+    receiver_business_day_convention: BusinessDayConvention | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.XccySwapFixFix, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRXccySwapFixFlt(Instrument):
-    pay_or_receive: Optional[PayReceive] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    floating_rate_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    floating_rate_for_the_initial_calculation_period: Optional[float] = field(default=None, metadata=field_metadata)
-    floating_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    floating_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    floating_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fixed_rate_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fixed_rate: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    fixed_rate_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    fixed_rate_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    fixed_rate_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    floating_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fixed_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    floating_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.XccySwapFixFlt, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    pay_or_receive: PayReceive | None = None
+    termination_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    principal_exchange: PrincipalExchange | None = None
+    floating_rate_currency: Currency | None = None
+    floating_rate_for_the_initial_calculation_period: float | None = None
+    floating_rate_option: str | None = None
+    floating_rate_designated_maturity: str | None = None
+    floating_rate_spread: FloatOrStr | None = None
+    floating_rate_frequency: str | None = None
+    floating_rate_day_count_fraction: DayCountFraction | None = None
+    floating_rate_business_day_convention: BusinessDayConvention | None = None
+    fixed_rate_currency: Currency | None = None
+    fixed_rate: FloatOrStr | None = None
+    fixed_rate_frequency: str | None = None
+    fixed_rate_day_count_fraction: DayCountFraction | None = None
+    fixed_rate_business_day_convention: BusinessDayConvention | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    fixed_first_stub: DateOrTenor | None = None
+    floating_first_stub: DateOrTenor | None = None
+    fixed_last_stub: DateOrTenor | None = None
+    floating_last_stub: DateOrTenor | None = None
+    fixed_holidays: str | None = None
+    floating_holidays: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.XccySwapFixFlt, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class IRXccySwapFltFlt(Instrument):
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    principal_exchange: Optional[PrincipalExchange] = field(default=None, metadata=field_metadata)
-    payer_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    payer_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    payer_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    payer_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    payer_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    receiver_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    receiver_spread: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    receiver_rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_day_count_fraction: Optional[DayCountFraction] = field(default=None, metadata=field_metadata)
-    receiver_business_day_convention: Optional[BusinessDayConvention] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payer_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    receiver_first_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payer_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    receiver_last_stub: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    payer_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_holidays: Optional[str] = field(default=None, metadata=field_metadata)
-    receiver_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.XccySwap, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    termination_date: DateOrTenor | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    principal_exchange: PrincipalExchange | None = None
+    payer_currency: Currency | None = None
+    payer_spread: FloatOrStr | None = None
+    payer_rate_option: str | None = None
+    payer_designated_maturity: str | None = None
+    payer_frequency: str | None = None
+    payer_day_count_fraction: DayCountFraction | None = None
+    payer_business_day_convention: BusinessDayConvention | None = None
+    receiver_currency: Currency | None = None
+    receiver_spread: FloatOrStr | None = None
+    receiver_rate_option: str | None = None
+    receiver_designated_maturity: str | None = None
+    receiver_frequency: str | None = None
+    receiver_day_count_fraction: DayCountFraction | None = None
+    receiver_business_day_convention: BusinessDayConvention | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    fee_payment_date: DateOrTenor | None = None
+    payer_first_stub: DateOrTenor | None = None
+    receiver_first_stub: DateOrTenor | None = None
+    payer_last_stub: DateOrTenor | None = None
+    receiver_last_stub: DateOrTenor | None = None
+    payer_holidays: str | None = None
+    receiver_holidays: str | None = None
+    receiver_amount: FloatOrStr | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.XccySwap, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MacroBasket(Instrument):
-    cap_floor: Optional[str] = field(default=None, metadata=field_metadata)
-    termination_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    notional_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    strike: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    index: Optional[str] = field(default=None, metadata=field_metadata)
-    rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    premium: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    premium_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee: Optional[float] = field(default=0.0, metadata=field_metadata)
-    fee_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    start_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    fee_payment_date: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Cross_Asset, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.MacroBasket, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    cap_floor: str | None = None
+    termination_date: DateOrTenor | None = None
+    notional_currency: Currency | None = None
+    notional_amount: FloatOrStr | None = None
+    effective_date: DateOrTenor | None = None
+    strike: FloatOrStr | None = None
+    index: str | None = None
+    rate_option: str | None = None
+    multiplier: float | None = None
+    premium: FloatOrStr | None = None
+    premium_payment_date: DateOrTenor | None = None
+    fee: float | None = 0.0
+    fee_currency: Currency | None = None
+    start_date: DateOrTenor | None = None
+    fee_payment_date: DateOrTenor | None = None
+    buy_sell: BuySell | None = None
+    asset_class: AssetClass | None = static(AssetClass.Cross_Asset)
+    type_: AssetType | None = static(AssetType.MacroBasket, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CommodOTCOption(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    start: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    number_of_periods: Optional[int] = field(default=None, metadata=field_metadata)
-    quantity_unit: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement: Optional[str] = field(default=None, metadata=field_metadata)
-    premium_summary: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    legs: Optional[tuple[CommodOTCOptionLeg, ...]] = field(default=None, metadata=field_metadata)
-    end: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    quantity_period: Optional[Period] = field(default=None, metadata=field_metadata)
-    strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Commod, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.OptionStrategy, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    quantity: FloatOrStr | None = None
+    start: DateOrTenor | None = None
+    number_of_periods: int | None = None
+    quantity_unit: str | None = None
+    settlement: str | None = None
+    premium_summary: FloatOrStr | None = None
+    legs: tuple[CommodOTCOptionLeg | None, ...] | None = None
+    end: DateOrTenor | None = None
+    quantity_period: Period | None = None
+    strategy: str | None = None
+    asset_class: AssetClass | None = static(AssetClass.Commod)
+    type_: AssetType | None = static(AssetType.OptionStrategy, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EqSynthetic(Instrument):
-    underlier: Union[float, str] = field(default=None, metadata=field_metadata)
-    expiry: Optional[Union[datetime.date, str]] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    swap_type: Optional[SwapType] = field(default=SwapType.Eq_Synthetic_OET, metadata=field_metadata)
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    underlier_type: Optional[UnderlierType] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    num_of_underlyers: Optional[float] = field(default=None, metadata=field_metadata)
-    rate_tenor: Optional[str] = field(default=None, metadata=field_metadata)
-    forwardstartingfixednotional: Optional[float] = field(default=None, metadata=field_metadata)
-    forwardstartingnotionalprecision: Optional[float] = field(default=None, metadata=field_metadata)
-    forwardstartingtype: Optional[str] = field(default=None, metadata=field_metadata)
-    commission: Optional[float] = field(default=None, metadata=field_metadata)
-    commission_units: Optional[str] = field(default=None, metadata=field_metadata)
-    quantity: Optional[str] = field(default=None, metadata=field_metadata)
-    strike: Optional[float] = field(default=None, metadata=field_metadata)
-    initial_valuation_date: Optional[str] = field(default=None, metadata=field_metadata)
-    schedule_type: Optional[str] = field(default=None, metadata=field_metadata)
-    oet_terms: Optional[tuple[EqSyntheticOETTerms, ...]] = field(default=None, metadata=field_metadata)
-    dividend_pay_ratio: Optional[float] = field(default=None, metadata=field_metadata)
-    trade_date: Optional[str] = field(default=None, metadata=field_metadata)
-    strike_date: Optional[str] = field(default=None, metadata=field_metadata)
-    fx_data_source: Optional[str] = field(default=None, metadata=field_metadata)
-    rate_option: Optional[str] = field(default=None, metadata=field_metadata)
-    settlement_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    settlement_delay: Optional[str] = field(default=None, metadata=field_metadata)
-    eq_leg: Optional[tuple[EqSyntheticLeg, ...]] = field(default=None, metadata=field_metadata)
-    funding_leg: Optional[tuple[EqSyntheticLeg, ...]] = field(default=None, metadata=field_metadata)
-    valuation_bdc: Optional[float] = field(default=None, metadata=field_metadata)
-    payment_bdc: Optional[float] = field(default=None, metadata=field_metadata)
-    commission_type: Optional[str] = field(default=None, metadata=field_metadata)
-    designated_maturity: Optional[str] = field(default=None, metadata=field_metadata)
-    reset_delay: Optional[str] = field(default=None, metadata=field_metadata)
-    payment_delay: Optional[str] = field(default=None, metadata=field_metadata)
-    compounded_funding: Optional[float] = field(default=None, metadata=field_metadata)
-    generate_programmed_dates: Optional[float] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Equity, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.Synthetic, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underlier: FloatOrStr | None = None
+    expiry: DateOrTenor | None = None
+    currency: Currency | None = None
+    swap_type: SwapType | None = SwapType.Eq_Synthetic_OET
+    buy_sell: BuySell | None = None
+    underlier_type: UnderlierType | None = None
+    effective_date: Date | None = None
+    num_of_underlyers: float | None = None
+    rate_tenor: str | None = None
+    forwardstartingfixednotional: float | None = None
+    forwardstartingnotionalprecision: float | None = None
+    forwardstartingtype: str | None = None
+    commission: float | None = None
+    commission_units: str | None = None
+    quantity: str | None = None
+    strike: float | None = None
+    initial_valuation_date: str | None = None
+    schedule_type: str | None = None
+    oet_terms: tuple[EqSyntheticOETTerms | None, ...] | None = None
+    dividend_pay_ratio: float | None = None
+    trade_date: str | None = None
+    strike_date: str | None = None
+    fx_data_source: str | None = None
+    rate_option: str | None = None
+    settlement_currency: Currency | None = None
+    settlement_delay: str | None = None
+    eq_leg: tuple[EqSyntheticLeg | None, ...] | None = None
+    funding_leg: tuple[EqSyntheticLeg | None, ...] | None = None
+    valuation_bdc: float | None = None
+    payment_bdc: float | None = None
+    commission_type: str | None = None
+    designated_maturity: str | None = None
+    reset_delay: str | None = None
+    payment_delay: str | None = None
+    compounded_funding: float | None = None
+    generate_programmed_dates: float | None = None
+    asset_class: AssetClass | None = static(AssetClass.Equity)
+    type_: AssetType | None = static(AssetType.Synthetic, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class InvoiceSpread(Instrument):
-    buy_sell: Optional[BuySell] = field(default=None, metadata=field_metadata)
-    notional_amount: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    underlier: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    swap: Optional[IRSwap] = field(default=None, metadata=field_metadata)
-    future: Optional[IRBondFuture] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Rates, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.InvoiceSpread, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySell | None = None
+    notional_amount: FloatOrStr | None = None
+    underlier: FloatOrStr | None = None
+    swap: IRSwap | None = None
+    future: IRBondFuture | None = None
+    asset_class: AssetClass | None = static(AssetClass.Rates)
+    type_: AssetType | None = static(AssetType.InvoiceSpread, alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CSLPython(Instrument):
-    class_name: Optional[str] = field(default=None, metadata=field_metadata)
-    denominated: Optional[Currency] = field(default=None, metadata=field_metadata)
-    double_params: Optional[tuple[CSLDouble, ...]] = field(default=None, metadata=field_metadata)
-    date_params: Optional[tuple[CSLDate, ...]] = field(default=None, metadata=field_metadata)
-    string_params: Optional[tuple[CSLString, ...]] = field(default=None, metadata=field_metadata)
-    simple_schedule_params: Optional[tuple[CSLSimpleSchedule, ...]] = field(default=None, metadata=field_metadata)
-    schedule_params: Optional[tuple[CSLSchedule, ...]] = field(default=None, metadata=field_metadata)
-    currency_params: Optional[tuple[CSLCurrency, ...]] = field(default=None, metadata=field_metadata)
-    stock_params: Optional[tuple[CSLStock, ...]] = field(default=None, metadata=field_metadata)
-    index_params: Optional[tuple[CSLIndex, ...]] = field(default=None, metadata=field_metadata)
-    fx_cross_params: Optional[tuple[CSLFXCross, ...]] = field(default=None, metadata=field_metadata)
-    double_array_params: Optional[tuple[CSLDoubleArray, ...]] = field(default=None, metadata=field_metadata)
-    date_array_params: Optional[tuple[CSLDateArray, ...]] = field(default=None, metadata=field_metadata)
-    string_array_params: Optional[tuple[CSLStringArray, ...]] = field(default=None, metadata=field_metadata)
-    simple_schedule_array_params: Optional[tuple[CSLSimpleScheduleArray, ...]] = field(default=None, metadata=field_metadata)
-    schedule_array_params: Optional[tuple[CSLScheduleArray, ...]] = field(default=None, metadata=field_metadata)
-    currency_array_params: Optional[tuple[CSLCurrencyArray, ...]] = field(default=None, metadata=field_metadata)
-    stock_array_params: Optional[tuple[CSLStockArray, ...]] = field(default=None, metadata=field_metadata)
-    index_array_params: Optional[tuple[CSLIndexArray, ...]] = field(default=None, metadata=field_metadata)
-    fx_cross_array_params: Optional[tuple[CSLFXCrossArray, ...]] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(init=False, default=AssetClass.Cross_Asset, metadata=field_metadata)
-    type_: Optional[AssetType] = field(init=False, default=AssetType.CSL, metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    class_name: str | None = None
+    denominated: Currency | None = None
+    double_params: tuple[CSLDouble | None, ...] | None = None
+    date_params: tuple[CSLDate | None, ...] | None = None
+    string_params: tuple[CSLString | None, ...] | None = None
+    simple_schedule_params: tuple[CSLSimpleSchedule | None, ...] | None = None
+    schedule_params: tuple[CSLSchedule | None, ...] | None = None
+    currency_params: tuple[CSLCurrency | None, ...] | None = None
+    stock_params: tuple[CSLStock | None, ...] | None = None
+    index_params: tuple[CSLIndex | None, ...] | None = None
+    fx_cross_params: tuple[CSLFXCross | None, ...] | None = None
+    double_array_params: tuple[CSLDoubleArray | None, ...] | None = None
+    date_array_params: tuple[CSLDateArray | None, ...] | None = None
+    string_array_params: tuple[CSLStringArray | None, ...] | None = None
+    simple_schedule_array_params: tuple[CSLSimpleScheduleArray | None, ...] | None = None
+    schedule_array_params: tuple[CSLScheduleArray | None, ...] | None = None
+    currency_array_params: tuple[CSLCurrencyArray | None, ...] | None = None
+    stock_array_params: tuple[CSLStockArray | None, ...] | None = None
+    index_array_params: tuple[CSLIndexArray | None, ...] | None = None
+    fx_cross_array_params: tuple[CSLFXCrossArray | None, ...] | None = None
+    asset_class: AssetClass | None = static(AssetClass.Cross_Asset)
+    type_: AssetType | None = static(AssetType.CSL, alias='type')
+    name: str | None = name_field()

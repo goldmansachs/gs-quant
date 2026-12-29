@@ -14,20 +14,22 @@ specific language governing permissions and limitations
 under the License.
 """
 
+import dataclasses
 import datetime as dt
-from dataclasses import dataclass, field
+from collections.abc import Mapping
 from enum import Enum
-from typing import ClassVar, Iterable, Union
+from typing import Annotated, ClassVar, Iterable, Union
 
 import numpy as np
 import pandas as pd
-from dataclasses_json import config, dataclass_json
+from pydantic import PlainSerializer
 
+from gs_quant.backtests.backtest_utils import _BacktestFamily
 from gs_quant.backtests.core import ValuationFixingType
-from gs_quant.base import field_metadata, static_field
+from gs_quant.base import _subclasses_breadth_first, gs_dataclass, static
 from gs_quant.data import DataFrequency, Dataset
 from gs_quant.instrument import Instrument
-from gs_quant.json_convertors import decode_pandas_series, encode_pandas_series
+from gs_quant.json_convertors import Date, _validator, decode_pandas_series, encode_pandas_series
 
 
 class MissingDataStrategy(Enum):
@@ -36,18 +38,22 @@ class MissingDataStrategy(Enum):
     fail = 'fail'
 
 
-@dataclass_json
-@dataclass
-class DataSource:
-    __sub_classes: ClassVar[list[type]] = []
+def _decode_series(value):
+    return decode_pandas_series(value) if isinstance(value, Mapping) else value
 
-    def __init_subclass__(cls, **kwargs):
-        super().__init_subclass__(**kwargs)
-        DataSource.__sub_classes.append(cls)
+
+_Series = Annotated[
+    pd.Series, _validator(_decode_series), PlainSerializer(encode_pandas_series, when_used='unless-none')
+]
+
+
+@gs_dataclass(alias_generator=None, repr=True)
+class DataSource(_BacktestFamily):
+    _discriminator = {'class_type': 'class_type'}
 
     @staticmethod
     def sub_classes():
-        return tuple(DataSource.__sub_classes)
+        return tuple(_subclasses_breadth_first(DataSource))
 
     def get_data(self, state, **kwargs):
         raise RuntimeError("Implemented by subclass")
@@ -56,15 +62,14 @@ class DataSource:
         raise RuntimeError("Implemented by subclass")
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class GsDataSource(DataSource):
-    data_set: str
-    asset_id: str
-    min_date: dt.date = None
-    max_date: dt.date = None
-    value_header: str = 'rate'
-    class_type: str = static_field('gs_data_source')
+    data_set: str | None
+    asset_id: str | None
+    min_date: Date | None = None
+    max_date: Date | None = None
+    value_header: str | None = 'rate'
+    class_type: str | None = static('gs_data_source')
 
     def __post_init__(self):
         self.loaded_data = None
@@ -94,8 +99,7 @@ class GsDataSource(DataSource):
         return self.loaded_data.loc[(start < self.loaded_data.index) & (self.loaded_data.index <= end)]
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class GenericDataSource(DataSource):
     """
     A data source which holds a pandas series indexed by date or datetime
@@ -105,12 +109,10 @@ class GenericDataSource(DataSource):
                                   expected data points.
     """
 
-    data_set: pd.Series = field(
-        default=None, metadata=config(decoder=decode_pandas_series, encoder=encode_pandas_series)
-    )
-
-    missing_data_strategy: MissingDataStrategy = field(default=MissingDataStrategy.fail, metadata=field_metadata)
-    class_type: str = static_field('generic_data_source')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'missing_data_strategy'})
+    data_set: _Series | None = None
+    missing_data_strategy: MissingDataStrategy | None = MissingDataStrategy.fail
+    class_type: str | None = static('generic_data_source')
 
     def __eq__(self, other):
         if not isinstance(other, GenericDataSource):
@@ -172,8 +174,7 @@ class GenericDataSource(DataSource):
         return self.data_set.loc[(start < self.data_set.index) & (self.data_set.index <= end)]
 
 
-@dataclass_json
-@dataclass
+@dataclasses.dataclass
 class DataManager:
     def __post_init__(self):
         self._data_sources = {}

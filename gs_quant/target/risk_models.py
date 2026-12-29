@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, HashableMap, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime
 
 
 class FactorIdentifierType(EnumBase, Enum):    
@@ -166,216 +166,188 @@ class RiskModelUniverseIdentifierRequest(EnumBase, Enum):
     secMasterId = 'secMasterId'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Factor(Base):
-    identifier: str = field(default=None, metadata=field_metadata)
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    glossary_description: Optional[str] = field(default=None, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    identifier: str | None = None
+    type_: str | None = renamed('type')
+    description: str | None = None
+    glossary_description: str | None = None
+    tooltip: str | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelCalendar(Base):
-    business_dates: tuple[datetime.date, ...] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    business_dates: tuple[Date | None, ...] | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelCurrencyRatesData(Base):
-    currency: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    exchange_rate: tuple[float, ...] = field(default=None, metadata=field_metadata)
-    risk_free_rate: tuple[float, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    currency: tuple[str | None, ...] | None = None
+    exchange_rate: tuple[float | None, ...] | None = None
+    risk_free_rate: tuple[float | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelFactorData(Base):
-    factor_id: str = field(default=None, metadata=field_metadata)
-    factor_name: str = field(default=None, metadata=field_metadata)
-    factor_category_id: str = field(default=None, metadata=field_metadata)
-    factor_category: str = field(default=None, metadata=field_metadata)
-    factor_return: float = field(default=None, metadata=field_metadata)
-    factor_standard_deviation: Optional[float] = field(default=None, metadata=field_metadata)
-    factor_cross_sectional_standard_deviation: Optional[float] = field(default=None, metadata=field_metadata)
-    factor_mean: Optional[float] = field(default=None, metadata=field_metadata)
-    factor_cross_sectional_mean: Optional[float] = field(default=None, metadata=field_metadata)
-    factor_z_score: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    factor_id: str | None = None
+    factor_name: str | None = None
+    factor_category_id: str | None = None
+    factor_category: str | None = None
+    factor_return: float | None = None
+    factor_standard_deviation: float | None = None
+    factor_cross_sectional_standard_deviation: float | None = None
+    factor_mean: float | None = None
+    factor_cross_sectional_mean: float | None = None
+    factor_z_score: float | None = None
+    name: str | None = name_field()
 
 
-RiskModelFactorExposure = dict[str, float]
+RiskModelFactorExposure = HashableMap[str, float]
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelFactorPortfolio(Base):
-    factor_id: str = field(default=None, metadata=field_metadata)
-    weights: tuple[float, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    factor_id: str | None = None
+    weights: tuple[float | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelIssuerSpecificCovarianceData(Base):
-    universe_id1: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    universe_id2: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    covariance: tuple[float, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    universe_id1: tuple[str | None, ...] | None = None
+    universe_id2: tuple[str | None, ...] | None = None
+    covariance: tuple[float | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelAssetData(Base):
-    universe: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    specific_risk: tuple[float, ...] = field(default=None, metadata=field_metadata)
-    factor_exposure: tuple[RiskModelFactorExposure, ...] = field(default=None, metadata=field_metadata)
-    unadjusted_specific_risk: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    specific_return: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    daily_return: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    estimation_universe_weight: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    residual_variance: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    historical_beta: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    predicted_beta: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    global_predicted_beta: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    total_risk: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    bid_ask_spread: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    bid_ask_spread30d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    bid_ask_spread60d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    bid_ask_spread90d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    trading_volume: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    trading_volume30d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    trading_volume60d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    trading_volume90d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    traded_value30d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    composite_volume: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    composite_volume30d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    composite_volume60d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    composite_volume90d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    composite_value30d: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    issuer_market_cap: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    price: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    capitalization: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    currency: Optional[tuple[Currency, ...]] = field(default=None, metadata=field_metadata)
-    dividend_yield: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    r_squared: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    fair_value_gap_percent: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    fair_value_gap_standard_deviation: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    model_price: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    universe: tuple[str | None, ...] | None = None
+    specific_risk: tuple[float | None, ...] | None = None
+    factor_exposure: tuple[RiskModelFactorExposure | None, ...] | None = None
+    unadjusted_specific_risk: tuple[float | None, ...] | None = None
+    specific_return: tuple[float | None, ...] | None = None
+    daily_return: tuple[float | None, ...] | None = None
+    estimation_universe_weight: tuple[float | None, ...] | None = None
+    residual_variance: tuple[float | None, ...] | None = None
+    historical_beta: tuple[float | None, ...] | None = None
+    predicted_beta: tuple[float | None, ...] | None = None
+    global_predicted_beta: tuple[float | None, ...] | None = None
+    total_risk: tuple[float | None, ...] | None = None
+    bid_ask_spread: tuple[float | None, ...] | None = None
+    bid_ask_spread30d: tuple[float | None, ...] | None = None
+    bid_ask_spread60d: tuple[float | None, ...] | None = None
+    bid_ask_spread90d: tuple[float | None, ...] | None = None
+    trading_volume: tuple[float | None, ...] | None = None
+    trading_volume30d: tuple[float | None, ...] | None = None
+    trading_volume60d: tuple[float | None, ...] | None = None
+    trading_volume90d: tuple[float | None, ...] | None = None
+    traded_value30d: tuple[float | None, ...] | None = None
+    composite_volume: tuple[float | None, ...] | None = None
+    composite_volume30d: tuple[float | None, ...] | None = None
+    composite_volume60d: tuple[float | None, ...] | None = None
+    composite_volume90d: tuple[float | None, ...] | None = None
+    composite_value30d: tuple[float | None, ...] | None = None
+    issuer_market_cap: tuple[float | None, ...] | None = None
+    price: tuple[float | None, ...] | None = None
+    capitalization: tuple[float | None, ...] | None = None
+    currency: tuple[Currency | None, ...] | None = None
+    dividend_yield: tuple[float | None, ...] | None = None
+    r_squared: tuple[float | None, ...] | None = None
+    fair_value_gap_percent: tuple[float | None, ...] | None = None
+    fair_value_gap_standard_deviation: tuple[float | None, ...] | None = None
+    model_price: tuple[float | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelCoverageRequest(Base):
-    asset_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    portfolio_id: Optional[str] = field(default=None, metadata=field_metadata)
-    as_of_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    sort_by_term: Optional[RiskModelTerm] = field(default=None, metadata=field_metadata)
-    vendor: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_ids: tuple[str, ...] | None = None
+    portfolio_id: str | None = None
+    as_of_date: Date | None = None
+    sort_by_term: RiskModelTerm | None = None
+    vendor: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelDataAssetsRequest(Base):
-    identifier: RiskModelUniverseIdentifierRequest = field(default=None, metadata=field_metadata)
-    universe: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    identifier: RiskModelUniverseIdentifierRequest | None = None
+    universe: tuple[str, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelFactorPortfoliosData(Base):
-    universe: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    portfolio: tuple[RiskModelFactorPortfolio, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    universe: tuple[str | None, ...] | None = None
+    portfolio: tuple[RiskModelFactorPortfolio | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModel(Base):
-    coverage: RiskModelCoverage = field(default=None, metadata=field_metadata)
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    term: RiskModelTerm = field(default=None, metadata=field_metadata)
-    universe_identifier: RiskModelUniverseIdentifier = field(default=None, metadata=field_metadata)
-    vendor: str = field(default=None, metadata=field_metadata)
-    version: float = field(default=None, metadata=field_metadata)
-    type_: RiskModelType = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    expected_update_time: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    universe_size: Optional[float] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    coverage: RiskModelCoverage | None = None
+    id_: str | None = renamed('id')
+    name: str | None = None
+    term: RiskModelTerm | None = None
+    universe_identifier: RiskModelUniverseIdentifier | None = None
+    vendor: str | None = None
+    version: float | None = None
+    type_: RiskModelType | None = renamed('type')
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    description: str | None = None
+    entitlements: Entitlements | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    expected_update_time: str | None = None
+    owner_id: str | None = None
+    universe_size: float | None = None
+    tags: tuple[str | None, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelData(Base):
-    date: datetime.date = field(default=None, metadata=field_metadata)
-    asset_data: Optional[RiskModelAssetData] = field(default=None, metadata=field_metadata)
-    factor_data: Optional[tuple[RiskModelFactorData, ...]] = field(default=None, metadata=field_metadata)
-    covariance_matrix: Optional[tuple[tuple[float, ...], ...]] = field(default=None, metadata=field_metadata)
-    pre_vra_covariance_matrix: Optional[tuple[tuple[float, ...], ...]] = field(default=None, metadata=config(field_name='preVRACovarianceMatrix', exclude=exclude_none))
-    unadjusted_covariance_matrix: Optional[tuple[tuple[float, ...], ...]] = field(default=None, metadata=field_metadata)
-    currency_rates_data: Optional[RiskModelCurrencyRatesData] = field(default=None, metadata=field_metadata)
-    issuer_specific_covariance: Optional[RiskModelIssuerSpecificCovarianceData] = field(default=None, metadata=field_metadata)
-    factor_portfolios: Optional[RiskModelFactorPortfoliosData] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    date: Date | None = None
+    asset_data: RiskModelAssetData | None = None
+    factor_data: tuple[RiskModelFactorData | None, ...] | None = None
+    covariance_matrix: tuple[tuple[float | None, ...] | None, ...] | None = None
+    pre_vra_covariance_matrix: tuple[tuple[float | None, ...] | None, ...] | None = renamed('preVRACovarianceMatrix')
+    unadjusted_covariance_matrix: tuple[tuple[float | None, ...] | None, ...] | None = None
+    currency_rates_data: RiskModelCurrencyRatesData | None = None
+    issuer_specific_covariance: RiskModelIssuerSpecificCovarianceData | None = None
+    factor_portfolios: RiskModelFactorPortfoliosData | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelDataRequest(Base):
-    start_date: datetime.date = field(default=None, metadata=field_metadata)
-    end_date: datetime.date = field(default=None, metadata=field_metadata)
-    measures: tuple[RiskModelDataMeasure, ...] = field(default=None, metadata=field_metadata)
-    assets: Optional[RiskModelDataAssetsRequest] = field(default=None, metadata=field_metadata)
-    factors: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    limit_factors: Optional[bool] = field(default=True, metadata=field_metadata)
-    base_currency_factor: Optional[str] = field(default=None, metadata=field_metadata)
-    factor_identifier_type: Optional[FactorIdentifierType] = field(default=FactorIdentifierType.Factor_Id, metadata=field_metadata)
-    format_: Optional[Format] = field(default=Format.Json, metadata=config(field_name='format', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start_date: Date | None = None
+    end_date: Date | None = None
+    measures: tuple[RiskModelDataMeasure, ...] | None = None
+    assets: RiskModelDataAssetsRequest | None = None
+    factors: tuple[str, ...] | None = None
+    limit_factors: bool | None = True
+    base_currency_factor: str | None = None
+    factor_identifier_type: FactorIdentifierType | None = FactorIdentifierType.Factor_Id
+    format_: Format | None = renamed('format', default=Format.Json)
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RiskModelDataResponse(Base):
-    results: tuple[RiskModelData, ...] = field(default=None, metadata=field_metadata)
-    total_results: int = field(default=None, metadata=field_metadata)
-    missing_dates: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    results: tuple[RiskModelData | None, ...] | None = None
+    total_results: int | None = None
+    missing_dates: tuple[Date | None, ...] | None = None
+    name: str | None = name_field()

@@ -60,8 +60,12 @@ def test_map_result_to_datatype():
             ['2024-06-12T14:30:00+00:00', '2024-06-11'],
             (dt.datetime(2024, 6, 12, 14, 30, tzinfo=dt.timezone.utc), dt.date(2024, 6, 11)),
         ),
+        (
+            [dt.date(2024, 6, 11), dt.datetime(2024, 6, 12, 14, 30, tzinfo=dt.timezone.utc)],
+            (dt.date(2024, 6, 11), dt.datetime(2024, 6, 12, 14, 30, tzinfo=dt.timezone.utc)),
+        ),
     ],
-    ids=('daily', 'intraday', 'daily-then-live', 'live-then-daily'),
+    ids=('daily', 'intraday', 'daily-then-live', 'live-then-daily', 'already-decoded'),
 )
 def test_decode_risk_result(keys, expected_keys):
     encoded_series_result = {'index': ('a', 'b', 'c'), 'name': 'test', 'values': (1, 2, 3)}

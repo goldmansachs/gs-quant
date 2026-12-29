@@ -15,12 +15,15 @@ under the License.
 """
 
 import datetime as dt
-from dataclasses import dataclass, field
-from typing import Optional, Union
+from typing import Annotated, Any, ClassVar
 
-from dataclasses_json import LetterCase, config, dataclass_json
+from pydantic import PlainSerializer
 
-from gs_quant.api.gs.backtests_xasset.json_encoders.request_encoders import enum_decode, legs_decoder, legs_encoder
+from gs_quant.api.gs.backtests_xasset.json_encoders.request_encoders import (
+    _decode_mapping_legs,
+    enum_decode,
+    legs_encoder,
+)
 from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import (
     Configuration,
     DateConfig,
@@ -31,17 +34,16 @@ from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes impo
     TransactionCostConfig,
 )
 from gs_quant.api.gs.backtests_xasset.response_datatypes.generic_backtest_datatypes import decode_strategy
-from gs_quant.base import exclude_none
+from gs_quant.base import Base, Polymorphic, _dump_to_dict, _KeepsNones, gs_dataclass
 from gs_quant.common import RiskMeasure
 from gs_quant.json_convertors import (
+    DateOrDateTime,
+    Frequency,
+    _validator,
     decode_date_or_time_tuple,
-    decode_frequency,
-    decode_optional_date_or_time,
-    encode_date_or_time,
     encode_date_or_time_tuple,
-    encode_frequency,
 )
-from gs_quant.json_convertors_common import decode_risk_measure_tuple, encode_risk_measure_tuple
+from gs_quant.json_convertors_common import decode_risk_measure, decode_risk_measure_tuple, encode_risk_measure_tuple
 from gs_quant.priceable import PriceableImpl
 from gs_quant.target.backtests import FlowVolBacktestMeasure
 
@@ -70,11 +72,17 @@ def _decode_configuration(data):
     return data
 
 
+def _decode_risk_measure_tuple(data):
+    if isinstance(data, (list, tuple)):
+        return tuple(m if isinstance(m, RiskMeasure) else decode_risk_measure(m) for m in data)
+    return decode_risk_measure_tuple(data)
+
+
 def _decode_measures(data):
     """Decode measures as an optional tuple of RiskMeasure objects."""
     if data is None:
         return None
-    return decode_risk_measure_tuple(data)
+    return _decode_risk_measure_tuple(data)
 
 
 def _encode_measures(data):
@@ -120,62 +128,60 @@ def _decode_pnl_definition(data):
     return data
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
-class RiskRequest:
-    start_date: Optional[Union[dt.date, dt.datetime]] = field(
-        default=None,
-        metadata=config(encoder=encode_date_or_time, decoder=decode_optional_date_or_time, exclude=exclude_none),
-    )
-    end_date: Optional[Union[dt.date, dt.datetime]] = field(
-        default=None,
-        metadata=config(encoder=encode_date_or_time, decoder=decode_optional_date_or_time, exclude=exclude_none),
-    )
-    frequency: Optional[Union[str, dt.timedelta]] = field(
-        default=None, metadata=config(encoder=encode_frequency, decoder=decode_frequency, exclude=exclude_none)
-    )
-    additional_dates: Optional[tuple[Union[dt.date, dt.datetime], ...]] = field(
-        default=None,
-        metadata=config(encoder=encode_date_or_time_tuple, decoder=decode_date_or_time_tuple, exclude=exclude_none),
-    )
-    legs: Optional[tuple[PriceableImpl, ...]] = field(
-        default=None, metadata=config(encoder=legs_encoder, decoder=legs_decoder, exclude=exclude_none)
-    )
-    measures: Optional[tuple[RiskMeasure, ...]] = field(
-        default=None,
-        metadata=config(encoder=encode_risk_measure_tuple, decoder=decode_risk_measure_tuple, exclude=exclude_none),
-    )
-    parameters: Optional[RiskRequestParameters] = field(default=None, metadata=config(exclude=exclude_none))
-    include_live_last_point: Optional[bool] = field(default=None, metadata=config(exclude=exclude_none))
+@gs_dataclass
+class RiskRequest(Base):
+    start_date: DateOrDateTime | None = None
+    end_date: DateOrDateTime | None = None
+    frequency: Frequency | None = None
+    additional_dates: (
+        Annotated[
+            tuple[dt.date | dt.datetime, ...],
+            _validator(decode_date_or_time_tuple),
+            PlainSerializer(encode_date_or_time_tuple),
+        ]
+        | None
+    ) = None
+    legs: (
+        Annotated[
+            tuple[Polymorphic[PriceableImpl], ...], _validator(_decode_mapping_legs), PlainSerializer(legs_encoder)
+        ]
+        | None
+    ) = None
+    measures: (
+        Annotated[
+            tuple[RiskMeasure, ...],
+            _validator(_decode_risk_measure_tuple),
+            PlainSerializer(encode_risk_measure_tuple),
+        ]
+        | None
+    ) = None
+    parameters: RiskRequestParameters | None = None
+    include_live_last_point: bool | None = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
-class BasicBacktestRequest:
-    dates: DateConfig
-    trades: tuple[Trade, ...]
-    measures: tuple[FlowVolBacktestMeasure, ...]
-    transaction_costs: Optional[TransactionCostConfig] = field(default=None, metadata=config(exclude=exclude_none))
-    configuration: Optional[Configuration] = field(default=None, metadata=config(exclude=exclude_none))
-    hedge: Optional[StrategyHedge] = field(default=None, metadata=config(exclude=exclude_none))
-    risk_provider: Optional[RiskProviderEnum] = field(
-        default=None, metadata=config(decoder=enum_decode(RiskProviderEnum), exclude=exclude_none)
-    )
+@gs_dataclass
+class BasicBacktestRequest(_KeepsNones):
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'transaction_costs', 'configuration', 'hedge', 'risk_provider'})
+
+    dates: DateConfig | None
+    trades: tuple[Trade, ...] | None
+    measures: tuple[FlowVolBacktestMeasure, ...] | None
+    transaction_costs: TransactionCostConfig | None = None
+    configuration: Configuration | None = None
+    hedge: StrategyHedge | None = None
+    risk_provider: Annotated[RiskProviderEnum | None, _validator(enum_decode(RiskProviderEnum))] = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
-class GenericBacktestRequest:
-    strategy: object = field(default=None, metadata=config(decoder=decode_strategy, exclude=exclude_none))
-    dates: Union[DateConfig, tuple[dt.date, ...]] = field(
-        default=None, metadata=config(decoder=_decode_dates, exclude=exclude_none)
+@gs_dataclass
+class GenericBacktestRequest(Base):
+    strategy: Annotated[Any, _validator(decode_strategy), PlainSerializer(_dump_to_dict, when_used='unless-none')] = (
+        None
     )
-    configuration: Optional[Configuration] = field(
-        default=None, metadata=config(decoder=_decode_configuration, exclude=exclude_none)
-    )
-    measures: Optional[tuple[RiskMeasure, ...]] = field(
-        default=None, metadata=config(encoder=_encode_measures, decoder=_decode_measures, exclude=exclude_none)
-    )
-    pnl_explain_def: Optional[object] = field(
-        default=None, metadata=config(decoder=_decode_pnl_definition, exclude=exclude_none)
-    )
+    dates: Annotated[DateConfig | tuple[dt.date, ...], _validator(_decode_dates)] | None = None
+    configuration: Configuration | None = None
+    measures: (
+        Annotated[tuple[RiskMeasure, ...], _validator(_decode_measures), PlainSerializer(_encode_measures)] | None
+    ) = None
+    pnl_explain_def: Annotated[
+        Any, _validator(_decode_pnl_definition), PlainSerializer(_dump_to_dict, when_used='unless-none')
+    ] = None

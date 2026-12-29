@@ -174,7 +174,7 @@ class EquityVolEngine(object):
 
         # Validate Actions
 
-        all_actions = reduce(lambda acc, x: acc + x, (map(lambda x: x.actions, strategy.triggers)), [])
+        all_actions = reduce(lambda acc, x: acc + x, (map(lambda x: x.actions, strategy.triggers)), ())
 
         if any(isinstance(x, a.ExitPositionAction) for x in all_actions):
             warnings.warn('ExitPositionAction will be deprecated soon, use ExitTradeAction.', DeprecationWarning, 2)

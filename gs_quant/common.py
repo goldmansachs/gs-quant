@@ -101,7 +101,7 @@ class ParameterisedRiskMeasure(RiskMeasure):
                 raise TypeError(f"Unsupported parameter {parameters}")
 
     def __repr__(self):
-        name = self.name or self.measure_type.name
+        name = self.name or (self.measure_type.name if self.measure_type else type(self).__name__)
         params = None
         if self.parameters:
             params = self.parameters.as_dict()

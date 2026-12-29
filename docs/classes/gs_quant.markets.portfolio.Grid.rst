@@ -45,7 +45,6 @@
       ~Grid.save_as_quote
       ~Grid.save_to_shadowbook
       ~Grid.scale
-      ~Grid.schema
       ~Grid.subset
       ~Grid.to_csv
       ~Grid.to_dict

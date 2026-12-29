@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime
 
 
 class ActiveWeightType(EnumBase, Enum):    
@@ -85,167 +85,148 @@ class RefreshInterval(EnumBase, Enum):
     End_Of_Month = 'End Of Month'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CreditPreTradePortfolioActiveReplacement(Base):
-    original_bond: str = field(default=None, metadata=field_metadata)
-    replacement_bond: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    original_bond: str | None = None
+    replacement_bond: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PCOSecurityLevelHedgingData(Base):
-    hedge_ccy: Optional[str] = field(default=None, metadata=config(field_name='hedgeCCY', exclude=exclude_none))
-    security_name: Optional[str] = field(default=None, metadata=field_metadata)
-    security_ccy: Optional[str] = field(default=None, metadata=config(field_name='securityCCY', exclude=exclude_none))
-    security_exposure: Optional[str] = field(default=None, metadata=field_metadata)
-    open_hedge_notional_in_hedging_ccy: Optional[str] = field(default=None, metadata=config(field_name='openHedgeNotionalInHedgingCCY', exclude=exclude_none))
-    exposure_in_hedging_ccy: Optional[str] = field(default=None, metadata=config(field_name='exposureInHedgingCCY', exclude=exclude_none))
-    weight: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    hedge_ccy: str | None = renamed('hedgeCCY')
+    security_name: str | None = None
+    security_ccy: str | None = renamed('securityCCY')
+    security_exposure: str | None = None
+    open_hedge_notional_in_hedging_ccy: str | None = renamed('openHedgeNotionalInHedgingCCY')
+    exposure_in_hedging_ccy: str | None = renamed('exposureInHedgingCCY')
+    weight: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecDbBookDetail(Base):
-    book_id: Optional[str] = field(default=None, metadata=field_metadata)
-    book_type: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    book_id: str | None = None
+    book_type: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CreditPreTradePortfolioParameters(Base):
-    active_replacements: Optional[tuple[CreditPreTradePortfolioActiveReplacement, ...]] = field(default=None, metadata=field_metadata)
-    date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    reference_id: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    active_replacements: tuple[CreditPreTradePortfolioActiveReplacement | None, ...] | None = None
+    date: Date | None = None
+    currency: Currency | None = None
+    reference_id: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class GRDBPortfolioParameters(Base):
-    oe_id: str = field(default=None, metadata=field_metadata)
-    client_name: str = field(default=None, metadata=field_metadata)
-    increment: str = field(default=None, metadata=field_metadata)
-    risk_packages: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    enabled: str = field(default=None, metadata=field_metadata)
-    is_live: str = field(default=None, metadata=field_metadata)
-    client_account_names: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    oasis_account_names: Optional[tuple[str, ...]] = field(default=None, metadata=config(field_name='OasisAccountNames', exclude=exclude_none))
-    client_position_filter: Optional[ClientPositionFilter] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    oe_id: str | None = None
+    client_name: str | None = None
+    increment: str | None = None
+    risk_packages: tuple[str | None, ...] | None = None
+    enabled: str | None = None
+    is_live: str | None = None
+    client_account_names: tuple[str | None, ...] | None = None
+    oasis_account_names: tuple[str | None, ...] | None = renamed('OasisAccountNames')
+    client_position_filter: ClientPositionFilter | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PCOTrade(Base):
-    fill_rate: Optional[str] = field(default=None, metadata=field_metadata)
-    include_in_hedge: Optional[bool] = field(default=None, metadata=field_metadata)
-    settlement_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    spot_ref: Optional[str] = field(default=None, metadata=field_metadata)
-    notes: Optional[str] = field(default=None, metadata=field_metadata)
-    creation_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    base_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    quote_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    base_currency_notional: Optional[str] = field(default=None, metadata=field_metadata)
-    quote_currency_notional: Optional[str] = field(default=None, metadata=field_metadata)
-    trade_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    fixing_ref: Optional[str] = field(default=None, metadata=field_metadata)
-    side: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    fill_rate: str | None = None
+    include_in_hedge: bool | None = None
+    settlement_date: Date | None = None
+    spot_ref: str | None = None
+    notes: str | None = None
+    creation_date: Date | None = None
+    base_currency: Currency | None = None
+    quote_currency: Currency | None = None
+    base_currency_notional: str | None = None
+    quote_currency_notional: str | None = None
+    trade_date: Date | None = None
+    fixing_ref: str | None = None
+    side: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class TemporalPortfolioParameters(Base):
-    return_type: Optional[ReturnType] = field(default=None, metadata=field_metadata)
-    refresh_interval: Optional[RefreshInterval] = field(default=None, metadata=field_metadata)
-    active_weight_type: Optional[ActiveWeightType] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    return_type: ReturnType | None = None
+    refresh_interval: RefreshInterval | None = None
+    active_weight_type: ActiveWeightType | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PCOPortfolioParameters(Base):
-    base_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    local_currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    fund_calendar: Optional[str] = field(default=None, metadata=field_metadata)
-    calculation_currency: Optional[PCOCurrencyType] = field(default=None, metadata=field_metadata)
-    hedge_settlement_interval: Optional[tuple[PCOParameterValues, ...]] = field(default=None, metadata=field_metadata)
-    hedge_settlement_day: Optional[tuple[PCOParameterValues, ...]] = field(default=None, metadata=field_metadata)
-    roll_horizon: Optional[tuple[PCOParameterValues, ...]] = field(default=None, metadata=field_metadata)
-    roll_split_days: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    pnl_currency: Optional[tuple[PCOParameterValues, ...]] = field(default=None, metadata=field_metadata)
-    nav_publication_period: Optional[tuple[PCOParameterValues, ...]] = field(default=None, metadata=field_metadata)
-    roll_date_zero_threshold: Optional[bool] = field(default=None, metadata=field_metadata)
-    unrealised_mark_to_market: Optional[PCOUnrealisedMarkToMarket] = field(default=None, metadata=field_metadata)
-    target_deviation: Optional[tuple[PCOTargetDeviation, ...]] = field(default=None, metadata=field_metadata)
-    cash_balances: Optional[tuple[PCOCashBalance, ...]] = field(default=None, metadata=field_metadata)
-    exposure: Optional[PCOExposure] = field(default=None, metadata=field_metadata)
-    pco_share_class: Optional[PCOShareClass] = field(default=None, metadata=field_metadata)
-    settlements: Optional[tuple[PCOSettlements, ...]] = field(default=None, metadata=field_metadata)
-    show_cash: Optional[bool] = field(default=None, metadata=field_metadata)
-    show_exposure: Optional[bool] = field(default=None, metadata=field_metadata)
-    enable_rfq: Optional[bool] = field(default=None, metadata=config(field_name='enableRFQ', exclude=exclude_none))
-    hrr_enabled: Optional[bool] = field(default=None, metadata=field_metadata)
-    ccys_enabled_for_deliverable: Optional[tuple[Currency, ...]] = field(default=None, metadata=field_metadata)
-    fixing_descriptions: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    pco_origin: Optional[PCOOrigin] = field(default=None, metadata=field_metadata)
-    version: Optional[str] = field(default=None, metadata=field_metadata)
-    trades: Optional[tuple[PCOTrade, ...]] = field(default=None, metadata=field_metadata)
-    investment_ratio: Optional[str] = field(default=None, metadata=field_metadata)
-    roll_currency: Optional[tuple[PCOParameterValues, ...]] = field(default=None, metadata=field_metadata)
-    param_version: Optional[str] = field(default=None, metadata=field_metadata)
-    security_breakdown: Optional[PCOSecurityBreakdown] = field(default=None, metadata=field_metadata)
-    security_level_hedging_data: Optional[tuple[PCOSecurityLevelHedgingData, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    base_currency: Currency | None = None
+    local_currency: Currency | None = None
+    fund_calendar: str | None = None
+    calculation_currency: PCOCurrencyType | None = None
+    hedge_settlement_interval: tuple[PCOParameterValues | None, ...] | None = None
+    hedge_settlement_day: tuple[PCOParameterValues | None, ...] | None = None
+    roll_horizon: tuple[PCOParameterValues | None, ...] | None = None
+    roll_split_days: tuple[str | None, ...] | None = None
+    pnl_currency: tuple[PCOParameterValues | None, ...] | None = None
+    nav_publication_period: tuple[PCOParameterValues | None, ...] | None = None
+    roll_date_zero_threshold: bool | None = None
+    unrealised_mark_to_market: PCOUnrealisedMarkToMarket | None = None
+    target_deviation: tuple[PCOTargetDeviation | None, ...] | None = None
+    cash_balances: tuple[PCOCashBalance | None, ...] | None = None
+    exposure: PCOExposure | None = None
+    pco_share_class: PCOShareClass | None = None
+    settlements: tuple[PCOSettlements | None, ...] | None = None
+    show_cash: bool | None = None
+    show_exposure: bool | None = None
+    enable_rfq: bool | None = renamed('enableRFQ')
+    hrr_enabled: bool | None = None
+    display_group_name: str | None = None
+    ccys_enabled_for_deliverable: tuple[Currency | None, ...] | None = None
+    fixing_descriptions: tuple[str | None, ...] | None = None
+    pco_origin: PCOOrigin | None = None
+    version: str | None = None
+    trades: tuple[PCOTrade | None, ...] | None = None
+    investment_ratio: str | None = None
+    roll_currency: tuple[PCOParameterValues | None, ...] | None = None
+    param_version: str | None = None
+    security_breakdown: PCOSecurityBreakdown | None = None
+    security_level_hedging_data: tuple[PCOSecurityLevelHedgingData | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Portfolio(Base):
-    currency: Currency = field(default=None, metadata=field_metadata)
-    name: str = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    identifiers: Optional[tuple[Identifier, ...]] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    report_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    scenario_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    short_name: Optional[str] = field(default=None, metadata=field_metadata)
-    underlying_portfolio_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    type_: Optional[PortfolioType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    parameters: Optional[Union[CreditPreTradePortfolioParameters, GRDBPortfolioParameters, LiquidityRequest, PCOPortfolioParameters, TemporalPortfolioParameters, tuple[SecDbBookDetail, ...]]] = field(default=None, metadata=field_metadata)
-    aum_source: Optional[RiskAumSource] = field(default=None, metadata=field_metadata)
-    tag_name_hierarchy: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    currency: Currency | None = None
+    name: str | None = None
+    id_: str | None = renamed('id')
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    description: str | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    identifiers: tuple[Identifier | None, ...] | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    owner_id: str | None = None
+    report_ids: tuple[str | None, ...] | None = None
+    scenario_ids: tuple[str | None, ...] | None = None
+    short_name: str | None = None
+    underlying_portfolio_ids: tuple[str | None, ...] | None = None
+    tags: tuple[str | None, ...] | None = None
+    type_: PortfolioType | None = renamed('type')
+    parameters: CreditPreTradePortfolioParameters | GRDBPortfolioParameters | LiquidityRequest | PCOPortfolioParameters | TemporalPortfolioParameters | tuple[SecDbBookDetail | None, ...] | None = None
+    aum_source: RiskAumSource | None = None
+    tag_name_hierarchy: tuple[str | None, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PortfolioTree(Base):
-    tag_name: Optional[str] = field(default=None, metadata=field_metadata)
-    tag_value: Optional[str] = field(default=None, metadata=field_metadata)
-    leaf_tag_name: Optional[str] = field(default=None, metadata=field_metadata)
-    reports: Optional[tuple[Report, ...]] = field(default=None, metadata=field_metadata)
-    sub_portfolios: Optional[tuple['PortfolioTree', ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    tag_name: str | None = None
+    tag_value: str | None = None
+    leaf_tag_name: str | None = None
+    reports: tuple[Report | None, ...] | None = None
+    sub_portfolios: tuple[PortfolioTree | None, ...] | None = None
+    name: str | None = name_field()

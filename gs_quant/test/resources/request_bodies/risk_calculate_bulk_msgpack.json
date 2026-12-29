@@ -52,8 +52,8 @@
             "swap"
           ],
           "quantity": [
-            "int",
-            1
+            "float",
+            1.0
           ]
         },
         {
@@ -79,8 +79,8 @@
               "European"
             ],
             "numberOfOptions": [
-              "int",
-              10
+              "float",
+              10.0
             ],
             "premium": [
               "float",
@@ -100,8 +100,8 @@
             "spx_call"
           ],
           "quantity": [
-            "int",
-            1
+            "float",
+            1.0
           ]
         }
       ],
@@ -276,8 +276,8 @@
             "swap"
           ],
           "quantity": [
-            "int",
-            1
+            "float",
+            1.0
           ]
         },
         {
@@ -303,8 +303,8 @@
               "European"
             ],
             "numberOfOptions": [
-              "int",
-              10
+              "float",
+              10.0
             ],
             "premium": [
               "float",
@@ -324,8 +324,8 @@
             "spx_call"
           ],
           "quantity": [
-            "int",
-            1
+            "float",
+            1.0
           ]
         }
       ],

@@ -15,4 +15,3 @@ under the License.
 """
 
 from gs_quant.target.workflow_quote import *  # noqa
-from .workflow import *  # noqa

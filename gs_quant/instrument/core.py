@@ -21,11 +21,9 @@ import warnings
 from copy import deepcopy
 from typing import Iterable, Optional, Union
 
-from dataclasses_json import global_config
-
 from gs_quant.api.gs.parser import GsParserApi
 from gs_quant.api.gs.risk import GsRiskApi
-from gs_quant.base import InstrumentBase, Priceable, Scenario, get_enum_value
+from gs_quant.base import InstrumentBase, Scenario, _expect_mapping, _tag
 from gs_quant.common import AssetClass, AssetType, MultiScenario, RiskMeasure, XRef
 from gs_quant.markets import HistoricalPricingContext, MarketDataCoordinate, PricingContext
 from gs_quant.priceable import PriceableImpl
@@ -41,31 +39,15 @@ from gs_quant.risk.results import ErrorValue, MultipleRiskMeasureFuture, Multipl
 _logger = logging.getLogger(__name__)
 
 
+_SECURITY_TYPES = (None, '', 'Security')
+
+
 class Instrument(PriceableImpl, InstrumentBase):
     PROVIDER = GsRiskApi
-    __instrument_mappings = {}
+    _discriminator = {'asset_class': 'assetClass', 'type_': 'type'}
 
     def __repr__(self):
         return f'{self.__class__.__name__}{"(" + self.name + ")" if self.name else ""}'
-
-    @classmethod
-    def __asset_class_and_type_to_instrument(cls):
-        if not cls.__instrument_mappings:
-            import gs_quant.target.instrument as instrument_  # noqa
-
-            instrument_classes = [
-                c
-                for _, c in inspect.getmembers(instrument_, inspect.isclass)
-                if issubclass(c, Instrument) and c is not Instrument
-            ]
-
-            cls.__instrument_mappings[(AssetClass.Cash, AssetType.Currency)] = instrument_.Forward
-
-            for clazz in instrument_classes:
-                instrument = clazz.default_instance()
-                cls.__instrument_mappings[(instrument.asset_class, instrument.type)] = clazz
-
-        return cls.__instrument_mappings
 
     @property
     def provider(self):
@@ -214,38 +196,39 @@ class Instrument(PriceableImpl, InstrumentBase):
         return future if self._return_future else future.result()
 
     @classmethod
-    def from_dict(cls, values: dict):
+    def from_dict(cls, values: dict, infer_missing: bool = False):
+        if isinstance(values, cls) or not cls._is_family_base():
+            return super().from_dict(values)
         if not values:
-            return
+            return None
+        _expect_mapping(cls, values)
 
-        instrument = cls if hasattr(cls, 'asset_class') else None
-        if instrument is None:
-            builder_type = values.get('$type') or values.get('builder', values.get('defn', {})).get('$type')
-            values_used = values.get('builder', values.get('defn', values))
-            if builder_type:
-                from gs_quant_internal.base import decode_quill_value
+        envelope = values.get('builder', values.get('defn', values))
+        if values.get('$type') or envelope.get('$type'):
+            from gs_quant_internal.base import decode_quill_value
 
-                return decode_quill_value(values_used)
+            return decode_quill_value(envelope)
 
-            asset_class_field = next((f for f in ('asset_class', 'assetClass') if f in values), None)
-            if not asset_class_field:
-                raise ValueError('assetClass/asset_class not specified')
-            if 'type' not in values:
-                raise ValueError('type not specified')
+        asset_class_key = next((k for k in ('asset_class', 'assetClass') if k in values), None)
+        if asset_class_key is None:
+            raise ValueError('assetClass/asset_class not specified')
+        if 'type' not in values:
+            raise ValueError('type not specified')
 
-            asset_type = values.pop('type')
-            asset_class = values.pop(asset_class_field)
-            security_types = (None, '', 'Security')
-            default_type = Security if asset_type in security_types and asset_class in security_types else None
+        asset_class, asset_type = values[asset_class_key], values['type']
+        if asset_class in _SECURITY_TYPES and asset_type in _SECURITY_TYPES:
+            return Security.from_dict(values)
 
-            instrument = Instrument.__asset_class_and_type_to_instrument().get(
-                (get_enum_value(AssetClass, asset_class), get_enum_value(AssetType, asset_type)), default_type
-            )
+        # gs_quant.instrument lacks the generated classes when gs_quant.target.instrument was imported first
+        from gs_quant.target.instrument import Forward  # noqa: TID251
 
-            if instrument is None:
-                raise ValueError('unable to build instrument')
-
-        return instrument.from_dict(values)
+        key = (_tag(asset_class), _tag(asset_type))
+        if key == (_tag(AssetClass.Cash), _tag(AssetType.Currency)):
+            return Forward.from_dict(values)
+        member = cls._members().get(key)
+        if member is None:
+            raise ValueError('unable to build instrument')
+        return member.from_dict(values)
 
     @classmethod
     def from_quick_entry(cls, text: str, asset_class: Optional[AssetClass] = None):
@@ -253,7 +236,7 @@ class Instrument(PriceableImpl, InstrumentBase):
             try:
                 inst = cls.default_instance()
                 asset_class = inst.asset_class
-            except AttributeError:
+            except (AttributeError, TypeError):
                 pass
 
         if not asset_class:
@@ -266,7 +249,7 @@ class Instrument(PriceableImpl, InstrumentBase):
             instrument = GsParserApi.get_instrument_from_text_asset_class(text, asset_class.value)
         try:
             return cls.from_dict(instrument)
-        except AttributeError:
+        except (AttributeError, TypeError):
             raise ValueError('Invalid instrument specification')
 
     @classmethod
@@ -282,7 +265,7 @@ class Instrument(PriceableImpl, InstrumentBase):
 
             if not all(i.asset_class == asset_class and i.type == asset_type for i in instruments):
                 raise ValueError(f'Instrument(s) not all of type {cls.__name__}')
-        except AttributeError:
+        except (AttributeError, TypeError):
             pass
 
         return instruments
@@ -360,8 +343,12 @@ class Security(XRef, Instrument):
         self.quantity_ = quantity
 
     @classmethod
-    def from_dict(cls, env):
-        return cls(**{k: v for k, v in env.items() if k in inspect.signature(cls).parameters})
+    def from_dict(cls, env, infer_missing: bool = False):
+        if isinstance(env, cls):
+            return env
+        _expect_mapping(cls, env)
+        parameters = inspect.signature(cls.__init__).parameters
+        return cls(**{k: v for k, v in env.items() if k in parameters})
 
 
 def encode_instrument(instrument: Optional[Instrument]) -> Optional[dict]:
@@ -372,12 +359,3 @@ def encode_instrument(instrument: Optional[Instrument]) -> Optional[dict]:
 def encode_instruments(instruments: Optional[Iterable[Instrument]]) -> Optional[Iterable[Optional[dict]]]:
     if instruments is not None:
         return [encode_instrument(i) for i in instruments]
-
-
-global_config.decoders[Instrument] = Instrument.from_dict
-global_config.decoders[InstrumentBase] = Instrument.from_dict
-global_config.encoders[Instrument] = encode_instrument
-global_config.encoders[Priceable] = encode_instrument
-global_config.encoders[Optional[Priceable]] = encode_instrument
-global_config.encoders[Optional[Instrument]] = encode_instrument
-global_config.encoders[Optional[InstrumentBase]] = encode_instrument

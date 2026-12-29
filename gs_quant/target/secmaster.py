@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, DictLike, EnumBase, HashableMap, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime
 
 
 class SecMasterAssetType(EnumBase, Enum):    
@@ -88,7 +88,9 @@ class SecMasterAssetType(EnumBase, Enum):
     Singapore_DR = 'Singapore DR'
     To_Be_Announced = 'To Be Announced'
     Basket = 'Basket'
-    Physical_index_future_ = 'Physical index future.'    
+    Physical_index_future_ = 'Physical index future.'
+    Generic_Future = 'Generic Future'
+    Generic_Future_Series = 'Generic Future Series'    
 
 
 class SecMasterCorporateActionStatus(EnumBase, Enum):    
@@ -126,293 +128,255 @@ class SecMasterCorporateActionType(EnumBase, Enum):
     All = 'All'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FederatedGetRequestPathSchema(Base):
-    identifier: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    id_: Optional[tuple[str, ...]] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    asset_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    gsid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ticker: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    bbid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    bcid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ric: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rcic: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    cusip: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    cins: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    sedol: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    isin: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    gss: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    prime_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    type_: Optional[tuple[str, ...]] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    country_code: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    exchange: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    is_primary: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    limit: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    identifier: tuple[str, ...] | None = None
+    id_: tuple[str, ...] | None = renamed('id')
+    asset_id: tuple[str, ...] | None = None
+    gsid: tuple[str, ...] | None = None
+    ticker: tuple[str, ...] | None = None
+    bbid: tuple[str, ...] | None = None
+    bcid: tuple[str, ...] | None = None
+    ric: tuple[str, ...] | None = None
+    rcic: tuple[str, ...] | None = None
+    cusip: tuple[str, ...] | None = None
+    cins: tuple[str, ...] | None = None
+    sedol: tuple[str, ...] | None = None
+    isin: tuple[str, ...] | None = None
+    gss: tuple[str, ...] | None = None
+    prime_id: tuple[str, ...] | None = None
+    type_: tuple[str, ...] | None = renamed('type')
+    country_code: tuple[str, ...] | None = None
+    exchange: tuple[str, ...] | None = None
+    is_primary: tuple[str, ...] | None = None
+    effective_date: tuple[Date, ...] | None = None
+    limit: tuple[str, ...] | None = None
+    offset_key: tuple[str, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FederatedResponse(Base):
-    request_id: Optional[str] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[str] = field(default=None, metadata=field_metadata)
-    securities_master: Optional[DictBase] = field(default=None, metadata=config(field_name='SecuritiesMaster', exclude=exclude_none))
-    asset_service: Optional[DictBase] = field(default=None, metadata=config(field_name='AssetService', exclude=exclude_none))
-    error: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    request_id: str | None = None
+    offset_key: str | None = None
+    securities_master: DictLike | None = renamed('SecuritiesMaster')
+    asset_service: DictLike | None = renamed('AssetService')
+    error: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterCapEndpointResponse(Base):
-    asset_types_total: Optional[dict[str, float]] = field(default=None, metadata=field_metadata)
-    total_results: Optional[int] = field(default=None, metadata=field_metadata)
-    results: Optional[tuple[DictBase, ...]] = field(default=None, metadata=field_metadata)
-    as_of_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    request_id: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_types_total: HashableMap[str, float] | None = None
+    total_results: int | None = None
+    results: tuple[DictLike | None, ...] | None = None
+    as_of_time: DateTime | None = None
+    request_id: str | None = None
+    name: str | None = name_field()
 
 
 SecMasterIdentifiers = dict
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterRecord(Base):
-    recordid: Optional[float] = field(default=None, metadata=field_metadata)
-    action_type: Optional[str] = field(default=None, metadata=field_metadata)
-    instrument_value: Optional[float] = field(default=None, metadata=field_metadata)
-    data_value: Optional[float] = field(default=None, metadata=field_metadata)
-    term_type: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    recordid: float | None = None
+    action_type: str | None = None
+    instrument_value: float | None = None
+    data_value: float | None = None
+    term_type: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterResourceCompany(Base):
-    company_id: Optional[float] = field(default=None, metadata=field_metadata)
-    company_name: Optional[str] = field(default=None, metadata=field_metadata)
-    identifiers: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    issuer_id: Optional[str] = field(default=None, metadata=field_metadata)
+    company_id: float | None = None
+    company_name: str | None = None
+    identifiers: DictLike | None = None
+    name: str | None = None
+    issuer_id: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterTemporalCompany(Base):
-    gs_company_id: str = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
+    gs_company_id: str | None = None
+    id_: str | None = renamed('id')
+    start_date: Date | None = None
+    end_date: Date | None = None
+    name: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ExchangeGetRequestPathSchema(Base):
-    gs_exchange_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    mic: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    operating_mic: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ric_suffix_code: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ric_exchange_code: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    bbg_exchange_code: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    country: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    fields: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    as_of_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    limit: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    offset: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    gs_exchange_id: tuple[str, ...] | None = None
+    mic: tuple[str, ...] | None = None
+    operating_mic: tuple[str, ...] | None = None
+    ric_suffix_code: tuple[str, ...] | None = None
+    ric_exchange_code: tuple[str, ...] | None = None
+    bbg_exchange_code: tuple[str, ...] | None = None
+    name: tuple[str, ...] | None = None
+    country: tuple[str, ...] | None = None
+    fields: tuple[str, ...] | None = None
+    as_of_date: tuple[Date, ...] | None = None
+    limit: tuple[str, ...] | None = None
+    offset: tuple[str, ...] | None = None
+    offset_key: tuple[str, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterCorporateAction(Base):
-    actionid: Optional[str] = field(default=None, metadata=field_metadata)
-    eventid: Optional[str] = field(default=None, metadata=field_metadata)
-    gsid: Optional[str] = field(default=None, metadata=field_metadata)
-    event_type: Optional[SecMasterCorporateActionType] = field(default=None, metadata=field_metadata)
-    announce_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    multiplicative_adjust: Optional[float] = field(default=None, metadata=field_metadata)
-    additive_adjust: Optional[float] = field(default=None, metadata=field_metadata)
-    event_status: Optional[SecMasterCorporateActionStatus] = field(default=None, metadata=field_metadata)
-    records: Optional[tuple[SecMasterRecord, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    actionid: str | None = None
+    eventid: str | None = None
+    gsid: str | None = None
+    event_type: SecMasterCorporateActionType | None = None
+    announce_date: Date | None = None
+    effective_date: Date | None = None
+    multiplicative_adjust: float | None = None
+    additive_adjust: float | None = None
+    event_status: SecMasterCorporateActionStatus | None = None
+    records: tuple[SecMasterRecord | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterExchange(Base):
-    gs_exchange_id: str = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    country: Optional[str] = field(default=None, metadata=field_metadata)
-    timezone: Optional[str] = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    identifiers: Optional[SecMasterIdentifiers] = field(default=None, metadata=field_metadata)
+    gs_exchange_id: str | None = None
+    id_: str | None = renamed('id')
+    name: str | None = None
+    country: str | None = None
+    timezone: str | None = None
+    type_: str | None = renamed('type')
+    identifiers: SecMasterIdentifiers | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterGetActionsRequestPathSchema(Base):
-    event_type: Optional[tuple[SecMasterCorporateActionType, ...]] = field(default=None, metadata=field_metadata)
-    event_status: Optional[tuple[SecMasterCorporateActionStatus, ...]] = field(default=None, metadata=field_metadata)
-    gsid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    event_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    corp_action_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    as_of_time: Optional[tuple[datetime.datetime, ...]] = field(default=None, metadata=field_metadata)
-    effective_date_from: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    effective_date_to: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    limit: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    event_type: tuple[SecMasterCorporateActionType, ...] | None = None
+    event_status: tuple[SecMasterCorporateActionStatus, ...] | None = None
+    gsid: tuple[str, ...] | None = None
+    event_id: tuple[str, ...] | None = None
+    corp_action_id: tuple[str, ...] | None = None
+    effective_date: tuple[Date, ...] | None = None
+    as_of_time: tuple[DateTime, ...] | None = None
+    effective_date_from: tuple[Date, ...] | None = None
+    effective_date_to: tuple[Date, ...] | None = None
+    offset_key: tuple[str, ...] | None = None
+    limit: tuple[str, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterGetCapitalStructureRequestPathSchema(Base):
-    issuer_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    type_: Optional[tuple[str, ...]] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    as_of_time: Optional[tuple[datetime.datetime, ...]] = field(default=None, metadata=field_metadata)
-    is_primary: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    limit: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    issuer_id: tuple[str, ...] | None = None
+    type_: tuple[str, ...] | None = renamed('type')
+    as_of_time: tuple[DateTime, ...] | None = None
+    is_primary: tuple[str, ...] | None = None
+    effective_date: tuple[Date, ...] | None = None
+    limit: tuple[str, ...] | None = None
+    offset_key: tuple[str, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterGetRequestPathSchema(Base):
-    identifier: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    gsid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ticker: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    bbg: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    bbid: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ric: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    rcic: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    cusip: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    cins: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    sedol: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    isin: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    gss: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    prime_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    barra_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    axioma_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    type_: Optional[tuple[SecMasterAssetType, ...]] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    country_code: Optional[tuple[CountryCode, ...]] = field(default=None, metadata=field_metadata)
-    is_primary: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    all_listings: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    effective_date: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    as_of_time: Optional[tuple[datetime.datetime, ...]] = field(default=None, metadata=field_metadata)
-    limit: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    identifier: tuple[str, ...] | None = None
+    gsid: tuple[str, ...] | None = None
+    ticker: tuple[str, ...] | None = None
+    bbg: tuple[str, ...] | None = None
+    bbid: tuple[str, ...] | None = None
+    ric: tuple[str, ...] | None = None
+    rcic: tuple[str, ...] | None = None
+    cusip: tuple[str, ...] | None = None
+    cins: tuple[str, ...] | None = None
+    sedol: tuple[str, ...] | None = None
+    isin: tuple[str, ...] | None = None
+    gss: tuple[str, ...] | None = None
+    prime_id: tuple[str, ...] | None = None
+    barra_id: tuple[str, ...] | None = None
+    axioma_id: tuple[str, ...] | None = None
+    type_: tuple[SecMasterAssetType, ...] | None = renamed('type')
+    country_code: tuple[CountryCode, ...] | None = None
+    is_primary: tuple[str, ...] | None = None
+    all_listings: tuple[str, ...] | None = None
+    effective_date: tuple[Date, ...] | None = None
+    as_of_time: tuple[DateTime, ...] | None = None
+    limit: tuple[str, ...] | None = None
+    offset_key: tuple[str, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterResourceExchange(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    identifiers: Optional[SecMasterIdentifiers] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    identifiers: SecMasterIdentifiers | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterResourceProduct(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    identifiers: Optional[SecMasterIdentifiers] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    identifiers: SecMasterIdentifiers | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterTemporalProduct(Base):
-    gsid: str = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    country: Optional[str] = field(default=None, metadata=field_metadata)
-    primary_exchange_id: Optional[str] = field(default=None, metadata=field_metadata)
-    type_: Optional[SecMasterAssetType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    subtype: Optional[str] = field(default=None, metadata=field_metadata)
-    source: Optional[str] = field(default=None, metadata=field_metadata)
-    flag: Optional[bool] = field(default=None, metadata=field_metadata)
-    update_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
+    gsid: str | None = None
+    id_: str | None = renamed('id')
+    start_date: Date | None = None
+    end_date: Date | None = None
+    name: str | None = None
+    country: str | None = None
+    primary_exchange_id: str | None = None
+    type_: SecMasterAssetType | None = renamed('type')
+    subtype: str | None = None
+    source: str | None = None
+    flag: bool | None = None
+    update_time: DateTime | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterAsset(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    effective_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(default=None, metadata=field_metadata)
-    type_: Optional[SecMasterAssetType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    product: Optional[SecMasterResourceProduct] = field(default=None, metadata=field_metadata)
-    exchange: Optional[SecMasterResourceExchange] = field(default=None, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    company: Optional[SecMasterResourceCompany] = field(default=None, metadata=field_metadata)
-    issuer: Optional[SecMasterResourceCompany] = field(default=None, metadata=field_metadata)
-    classifications: Optional[AssetClassifications] = field(default=None, metadata=field_metadata)
-    identifiers: Optional[SecMasterIdentifiers] = field(default=None, metadata=field_metadata)
-    active_listing: Optional[bool] = field(default=None, metadata=field_metadata)
-    last_active_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    effective_date: Date | None = None
+    start_date: Date | None = None
+    name: str | None = None
+    asset_class: AssetClass | None = None
+    type_: SecMasterAssetType | None = renamed('type')
+    product: SecMasterResourceProduct | None = None
+    exchange: SecMasterResourceExchange | None = None
+    currency: str | None = None
+    company: SecMasterResourceCompany | None = None
+    issuer: SecMasterResourceCompany | None = None
+    classifications: AssetClassifications | None = None
+    identifiers: SecMasterIdentifiers | None = None
+    active_listing: bool | None = None
+    last_active_date: Date | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterResponseActions(Base):
-    results: Optional[tuple[SecMasterCorporateAction, ...]] = field(default=None, metadata=field_metadata)
-    total_results: Optional[float] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    results: tuple[SecMasterCorporateAction | None, ...] | None = None
+    total_results: float | None = None
+    offset_key: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterResponseMulti(Base):
-    request_id: Optional[str] = field(default=None, metadata=field_metadata)
-    results: Optional[tuple[Union[SecMasterExchange, SecMasterTemporalCompany, SecMasterTemporalProduct], ...]] = field(default=None, metadata=field_metadata)
-    total_results: Optional[float] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[str] = field(default=None, metadata=field_metadata)
-    limit: Optional[int] = field(default=None, metadata=field_metadata)
-    offset: Optional[int] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    request_id: str | None = None
+    results: tuple[SecMasterExchange | SecMasterTemporalCompany | SecMasterTemporalProduct | None, ...] | None = None
+    total_results: float | None = None
+    offset_key: str | None = None
+    limit: int | None = None
+    offset: int | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SecMasterResponseAssets(Base):
-    results: Optional[tuple[SecMasterAsset, ...]] = field(default=None, metadata=field_metadata)
-    total_results: Optional[float] = field(default=None, metadata=field_metadata)
-    offset_key: Optional[str] = field(default=None, metadata=field_metadata)
-    limit: Optional[int] = field(default=None, metadata=field_metadata)
-    offset: Optional[int] = field(default=None, metadata=field_metadata)
-    update_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    results: tuple[SecMasterAsset | None, ...] | None = None
+    total_results: float | None = None
+    offset_key: str | None = None
+    limit: int | None = None
+    offset: int | None = None
+    update_time: DateTime | None = None
+    name: str | None = name_field()

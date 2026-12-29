@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, DictLike, EnumBase, HashableMap, StaticUnion, gs_dataclass, name_field, renamed, static
+from gs_quant.json_convertors import Date, DateTime, FloatOrStr
 
 
 class BacktestRiskMeasureType(EnumBase, Enum):    
@@ -100,590 +100,482 @@ class FlowVolBacktestMeasure(EnumBase, Enum):
     NAV = 'NAV'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestComparison(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    correlation: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    correlation: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestRebalanceParameters(Base):
-    frequency_period: Optional[str] = field(default=None, metadata=field_metadata)
-    frequency: Optional[int] = field(default=None, metadata=field_metadata)
-    day_of_week: Optional[str] = field(default=None, metadata=field_metadata)
-    day_of_month: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    frequency_period: str | None = None
+    frequency: int | None = None
+    day_of_week: str | None = None
+    day_of_month: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestSignalSeriesItem(Base):
-    date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    value: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    date: Date | None = None
+    value: bool | None = None
+    name: str | None = name_field()
 
 
-BacktestStrategySignal = dict[str, float]
+BacktestStrategySignal = HashableMap[str, float]
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestStrategyTransactionCostModelFixed(Base):
-    cost: float = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='FixedCostModel', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    cost: float | None = None
+    type_: str | None = static('FixedCostModel', alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestStrategyTransactionCostModelScaled(Base):
-    scaling_level: float = field(default=None, metadata=field_metadata)
-    scaling_quantity_type: str = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='ScaledCostModel', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    scaling_level: float | None = None
+    scaling_quantity_type: str | None = None
+    type_: str | None = static('ScaledCostModel', alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BaseIndexRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BuySellRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DeltaHedgeParameters(Base):
-    frequency: str = field(default=None, metadata=field_metadata)
-    fixing_time: Optional[str] = field(default=None, metadata=field_metadata)
-    notional: Optional[float] = field(default=None, metadata=field_metadata)
-    delta_type: Optional[str] = field(init=False, default='BlackScholes', metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    frequency: str | None = None
+    fixing_time: str | None = None
+    notional: float | None = None
+    delta_type: str | None = static('BlackScholes')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DeltaHedgingParameters(Base):
-    enabled: bool = field(default=None, metadata=field_metadata)
-    frequency: str = field(default=None, metadata=field_metadata)
-    fixing_time: str = field(default=None, metadata=field_metadata)
-    notional_percentage: float = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    enabled: bool | None = None
+    frequency: str | None = None
+    fixing_time: str | None = None
+    notional_percentage: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EnhancedBetaUnderlier(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    month_add: Optional[float] = field(default=None, metadata=field_metadata)
-    valid_months: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    is_included: Optional[bool] = field(default=None, metadata=field_metadata)
-    weight_scale: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    month_add: float | None = None
+    valid_months: tuple[str | None, ...] | None = None
+    is_included: bool | None = None
+    weight_scale: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EnhancedBetaUnderlierRefData(Base):
-    asset_id: Optional[str] = field(default=None, metadata=field_metadata)
-    valid_months: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    current: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    valid_months: tuple[str | None, ...] | None = None
+    current: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EntityCorrelation(Base):
-    primary_id: Optional[str] = field(default=None, metadata=field_metadata)
-    secondary_id: Optional[str] = field(default=None, metadata=field_metadata)
-    correlation: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    primary_id: str | None = None
+    secondary_id: str | None = None
+    correlation: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ExpirationRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FixingTimeRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FrequencyRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HistoricalUnderlier(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    weight: Optional[float] = field(default=None, metadata=field_metadata)
-    date: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    weight: float | None = None
+    date: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class LookBackPeriodRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class NotionalPercentageRefData(Base):
-    default: Optional[float] = field(default=None, metadata=field_metadata)
-    min_: Optional[float] = field(default=None, metadata=config(field_name='min', exclude=exclude_none))
-    max_: Optional[float] = field(default=None, metadata=config(field_name='max', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: float | None = None
+    min_: float | None = renamed('min')
+    max_: float | None = renamed('max')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class OptionStrikeTypeRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class OptionTypeRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ScalingMethodRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class StrikeRefData(Base):
-    default: Optional[float] = field(default=None, metadata=field_metadata)
-    min_: Optional[float] = field(default=None, metadata=config(field_name='min', exclude=exclude_none))
-    max_: Optional[float] = field(default=None, metadata=config(field_name='max', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: float | None = None
+    min_: float | None = renamed('min')
+    max_: float | None = renamed('max')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class TradeInMethodRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class TradeInTimeRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class VolatilityWeightedWeightingModifier(Base):
-    em_aalpha: Optional[float] = field(default=None, metadata=config(field_name='EMAalpha', exclude=exclude_none))
-    look_back_period: Optional[str] = field(default=None, metadata=field_metadata)
-    use_log_return: Optional[bool] = field(default=False, metadata=field_metadata)
-    name: Optional[str] = field(init=False, default='Volatility Weighted', metadata=field_metadata)
+    em_aalpha: float | None = renamed('EMAalpha')
+    look_back_period: str | None = None
+    use_log_return: bool | None = False
+    name: str | None = static('Volatility Weighted')
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class VolatilityWeightedWeightingModifierRefData(Base):
-    em_aalpha: Optional[DictBase] = field(default=None, metadata=config(field_name='EMAalpha', exclude=exclude_none))
-    look_back_period: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    em_aalpha: DictLike | None = renamed('EMAalpha')
+    look_back_period: DictLike | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestStrategyUnderlierHedge(Base):
-    risk_details: DeltaHedgeParameters = field(default=None, metadata=field_metadata)
-    quantity_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    risk_details: DeltaHedgeParameters | None = None
+    quantity_percentage: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BasketBacktestParameters(Base):
-    underliers: tuple[Union[float, str], ...] = field(default=None, metadata=field_metadata)
-    rebalance_parameters: Optional[BacktestRebalanceParameters] = field(default=None, metadata=field_metadata)
-    weighting_modifiers: Optional[tuple[VolatilityWeightedWeightingModifier, ...]] = field(default=None, metadata=field_metadata)
-    weighting_strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underliers: tuple[FloatOrStr | None, ...] | None = None
+    rebalance_parameters: BacktestRebalanceParameters | None = None
+    weighting_modifiers: tuple[VolatilityWeightedWeightingModifier | None, ...] | None = None
+    weighting_strategy: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class CurrencyRefData(Base):
-    default: Optional[Currency] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[Currency, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: Currency | None = None
+    enum: tuple[Currency | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DeltaHedgingRefData(Base):
-    fixing_time: Optional[FixingTimeRefData] = field(default=None, metadata=field_metadata)
-    frequency: Optional[FrequencyRefData] = field(default=None, metadata=field_metadata)
-    notional_percentage: Optional[NotionalPercentageRefData] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    fixing_time: FixingTimeRefData | None = None
+    frequency: FrequencyRefData | None = None
+    notional_percentage: NotionalPercentageRefData | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EnhancedBetaBacktestParameters(Base):
-    underliers: tuple[EnhancedBetaUnderlier, ...] = field(default=None, metadata=field_metadata)
-    roll_start: float = field(default=None, metadata=field_metadata)
-    roll_end: float = field(default=None, metadata=field_metadata)
-    base_index: str = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underliers: tuple[EnhancedBetaUnderlier | None, ...] | None = None
+    roll_start: float | None = None
+    roll_end: float | None = None
+    base_index: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ISelectBacktestParameters(Base):
-    max_leverage: float = field(default=None, metadata=field_metadata)
-    underliers: tuple[HistoricalUnderlier, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    max_leverage: float | None = None
+    underliers: tuple[HistoricalUnderlier | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class OptionBacktestUnderlier(Base):
-    buy_sell: str = field(default=None, metadata=field_metadata)
-    expiration: str = field(default=None, metadata=field_metadata)
-    option_type: str = field(default=None, metadata=field_metadata)
-    option_strike_type: str = field(default=None, metadata=field_metadata)
-    strike: float = field(default=None, metadata=field_metadata)
-    underlying_asset_id: str = field(default=None, metadata=field_metadata)
-    notional_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    delta_hedging: Optional[DeltaHedgingParameters] = field(default=None, metadata=field_metadata)
-    trade_in_time: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: str | None = None
+    expiration: str | None = None
+    option_type: str | None = None
+    option_strike_type: str | None = None
+    strike: float | None = None
+    underlying_asset_id: str | None = None
+    notional_percentage: float | None = None
+    delta_hedging: DeltaHedgingParameters | None = None
+    trade_in_time: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PerformanceRange(Base):
-    horizon: Optional[str] = field(default=None, metadata=field_metadata)
-    stats: Optional[PerformanceStats] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    horizon: str | None = None
+    stats: PerformanceStats | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class UnderlyingAssetIdDataRefData(Base):
-    asset_id: Optional[str] = field(default=None, metadata=field_metadata)
-    fixing_time: Optional[FixingTimeRefData] = field(default=None, metadata=field_metadata)
-    frequency: Optional[FrequencyRefData] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    fixing_time: FixingTimeRefData | None = None
+    frequency: FrequencyRefData | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestPerformanceDecomposition(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    performance: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    stats: Optional[PerformanceStats] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    performance: tuple[FieldValueMap | None, ...] | None = None
+    stats: PerformanceStats | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestRisk(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    timeseries: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    timeseries: tuple[FieldValueMap | None, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestRiskPosition(Base):
-    instrument: DictBase = field(default=None, metadata=field_metadata)
-    quantity: Optional[float] = field(default=None, metadata=field_metadata)
-    market_model: Optional[EquityMarketModel] = field(default=None, metadata=field_metadata)
-    expiry_date_mode: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    instrument: DictLike | None = None
+    quantity: float | None = None
+    market_model: EquityMarketModel | None = None
+    expiry_date_mode: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestStrategyTransactionCostModelAggregate(Base):
-    models: tuple[Union[BacktestStrategyTransactionCostModelFixed, BacktestStrategyTransactionCostModelScaled], ...] = field(default=None, metadata=field_metadata)
-    aggregation_type: str = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='AggregateCostModel', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    models: tuple[StaticUnion[BacktestStrategyTransactionCostModelFixed | BacktestStrategyTransactionCostModelScaled] | None, ...] | None = None
+    aggregation_type: str | None = None
+    type_: str | None = static('AggregateCostModel', alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestStrategyTransactionCost(Base):
-    entry: Optional[Union[BacktestStrategyTransactionCostModelAggregate, BacktestStrategyTransactionCostModelFixed, BacktestStrategyTransactionCostModelScaled]] = field(default=None, metadata=field_metadata)
-    exit_: Optional[Union[BacktestStrategyTransactionCostModelAggregate, BacktestStrategyTransactionCostModelFixed, BacktestStrategyTransactionCostModelScaled]] = field(default=None, metadata=config(field_name='exit', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    entry: StaticUnion[BacktestStrategyTransactionCostModelAggregate | BacktestStrategyTransactionCostModelFixed | BacktestStrategyTransactionCostModelScaled] | None = None
+    exit_: StaticUnion[BacktestStrategyTransactionCostModelAggregate | BacktestStrategyTransactionCostModelFixed | BacktestStrategyTransactionCostModelScaled] | None = renamed('exit')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestTradingParameters(Base):
-    quantity_type: Optional[BacktestTradingQuantityType] = field(default=None, metadata=field_metadata)
-    quantity: Optional[Union[BacktestStrategySignal, float]] = field(default=None, metadata=field_metadata)
-    trade_in_method: Optional[str] = field(default=None, metadata=field_metadata)
-    roll_frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    roll_date_mode: Optional[str] = field(default=None, metadata=field_metadata)
-    scaling_method: Optional[str] = field(default=None, metadata=field_metadata)
-    trade_in_signals: Optional[tuple[BacktestSignalSeriesItem, ...]] = field(default=None, metadata=field_metadata)
-    trade_out_signals: Optional[tuple[BacktestSignalSeriesItem, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    quantity_type: BacktestTradingQuantityType | None = None
+    quantity: BacktestStrategySignal | float | None = None
+    trade_in_method: str | None = None
+    roll_frequency: str | None = None
+    roll_date_mode: str | None = None
+    scaling_method: str | None = None
+    trade_in_signals: tuple[BacktestSignalSeriesItem | None, ...] | None = None
+    trade_out_signals: tuple[BacktestSignalSeriesItem | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BasketBacktestRefData(Base):
-    currency: Optional[CurrencyRefData] = field(default=None, metadata=field_metadata)
-    look_back_period: Optional[LookBackPeriodRefData] = field(default=None, metadata=field_metadata)
-    weighting_strategy: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    weighting_modifiers: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    currency: CurrencyRefData | None = None
+    look_back_period: LookBackPeriodRefData | None = None
+    weighting_strategy: DictLike | None = None
+    weighting_modifiers: DictLike | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ComparisonBacktestResult(Base):
-    stats: Optional[PerformanceStats] = field(default=None, metadata=field_metadata)
-    performance: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    stats: PerformanceStats | None = None
+    performance: tuple[FieldValueMap | None, ...] | None = None
+    id_: str | None = renamed('id')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EnhancedBetaRefData(Base):
-    look_back_period: Optional[LookBackPeriodRefData] = field(default=None, metadata=field_metadata)
-    currency: Optional[CurrencyRefData] = field(default=None, metadata=field_metadata)
-    base_index: Optional[BaseIndexRefData] = field(default=None, metadata=field_metadata)
-    MASJ8W49Y02X9CGS: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    MAAHST8JED9B607H: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    look_back_period: LookBackPeriodRefData | None = None
+    currency: CurrencyRefData | None = None
+    base_index: BaseIndexRefData | None = None
+    MASJ8W49Y02X9CGS: DictLike | None = renamed('MASJ8W49Y02X9CGS')
+    MAAHST8JED9B607H: DictLike | None = renamed('MAAHST8JED9B607H')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class UnderlyingAssetIdRefData(Base):
-    default: Optional[str] = field(default=None, metadata=field_metadata)
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    data: Optional[tuple[UnderlyingAssetIdDataRefData, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    default: str | None = None
+    enum: tuple[str | None, ...] | None = None
+    data: tuple[UnderlyingAssetIdDataRefData | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class VolatilityBacktestParameters(Base):
-    underliers: tuple[OptionBacktestUnderlier, ...] = field(default=None, metadata=field_metadata)
-    trade_in_method: Optional[str] = field(default=None, metadata=field_metadata)
-    scaling_method: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    underliers: tuple[OptionBacktestUnderlier | None, ...] | None = None
+    trade_in_method: str | None = None
+    scaling_method: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestResult(Base):
-    backtest_id: Optional[str] = field(default=None, metadata=field_metadata)
-    performance: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    portfolio: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    stats: Optional[PerformanceStats] = field(default=None, metadata=field_metadata)
-    performance_decompositions: Optional[tuple[BacktestPerformanceDecomposition, ...]] = field(default=None, metadata=field_metadata)
-    risks: Optional[tuple[BacktestRisk, ...]] = field(default=None, metadata=field_metadata)
-    events: Optional[tuple[BacktestRisk, ...]] = field(default=None, metadata=field_metadata)
-    history: Optional[tuple[PerformanceRange, ...]] = field(default=None, metadata=field_metadata)
-    underlier_correlation: Optional[tuple[EntityCorrelation, ...]] = field(default=None, metadata=field_metadata)
-    comparisons: Optional[tuple[BacktestComparison, ...]] = field(default=None, metadata=field_metadata)
-    backtest_version: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    backtest_id: str | None = None
+    performance: tuple[FieldValueMap | None, ...] | None = None
+    portfolio: tuple[FieldValueMap | None, ...] | None = None
+    stats: PerformanceStats | None = None
+    performance_decompositions: tuple[BacktestPerformanceDecomposition | None, ...] | None = None
+    risks: tuple[BacktestRisk | None, ...] | None = None
+    events: tuple[BacktestRisk | None, ...] | None = None
+    history: tuple[PerformanceRange | None, ...] | None = None
+    underlier_correlation: tuple[EntityCorrelation | None, ...] | None = None
+    comparisons: tuple[BacktestComparison | None, ...] | None = None
+    backtest_version: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestRiskRequest(Base):
-    positions: tuple[BacktestRiskPosition, ...] = field(default=None, metadata=field_metadata)
-    measures: tuple[BacktestRiskMeasureType, ...] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    dates: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    positions: tuple[BacktestRiskPosition, ...] | None = None
+    measures: tuple[BacktestRiskMeasureType, ...] | None = None
+    start_date: Date | None = None
+    end_date: Date | None = None
+    dates: tuple[Date, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestStrategyUnderlierTransactionCost(Base):
-    trade: Optional[BacktestStrategyTransactionCost] = field(default=None, metadata=field_metadata)
-    hedge: Optional[BacktestStrategyTransactionCost] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    trade: BacktestStrategyTransactionCost | None = None
+    hedge: BacktestStrategyTransactionCost | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class VolBacktestRefData(Base):
-    buy_sell: Optional[BuySellRefData] = field(default=None, metadata=field_metadata)
-    currency: Optional[CurrencyRefData] = field(default=None, metadata=field_metadata)
-    delta_hedging: Optional[DeltaHedgingRefData] = field(default=None, metadata=field_metadata)
-    delta_strike: Optional[StrikeRefData] = field(default=None, metadata=field_metadata)
-    notional_percentage: Optional[NotionalPercentageRefData] = field(default=None, metadata=field_metadata)
-    expiration: Optional[ExpirationRefData] = field(default=None, metadata=field_metadata)
-    look_back_period: Optional[LookBackPeriodRefData] = field(default=None, metadata=field_metadata)
-    option_type: Optional[OptionTypeRefData] = field(default=None, metadata=field_metadata)
-    option_strike_type: Optional[OptionStrikeTypeRefData] = field(default=None, metadata=field_metadata)
-    relative_strike: Optional[StrikeRefData] = field(default=None, metadata=field_metadata)
-    strike: Optional[StrikeRefData] = field(default=None, metadata=field_metadata)
-    scaling_method: Optional[ScalingMethodRefData] = field(default=None, metadata=field_metadata)
-    underlying_asset_id: Optional[UnderlyingAssetIdRefData] = field(default=None, metadata=field_metadata)
-    trade_in_method: Optional[TradeInMethodRefData] = field(default=None, metadata=field_metadata)
-    trade_in_time: Optional[TradeInTimeRefData] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    buy_sell: BuySellRefData | None = None
+    currency: CurrencyRefData | None = None
+    delta_hedging: DeltaHedgingRefData | None = None
+    delta_strike: StrikeRefData | None = None
+    notional_percentage: NotionalPercentageRefData | None = None
+    expiration: ExpirationRefData | None = None
+    look_back_period: LookBackPeriodRefData | None = None
+    option_type: OptionTypeRefData | None = None
+    option_strike_type: OptionStrikeTypeRefData | None = None
+    relative_strike: StrikeRefData | None = None
+    strike: StrikeRefData | None = None
+    scaling_method: ScalingMethodRefData | None = None
+    underlying_asset_id: UnderlyingAssetIdRefData | None = None
+    trade_in_method: TradeInMethodRefData | None = None
+    trade_in_time: TradeInTimeRefData | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestRefData(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    volatility: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    enhanced_beta: Optional[EnhancedBetaRefData] = field(default=None, metadata=config(field_name='enhanced_beta', exclude=exclude_none))
-    basket: Optional[BasketBacktestRefData] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    volatility: DictLike | None = None
+    enhanced_beta: EnhancedBetaRefData | None = renamed('enhanced beta')
+    basket: BasketBacktestRefData | None = None
+    owner_id: str | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BacktestStrategyUnderlier(Base):
-    instrument: DictBase = field(default=None, metadata=field_metadata)
-    market_model: EquityMarketModel = field(default=None, metadata=field_metadata)
-    notional_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    expiry_date_mode: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    hedge: Optional[BacktestStrategyUnderlierHedge] = field(default=None, metadata=field_metadata)
-    transaction_cost: Optional[BacktestStrategyUnderlierTransactionCost] = field(default=None, metadata=field_metadata)
+    instrument: DictLike | None = None
+    market_model: EquityMarketModel | None = None
+    notional_percentage: float | None = None
+    expiry_date_mode: str | None = None
+    name: str | None = None
+    hedge: BacktestStrategyUnderlierHedge | None = None
+    transaction_cost: BacktestStrategyUnderlierTransactionCost | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class VolatilityFlowBacktestParameters(Base):
-    trading_parameters: BacktestTradingParameters = field(default=None, metadata=field_metadata)
-    index_initial_value: float = field(default=None, metadata=field_metadata)
-    underliers: Optional[tuple[BacktestStrategyUnderlier, ...]] = field(default=None, metadata=field_metadata)
-    measures: Optional[tuple[FlowVolBacktestMeasure, ...]] = field(default=('ALL MEASURES',), metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    trading_parameters: BacktestTradingParameters | None = None
+    index_initial_value: float | None = None
+    underliers: tuple[BacktestStrategyUnderlier | None, ...] | None = None
+    measures: tuple[FlowVolBacktestMeasure | None, ...] | None = ('ALL MEASURES',)
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Backtest(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    type_: BacktestType = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    asset_class: AssetClass = field(default=None, metadata=field_metadata)
-    cost_netting: Optional[bool] = field(default=False, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    currency: Optional[Currency] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    mq_symbol: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    report_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    parameters: Optional[Union[BasketBacktestParameters, EnhancedBetaBacktestParameters, ISelectBacktestParameters, VolatilityBacktestParameters, VolatilityFlowBacktestParameters]] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    version: Optional[float] = field(default=None, metadata=field_metadata)
-    cash_accrual: Optional[bool] = field(default=True, metadata=field_metadata)
+    name: str | None = None
+    type_: BacktestType | None = renamed('type')
+    asset_class: AssetClass | None = None
+    cost_netting: bool | None = False
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    currency: Currency | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    id_: str | None = renamed('id')
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    mq_symbol: str | None = None
+    owner_id: str | None = None
+    report_ids: tuple[str | None, ...] | None = None
+    parameters: BasketBacktestParameters | EnhancedBetaBacktestParameters | ISelectBacktestParameters | VolatilityBacktestParameters | VolatilityFlowBacktestParameters | None = None
+    start_date: Date | None = None
+    end_date: Date | None = None
+    version: float | None = None
+    cash_accrual: bool | None = True

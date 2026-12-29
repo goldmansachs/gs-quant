@@ -14,16 +14,12 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from dataclasses import dataclass, field
-from typing import Iterable, Optional, Union
-
-from dataclasses_json import config, dataclass_json
+from typing import Annotated
 
 from gs_quant.backtests.backtest_objects import CashAccrualModel
-from gs_quant.backtests.backtest_utils import make_list
+from gs_quant.backtests.backtest_utils import Listed, NamedPriceables, make_list
 from gs_quant.backtests.triggers import Trigger
-from gs_quant.base import Priceable
-from gs_quant.json_convertors import dc_decode, decode_named_instrument, encode_named_instrument
+from gs_quant.base import Polymorphic, _KeepsNones, gs_dataclass
 
 
 def _backtest_engines():
@@ -34,20 +30,15 @@ def _backtest_engines():
     return [GenericEngine(), PredefinedAssetEngine(), EquityVolEngine()]
 
 
-@dataclass_json
-@dataclass
-class Strategy:
+@gs_dataclass(alias_generator=None, repr=True)
+class Strategy(_KeepsNones):
     """
     A strategy object on which one may run a backtest
     """
 
-    initial_portfolio: Optional[Union[tuple[Priceable, ...], dict]] = field(
-        default=None, metadata=config(decoder=decode_named_instrument, encoder=encode_named_instrument)
-    )
-    triggers: Union[Trigger, Iterable[Trigger]] = field(
-        default=None, metadata=config(decoder=dc_decode(*Trigger.sub_classes(), allow_missing=True))
-    )
-    cash_accrual: CashAccrualModel = None
+    initial_portfolio: NamedPriceables | None = None
+    triggers: Annotated[tuple[Polymorphic[Trigger], ...], Listed] | None = None
+    cash_accrual: Polymorphic[CashAccrualModel] | None = None
     risks = None
 
     def __post_init__(self):

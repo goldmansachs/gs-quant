@@ -19,45 +19,78 @@ import dataclasses
 import datetime as dt
 import inspect
 import json
+import pathlib
 import pickle
+import subprocess
+import sys
 
 import numpy as np
 import pytest
 from dateutil.tz import tzutc
+from pydantic import ValidationError
 
-from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import AdditionalResults
-from gs_quant.backtests.actions import AddScaledTradeAction, AddTradeAction, ExitTradeAction
+import gs_quant
+from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import (
+    AdditionalResults,
+    AggregateCostModel,
+    FixedCostModel,
+    Model,
+    ScaledCostModel,
+    TradingCosts,
+)
+from gs_quant.api.gs.backtests_xasset.response_datatypes.risk_result_datatypes import FloatWithData, RiskResultWithData
+from gs_quant.api.gs.parser import GsParserApi
+from gs_quant.backtests.actions import Action, AddScaledTradeAction, AddTradeAction, ExitPositionAction, ExitTradeAction
 from gs_quant.backtests.backtest_objects import (
     AggregateTransactionModel,
     BackTest,
     ConstantCashAccrualModel,
+    DataCashAccrualModel,
     OisFixingCashAccrualModel,
+    PredefinedAssetBacktest,
     ScaledTransactionModel,
 )
-from gs_quant.backtests.data_sources import GsDataSource
+from gs_quant.backtests.data_sources import DataManager, GsDataSource
 from gs_quant.backtests.generic_engine_action_impls import ExitTradeActionImpl
 from gs_quant.backtests.strategy import Strategy
-from gs_quant.backtests.triggers import IntradayTriggerRequirements, PeriodicTrigger, PeriodicTriggerRequirements
-from gs_quant.base import Scenario
+from gs_quant.backtests.triggers import (
+    IntradayTriggerRequirements,
+    PeriodicTrigger,
+    PeriodicTriggerRequirements,
+    TriggerInfo,
+)
+from gs_quant.base import InstrumentBase, Priceable, Scenario, gs_dataclass, static
 from gs_quant.common import (
     AssetClass,
+    AssetIdPriceable,
     AssetType,
     Currency,
     CurveScenario,
     Identifier,
+    IndexCurveShift,
     MarketDataPattern,
     MarketDataScenario,
     MultiScenario,
     Op,
     PayReceive,
+    Position,
     PricingDateAndMarketDataAsOf,
     PricingLocation,
     RiskPosition,
     RiskRequestParameters,
 )
 from gs_quant.instrument import Forward, Instrument, IRSwap, Security
+from gs_quant.json_convertors import decode_custom_comments, decode_hedge_type, decode_quote_report
 from gs_quant.markets import CloseMarket
 from gs_quant.markets.portfolio import Portfolio
+from gs_quant.quote_reports.core import (
+    custom_comment_from_dict,
+    custom_comments_from_dicts,
+    hedge_type_from_dict,
+    hedge_type_from_dicts,
+    quote_report_from_dict,
+    quote_reports_from_dicts,
+)
 from gs_quant.risk import MarketDataShockBasedScenario, RollFwd
 from gs_quant.target.assets import CommodityPowerNode, HedgeFundParameters
 from gs_quant.target.backtests import BacktestStrategyTransactionCost, BacktestStrategyTransactionCostModelScaled
@@ -119,6 +152,33 @@ def test_positional_construction():
         IRSwap('Pay', pay_or_receive='Rec')
 
 
+_SIGNATURES_SCRIPT = """
+import inspect, json
+from gs_quant.instrument import IRSwap, Security
+
+
+def seen():
+    return [IRSwap.__pydantic_complete__, list(inspect.signature(IRSwap).parameters),
+            list(inspect.signature(Security).parameters)]
+
+
+before = seen()
+IRSwap('Pay', '10y', 'USD')
+Security(ticker='GS UN')
+print(json.dumps([before, seen()]))
+"""
+
+
+def test_signatures_before_the_first_build():
+    root = pathlib.Path(gs_quant.__file__).parents[1]
+    result = subprocess.run(
+        [sys.executable, '-c', _SIGNATURES_SCRIPT], capture_output=True, text=True, check=True, cwd=root
+    )
+    before, after = json.loads(result.stdout.splitlines()[-1])
+    assert (before[0], after[0]) == (False, True)
+    assert before[1:] == after[1:] == [_init_names(IRSwap), list(inspect.signature(Security).parameters)]
+
+
 def test_signatures():
     for _ in range(2):
         assert list(inspect.signature(IRSwap).parameters) == _init_names(IRSwap)
@@ -168,9 +228,6 @@ def test_renamed_fields():
     assert HedgeFundParameters.from_dict({'openToSMA': False}).open_to_sma is False
 
 
-@pytest.mark.xfail(
-    strict=True, reason='D-29: given both a renamed field name and its wire name (type_ and type), the last one wins'
-)
 @pytest.mark.parametrize(
     'kwargs', ({'type_': 'a', 'type': 'b'}, {'type': 'a', 'type_': 'b'}), ids=('name_first', 'wire_name_first')
 )
@@ -194,18 +251,18 @@ def test_assignment_coercion():
 def test_numeric_assignment():
     swap = IRSwap()
     swap.fixed_rate = 1
-    assert type(swap.fixed_rate) is int
+    assert type(swap.fixed_rate) is float, 'D-14: an int in a float field becomes a float'
     swap.fixed_rate = np.float64(0.5)
-    assert type(swap.fixed_rate) is np.float64
+    assert type(swap.fixed_rate) is float, 'D-14: a numpy scalar becomes a Python value'
     swap.notional_amount = np.int64(5)
     assert swap.notional_amount == 5
-    assert type(swap.notional_amount) is int
+    assert type(swap.notional_amount) is float
 
 
 def test_construction_parsing():
     swap = IRSwap(termination_date='2030-01-02', notional_amount='1e6')
-    assert swap.termination_date == '2030-01-02'
-    assert swap.notional_amount == '1e6'
+    assert swap.termination_date == dt.date(2030, 1, 2), 'D-12: the constructor parses as decoding does'
+    assert swap.notional_amount == 1e6
     request = SaveQuoteRequest(pricing_and_market_data_as_of=[{'pricingDate': '2021-03-04'}])
     assert request.pricing_and_market_data_as_of[0].pricing_date == dt.date(2021, 3, 4)
 
@@ -221,6 +278,30 @@ def test_static_fields():
     assert swap.to_dict()['assetClass'] is AssetClass.Rates
     assert swap.to_dict()['type'] is AssetType.Swap
     assert IRSwap.from_dict({'assetClass': 'FX', 'type': 'Option'}).asset_class is AssetClass.Rates
+
+
+def test_xasset_static_tags():
+    model = FixedCostModel(1.5)
+    assert 'type' not in _init_names(FixedCostModel)
+    assert model.to_dict() == {'cost': 1.5, 'type': 'FixedCostModel'}
+    with pytest.raises(TypeError):
+        FixedCostModel(type='ScaledCostModel')
+    with pytest.raises(TypeError):
+        FloatWithData('USD', 1.0, 'float')
+    with pytest.raises(ValueError, match='cannot be set'):
+        model.type = 'ScaledCostModel'
+    assert FixedCostModel.from_dict({'cost': 1.5, 'type': 'ScaledCostModel'}).type == 'FixedCostModel'
+    for tag in ('FixedCostModel', 'fixed_cost_model', 'FIXEDCOSTMODEL'):
+        assert Model.from_dict({'cost': 1.5, 'type': tag}) == model
+    assert type(Model.from_dict({'type': 'scaled_cost_model'})) is ScaledCostModel
+    inner = {'type': 'aggregate_cost_model', 'aggregationType': 'Max', 'models': [{'type': 'FixedCostModel'}]}
+    outer = TradingCosts.from_dict(
+        {'entry': {'type': 'AggregateCostModel', 'aggregationType': 'Sum', 'models': [inner]}}
+    )
+    assert type(outer.entry.models[0]) is AggregateCostModel
+    assert type(RiskResultWithData.from_dict({'type': 'float', 'result': 1})) is FloatWithData
+    with pytest.raises(ValueError, match='No Model subclass'):
+        Model.from_dict({'type': 'fixed'})
 
 
 def test_to_dict_shape():
@@ -273,16 +354,19 @@ def test_from_dict_leniency():
         dt.date(2021, 3, 4),
         Currency.EUR,
     )
-    assert RiskRequestParameters.from_dict({'rawResults': 'false'}).raw_results is True
+    assert RiskRequestParameters.from_dict({'rawResults': 'false'}).raw_results is False, "D-14: 'false' is False"
 
 
 def test_schema():
-    schema = IRSwap.schema()
-    dumped = schema.dump(utils.irswap())
-    assert dumped['payOrReceive'] == 'Pay'
-    assert dumped['fixedRate'] == 0.01
-    loaded = schema.load({'payOrReceive': 'Pay', 'fixedRate': 0.01})
-    assert loaded == IRSwap('Pay', fixed_rate=0.01)
+    assert not hasattr(IRSwap, 'schema'), 'D-19: schema() is removed'
+
+
+@pytest.mark.parametrize('cls', (BackTest, PredefinedAssetBacktest, DataManager, TriggerInfo), ids=lambda c: c.__name__)
+def test_backtest_plain_dataclasses(cls):
+    assert dataclasses.is_dataclass(cls)
+    methods = ('to_dict', 'from_dict', 'to_json', 'from_json', 'schema')
+    assert not any(hasattr(cls, m) for m in methods), 'D-19: plain dataclasses without the dataclasses-json methods'
+    assert BackTest(None, None, None, None).risks == []
 
 
 def test_helpers():
@@ -305,7 +389,6 @@ def test_helpers():
         target.from_instance(CurveScenario())
 
 
-@pytest.mark.xfail(strict=True, reason='D-29: clone() rejects camelCase names as "both specified"')
 def test_clone_camel_case():
     assert utils.irswap().clone(fixedRate=0.02).fixed_rate == 0.02
 
@@ -332,6 +415,32 @@ def test_hash_repr():
     assert repr(RollFwd(date='1m', realise_fwd=True)) == 'RollFwd(date:1m, realise_fwd:True, scenario_type:RollFwd)'
     assert repr(RollFwd(date='1m', name='fwd')) == 'fwd'
     assert repr(utils.parameterised_risk_measure()) == 'IRDelta(aggregation_level:Type, currency:local)'
+
+
+def test_curve_shock_mapping_round_trip_and_hashing():
+    scenario = IndexCurveShift(ir_delta_shocks={'1y': '5.0', '5y': -2.0}, denominated='USD')
+    wire = {
+        'scenarioType': 'IndexCurveShift',
+        'irDeltaShocks': {'1y': 5.0, '5y': -2.0},
+        'denominated': 'USD',
+    }
+    decoded = MarketDataScenario.from_dict({'scenario': wire}).scenario
+
+    assert scenario.ir_delta_shocks == {'1y': 5.0, '5y': -2.0}
+    assert json.loads(scenario.to_json()) == wire
+    assert {scenario: 'price'}[decoded] == 'price'
+
+
+def test_curve_shock_assignment_stays_validated_and_hashable():
+    scenario = IndexCurveShift()
+    scenario.ir_delta_shocks = {'1y': '5.0'}
+
+    assert scenario.ir_delta_shocks == {'1y': 5.0}
+    assert {scenario: 'price'}[scenario.clone()] == 'price'
+    with pytest.raises(ValidationError):
+        scenario.ir_delta_shocks = {'1y': 'not-a-number'}
+    with pytest.raises(ValidationError):
+        IndexCurveShift(ir_delta_shocks={'1y': 'not-a-number'})
 
 
 @pytest.mark.parametrize(
@@ -420,7 +529,6 @@ def test_market_field():
     }
 
 
-@pytest.mark.xfail(strict=True, reason='D-29: to_json() raises for a Market field holding a CloseMarket')
 def test_market_field_to_json():
     assert json.loads(_priced_with_market().to_json()) == {
         'pricingDate': '2021-03-04',
@@ -438,6 +546,8 @@ def test_instrument_dispatch():
     assert type(Instrument.from_dict({'assetClass': 'Cash', 'type': 'Currency'})) is Forward
     assert type(IRSwap.from_dict({'assetClass': 'FX', 'type': 'Option'})) is IRSwap
     assert Instrument.from_dict({}) is None
+    assert IRSwap.from_dict({}) == IRSwap()
+    assert type(Priceable.from_dict({'assetClass': 'Rates', 'type': 'Swap'})) is IRSwap, 'D-13: Priceable dispatches'
     with pytest.raises(ValueError, match='unable to build instrument'):
         Instrument.from_dict({'assetClass': 'Rates', 'type': 'NotAType'})
     with pytest.raises(ValueError, match='assetClass/asset_class not specified'):
@@ -446,7 +556,37 @@ def test_instrument_dispatch():
         Instrument.from_dict({'assetClass': 'Rates'})
 
 
-@pytest.mark.xfail(strict=True, reason='D-29: Instrument.from_dict pops assetClass and type from its input')
+def test_from_dict_returns_an_instance_it_is_given():
+    roll, swap, security = RollFwd(date='1m', realise_fwd=True), utils.irswap(), Security(ticker='GS UN')
+    for cls, value in ((Scenario, roll), (Instrument, swap), (Priceable, swap), (IRSwap, swap), (Security, security)):
+        assert cls.from_dict(value) is value
+
+
+def test_from_dict_raises_type_error_for_anything_but_a_mapping():
+    empty = ('', [], (), 0)
+    for cls in (Scenario, Priceable, InstrumentBase, Instrument, IRSwap, Security):
+        for value in ('abc', 5, [1], object(), *(() if cls is Instrument else empty)):
+            with pytest.raises(TypeError, match='expects a mapping'):
+                cls.from_dict(value)
+    for value in (None, {}, *empty):
+        assert Instrument.from_dict(value) is None
+    for cls in (Priceable, InstrumentBase):
+        assert cls.from_dict(None) is None
+        assert cls.from_dict({}) is None
+    swap = utils.irswap()
+    assert RiskPosition(instrument=swap).instrument is swap
+    with pytest.raises(ValidationError):
+        RiskPosition(instrument='abc')
+
+
+def test_quick_entry_reports_a_parsed_value_that_is_not_an_instrument(monkeypatch):
+    monkeypatch.setattr(GsParserApi, 'get_instrument_from_text', classmethod(lambda cls, text: ['abc']))
+    monkeypatch.setattr(GsParserApi, 'get_instrument_from_text_asset_class', classmethod(lambda cls, text, ac: 'abc'))
+    for cls in (Instrument, IRSwap):
+        with pytest.raises(ValueError, match='Invalid instrument specification'):
+            cls.from_quick_entry('pay 10y USD')
+
+
 def test_instrument_dispatch_keeps_input():
     values = {'assetClass': 'Rates', 'type': 'Swap', 'payOrReceive': 'Pay'}
     Instrument.from_dict(values)
@@ -455,11 +595,13 @@ def test_instrument_dispatch_keeps_input():
 
 def test_report_comment_hedge_dispatch():
     request = SaveQuoteRequest.from_dict(
-        {'reports': [{'reportType': 'VisualStructuringReport', 'positionSetId': 'ps1'}, {'reportType': 'Unknown'}]}
+        {'reports': [{'reportType': 'VisualStructuringReport', 'positionSetId': 'ps1'}]}
     )
     assert type(request.reports[0]) is VisualStructuringReport
     assert request.reports[0].position_set_id == 'ps1'
-    assert request.reports[1] is None
+    with pytest.raises(ValidationError) as unknown:
+        SaveQuoteRequest.from_dict({'reports': [{'reportType': 'Unknown'}]})
+    assert 'No QuoteReport subclass' in str(unknown.value), 'D-15: an unknown report type is an error, not None'
     report = VisualStructuringReport.from_dict(
         {
             'comments': [
@@ -477,7 +619,42 @@ def test_report_comment_hedge_dispatch():
     )
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: a field typed with an abstract or oneOf base decodes as the bare base')
+def test_report_comment_hedge_factories():
+    report = quote_report_from_dict({'reportType': 'visualstructuringreport', 'positionSetId': 'ps1'})
+    assert type(report) is VisualStructuringReport and report.position_set_id == 'ps1'
+    assert quote_report_from_dict(report) is report
+    assert [type(r) for r in quote_reports_from_dicts([{'reportType': 'VisualStructuringReport'}])] == [
+        VisualStructuringReport
+    ]
+    assert [type(c) for c in custom_comments_from_dicts([{'commentType': 'hyperLinkImageComments'}])] == [
+        HyperLinkImageComments
+    ]
+    assert custom_comment_from_dict({'commentType': 'binaryImageComments', 'data': 'abc'}).data == 'abc'
+    assert hedge_type_from_dict({'type': 'CustomDeltaHedge', 'amount': 1.5}) == CustomDeltaHedge(amount=1.5)
+    assert [type(h) for h in hedge_type_from_dicts([{'type': 'DeltaHedge'}])] == [DeltaHedge]
+    assert type(decode_hedge_type({'type': 'DeltaHedge'})) is DeltaHedge
+    assert type(decode_quote_report({'reportType': 'VisualStructuringReport'})) is VisualStructuringReport
+    assert [type(c) for c in decode_custom_comments([{'commentType': 'hyperLinkImageComments'}])] == [
+        HyperLinkImageComments
+    ]
+    for factory in (
+        quote_report_from_dict,
+        quote_reports_from_dicts,
+        custom_comment_from_dict,
+        custom_comments_from_dicts,
+        hedge_type_from_dict,
+        hedge_type_from_dicts,
+    ):
+        assert factory(None) is None
+    for factory, payload, family in (
+        (quote_report_from_dict, {'reportType': 'Unknown'}, 'QuoteReport'),
+        (custom_comment_from_dict, {}, 'CustomComments'),
+        (hedge_type_from_dict, {'type': 'Unknown'}, 'HedgeTypes'),
+    ):
+        with pytest.raises(ValueError, match=f'No {family} subclass'):
+            factory(payload)
+
+
 @pytest.mark.parametrize(
     'holder, attribute, value',
     (
@@ -492,9 +669,25 @@ def test_family_field_decodes_subclass(holder, attribute, value):
     assert decoded_type is type(value[0] if isinstance(value, tuple) else value)
 
 
-@pytest.mark.xfail(
-    strict=True, reason='D-24: a scenario overlay inside MarketDataScenario decodes as the bare Scenario'
-)
+def test_asset_id_priceable_round_trips_through_a_priceable_field():
+    position = RiskPosition(instrument=AssetIdPriceable(asset_id='MA123'))
+    assert position.to_dict() == {'instrument': {'assetId': 'MA123'}}
+    assert RiskPosition.from_dict(position.to_dict()) == position, 'D-13: an untagged assetId keeps its priceable'
+    assert Priceable.from_dict({'asset_id': 'MA123'}) == AssetIdPriceable(asset_id='MA123')
+    with pytest.raises(ValueError, match='assetClass/asset_class not specified'):
+        Priceable.from_dict({'assetId': 'MA123', 'type': 'Swap'})
+
+
+@pytest.mark.parametrize('holder', (RiskPosition, Position), ids=('Priceable', 'InstrumentBase'))
+def test_empty_instrument_payload_decodes_as_none(holder):
+    assert holder.from_dict({'instrument': {}}).instrument is None
+
+
+def test_null_element_in_a_family_array_raises():
+    with pytest.raises(ValidationError, match='instance of QuoteReport'):
+        SaveQuoteRequest.from_dict({'reports': [None]})
+
+
 def test_overlay_round_trip():
     scenario = MarketDataScenario(scenario=utils.market_data_shock_scenario())
     decoded = MarketDataScenario.from_dict(scenario.to_dict()).scenario
@@ -503,19 +696,16 @@ def test_overlay_round_trip():
     assert decoded == scenario.scenario
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: a union of dataclasses always decodes as its first member')
 def test_union_of_dataclasses():
     cost = BacktestStrategyTransactionCost(entry=BacktestStrategyTransactionCostModelScaled(scaling_level=0.1))
     decoded = BacktestStrategyTransactionCost.from_dict(cost.to_dict()).entry
     assert type(decoded) is BacktestStrategyTransactionCostModelScaled
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: a composite union such as Union[date, float] is left undecoded')
 def test_composite_union_decoded():
     assert Op.from_dict({'gte': '2021-03-04', 'lte': 1.5}).gte == dt.date(2021, 3, 4)
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: an all-caps field such as ISO serialises as iSO')
 def test_all_caps_wire_name():
     assert CommodityPowerNode(ISO='PJM').to_dict() == {'ISO': 'PJM'}
 
@@ -570,33 +760,66 @@ def test_backtest_families(members):
     assert received == sent
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: Strategy.cash_accrual decodes every model as the base CashAccrualModel')
 def test_backtest_cash_accrual_family():
     model = OisFixingCashAccrualModel(start_date='-6m', end_date=dt.date(2021, 3, 4))
     assert type(_round_trip(Strategy(None, None, model)).cash_accrual) is OisFixingCashAccrualModel
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: Strategy.to_json() raises for an instrument with a date field')
+def test_backtest_family_member_defined_after_import():
+    @gs_dataclass(alias_generator=None)
+    class LaterAction(Action):
+        size: float | None = None
+        name: str | None = None
+        class_type: str | None = static('later_action')
+
+    strategy = _one_action_strategy(LaterAction(size=2.0, name='Later'))
+    decoded = _round_trip(strategy).triggers[0].actions[0]
+    assert type(decoded) is LaterAction
+    assert decoded == LaterAction(size=2.0, name='Later')
+
+
+def test_backtest_static_tags():
+    action = ExitPositionAction(name='Exit')
+    assert 'class_type' not in _init_names(ExitPositionAction)
+    assert action.to_dict() == {'name': 'Exit', 'class_type': 'exit_position_action'}
+    with pytest.raises(TypeError):
+        ExitPositionAction(class_type='exit_trade_action')
+    with pytest.raises(ValueError, match='cannot be set'):
+        action.class_type = 'exit_trade_action'
+    assert ExitPositionAction.from_dict({'class_type': 'exit_trade_action'}).class_type == 'exit_position_action'
+    assert type(Action.from_dict({'class_type': 'exit_position_action'})) is ExitPositionAction
+    tags = [m.to_dict()['class_type'] for m in (ConstantCashAccrualModel(), DataCashAccrualModel())]
+    assert tags == ['constant_cash_accrual_model', 'data_cash_accrual_model'], 'D-13: each cash-accrual model has a tag'
+    assert AggregateTransactionModel().to_dict()['class_type'] == 'aggregate_transaction_model', 'D-13: a new tag'
+
+
 def test_strategy_to_json_with_dates():
     strategy = Strategy(utils.irswap(), None)
     assert json.loads(strategy.to_json())['initial_portfolio'][0]['effective_date'] == '2021-03-04'
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: cash_accrual decodes as the base CashAccrualModel, losing its rate')
 @pytest.mark.parametrize(
-    'encoded',
-    ({'class_type': 'cash_accrual_model', 'rate': 0.05, 'annual': True}, None),
-    ids=('legacy_tag', 'round_trip'),
+    'encoded, expected',
+    (
+        ({'class_type': 'cash_accrual_model', 'rate': 0.05, 'annual': True}, ConstantCashAccrualModel(rate=0.05)),
+        (
+            {
+                'class_type': 'cash_accrual_model',
+                'data_source': {'class_type': 'gs_data_source', 'data_set': 'D', 'asset_id': 'A'},
+            },
+            DataCashAccrualModel(GsDataSource('D', 'A')),
+        ),
+        (None, ConstantCashAccrualModel(rate=0.05)),
+    ),
+    ids=('legacy_tag', 'legacy_tag_with_data_source', 'round_trip'),
 )
-def test_cash_accrual_round_trip(encoded):
-    model = ConstantCashAccrualModel(rate=0.05)
-    encoded = encoded or Strategy(None, None, model).to_dict()['cash_accrual']
+def test_cash_accrual_round_trip(encoded, expected):
+    encoded = encoded or Strategy(None, None, expected).to_dict()['cash_accrual']
     decoded = Strategy.from_dict({'initial_portfolio': None, 'triggers': None, 'cash_accrual': encoded}).cash_accrual
-    assert type(decoded) is ConstantCashAccrualModel
-    assert decoded.rate == 0.05
+    assert type(decoded) is type(expected)
+    assert decoded == expected
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: actions decode only ConstantTransactionModel transaction costs')
 @pytest.mark.parametrize(
     'model',
     (
@@ -610,13 +833,12 @@ def test_action_cost_models(model):
     assert _round_trip(strategy).triggers[0].actions[0].transaction_cost == model
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: a timedelta trade duration comes back as a string such as "5d"')
 def test_timedelta_duration():
     strategy = _one_action_strategy(AddTradeAction(utils.fx_option(), dt.timedelta(days=5), name='Timed'))
+    assert strategy.to_dict()['triggers'][0]['actions'][0]['trade_duration'] == 432000, 'D-13: total seconds'
     assert _round_trip(strategy).triggers[0].actions[0].trade_duration == dt.timedelta(days=5)
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: a dict keyed by date cannot be decoded')
 @pytest.mark.parametrize(
     'value, attribute',
     (
@@ -633,15 +855,18 @@ def test_date_keyed_dicts(value, attribute):
     assert list(getattr(decoded, attribute)) == [dt.date(2021, 3, 4)]
 
 
-@pytest.mark.xfail(strict=True, reason='D-13: GsDataSource.to_dict() raises when min_date or max_date is None')
+def test_dated_priceables_keep_date_keys_in_python_mode():
+    action = AddScaledTradeAction(name='Scaled', dated_priceables={dt.date(2021, 3, 4): utils.irswap()})
+    assert list(action.to_dict()['dated_priceables']) == [dt.date(2021, 3, 4)], 'D-29: python mode keeps date keys'
+    assert list(action.to_dict(encode_json=True)['dated_priceables']) == ['2021-03-04']
+
+
 def test_data_source_without_min_date():
     source = GsDataSource('DATASET', 'ASSET')
+    assert source.to_dict()['min_date'] is None
     assert GsDataSource.from_dict(source.to_dict()) == source
 
 
-@pytest.mark.xfail(
-    strict=True, reason="D-13: the generic engine builds a set of to_dict() results, which aren't hashable"
-)
 def test_action_deduplication():
     state = dt.date(2021, 3, 4)
     swap = utils.irswap().clone(name='Add_swap_2021-03-04')
@@ -649,3 +874,21 @@ def test_action_deduplication():
     backtest.portfolio_dict[state] = Portfolio((swap,))
     ExitTradeActionImpl(ExitTradeAction(name='Exit')).apply_action(state, backtest)
     assert [payment.trade.name for payment in backtest.cash_payments[state]] == [swap.name]
+
+
+_NO_DATACLASSES_JSON_SCRIPT = """
+import importlib, pkgutil, sys
+import gs_quant, gs_quant.instrument, gs_quant.risk, gs_quant.workflow, gs_quant.backtests
+import gs_quant.api.gs.backtests_xasset.request, gs_quant.api.gs.backtests_xasset.response
+for info in pkgutil.iter_modules(gs_quant.backtests.__path__):
+    importlib.import_module(f'gs_quant.backtests.{info.name}')
+print('dataclasses_json' in sys.modules)
+"""
+
+
+def test_gs_quant_does_not_import_dataclasses_json():
+    root = pathlib.Path(gs_quant.__file__).parents[1]
+    result = subprocess.run(
+        [sys.executable, '-c', _NO_DATACLASSES_JSON_SCRIPT], capture_output=True, text=True, check=True, cwd=root
+    )
+    assert result.stdout.splitlines()[-1] == 'False', 'D-11: gs_quant has no runtime dependency on dataclasses-json'

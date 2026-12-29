@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, DictLike, EnumBase, gs_dataclass, name_field, renamed, static
+from gs_quant.json_convertors import Date, DateTime
 
 
 class CorporateActionsTypes(EnumBase, Enum):    
@@ -85,379 +85,333 @@ class SamplingPeriod(EnumBase, Enum):
     Weekly = 'Weekly'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AssetConstraint(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    max_: float = field(default=None, metadata=config(field_name='max', exclude=exclude_none))
-    min_: float = field(default=None, metadata=config(field_name='min', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    max_: float | None = renamed('max')
+    min_: float | None = renamed('min')
+    name: str | None = name_field()
 
 
-@dataclass
+@gs_dataclass
 class BasketConditions(Base):
     pass
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ClassificationConstraint(Base):
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    max_: float = field(default=None, metadata=config(field_name='max', exclude=exclude_none))
-    min_: float = field(default=None, metadata=config(field_name='min', exclude=exclude_none))
+    type_: str | None = renamed('type')
+    name: str | None = None
+    max_: float | None = renamed('max')
+    min_: float | None = renamed('min')
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ESGConstraint(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    max_: float = field(default=None, metadata=config(field_name='max', exclude=exclude_none))
-    min_: float = field(default=None, metadata=config(field_name='min', exclude=exclude_none))
+    name: str | None = None
+    max_: float | None = renamed('max')
+    min_: float | None = renamed('min')
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorConstraint(Base):
-    factor: str = field(default=None, metadata=field_metadata)
-    exposure: float = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    factor: str | None = None
+    exposure: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorExposure(Base):
-    factor: str = field(default=None, metadata=field_metadata)
-    exposure: float = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    factor: str | None = None
+    exposure: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorMCTRByGroupConstraint(Base):
-    factors: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    max_: float = field(default=None, metadata=config(field_name='max', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    factors: tuple[str | None, ...] | None = None
+    max_: float | None = renamed('max')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgeObjectiveRiskParameters(Base):
-    weight: float = field(default=None, metadata=field_metadata)
-    factor_weight: float = field(default=None, metadata=field_metadata)
-    specific_weight: float = field(default=None, metadata=field_metadata)
-    risk_type: Optional[str] = field(init=False, default='Variance', metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    weight: float | None = None
+    factor_weight: float | None = None
+    specific_weight: float | None = None
+    risk_type: str | None = static('Variance')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgerComparisonProperties(Base):
-    hedge_value_type: str = field(default=None, metadata=field_metadata)
-    hedge_value: float = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    hedge_value_type: str | None = None
+    hedge_value: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorExposures(Base):
-    country: tuple[FactorExposure, ...] = field(default=None, metadata=field_metadata)
-    industry: tuple[FactorExposure, ...] = field(default=None, metadata=field_metadata)
-    sector: tuple[FactorExposure, ...] = field(default=None, metadata=field_metadata)
-    style: tuple[FactorExposure, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    country: tuple[FactorExposure | None, ...] | None = None
+    industry: tuple[FactorExposure | None, ...] | None = None
+    sector: tuple[FactorExposure | None, ...] | None = None
+    style: tuple[FactorExposure | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorHedgeUniverse(Base):
-    asset_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    asset_types: Optional[tuple[HedgeUniverseAssetType, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_ids: tuple[str | None, ...] | None = None
+    asset_types: tuple[HedgeUniverseAssetType | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorHedgerConstraintPrioritySettings(Base):
-    min_sector_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    max_sector_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    min_industry_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    max_industry_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    min_region_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    max_region_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    min_country_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    max_country_weights: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    style_exposures: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    country_exposures: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    region_exposures: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    industry_exposures: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    sector_exposures: Optional[HedgerConstraintPrioritySetting] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    min_sector_weights: HedgerConstraintPrioritySetting | None = None
+    max_sector_weights: HedgerConstraintPrioritySetting | None = None
+    min_industry_weights: HedgerConstraintPrioritySetting | None = None
+    max_industry_weights: HedgerConstraintPrioritySetting | None = None
+    min_region_weights: HedgerConstraintPrioritySetting | None = None
+    max_region_weights: HedgerConstraintPrioritySetting | None = None
+    min_country_weights: HedgerConstraintPrioritySetting | None = None
+    max_country_weights: HedgerConstraintPrioritySetting | None = None
+    style_exposures: HedgerConstraintPrioritySetting | None = None
+    country_exposures: HedgerConstraintPrioritySetting | None = None
+    region_exposures: HedgerConstraintPrioritySetting | None = None
+    industry_exposures: HedgerConstraintPrioritySetting | None = None
+    sector_exposures: HedgerConstraintPrioritySetting | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgeConstituent(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    name: str = field(default=None, metadata=field_metadata)
-    weight: float = field(default=None, metadata=field_metadata)
-    currency: Currency = field(default=None, metadata=field_metadata)
-    country: Optional[str] = field(default=None, metadata=field_metadata)
-    correlation: Optional[float] = field(default=None, metadata=field_metadata)
-    transaction_cost: Optional[float] = field(default=None, metadata=field_metadata)
-    marginal_cost: Optional[float] = field(default=None, metadata=field_metadata)
-    borrow_cost: Optional[float] = field(default=None, metadata=field_metadata)
-    shares: Optional[float] = field(default=None, metadata=field_metadata)
-    price: Optional[float] = field(default=None, metadata=field_metadata)
-    multiplier: Optional[float] = field(default=None, metadata=field_metadata)
-    notional: Optional[float] = field(default=None, metadata=field_metadata)
-    bbid: Optional[str] = field(default=None, metadata=field_metadata)
-    adv_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    sector: Optional[str] = field(default=None, metadata=field_metadata)
-    industry: Optional[str] = field(default=None, metadata=field_metadata)
+    asset_id: str | None = None
+    name: str | None = None
+    weight: float | None = None
+    currency: Currency | None = None
+    country: str | None = None
+    correlation: float | None = None
+    transaction_cost: float | None = None
+    marginal_cost: float | None = None
+    borrow_cost: float | None = None
+    shares: float | None = None
+    price: float | None = None
+    multiplier: float | None = None
+    notional: float | None = None
+    bbid: str | None = None
+    adv_percentage: float | None = None
+    sector: str | None = None
+    industry: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgeObjectiveParameters(Base):
-    parameters: HedgeObjectiveRiskParameters = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    parameters: HedgeObjectiveRiskParameters | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorHedgerResultPositions(Base):
-    beta_exposure: float = field(default=None, metadata=field_metadata)
-    daily_va_r: float = field(default=None, metadata=field_metadata)
-    factor_exposures: FactorExposures = field(default=None, metadata=field_metadata)
-    specific_exposure: float = field(default=None, metadata=field_metadata)
-    systematic_exposure: float = field(default=None, metadata=field_metadata)
-    total_risk: float = field(default=None, metadata=field_metadata)
-    volatility: float = field(default=None, metadata=field_metadata)
-    net_exposure: float = field(default=None, metadata=field_metadata)
-    constituents: Optional[tuple[HedgeConstituent, ...]] = field(default=None, metadata=field_metadata)
-    number_of_positions: Optional[float] = field(default=None, metadata=field_metadata)
-    cumulative_pnl: Optional[tuple[tuple[Union[datetime.date, float], ...], ...]] = field(default=None, metadata=field_metadata)
-    transaction_cost: Optional[float] = field(default=None, metadata=field_metadata)
-    borrow_cost_bps: Optional[float] = field(default=None, metadata=field_metadata)
-    max_drawdown: Optional[float] = field(default=None, metadata=field_metadata)
-    gross_exposure: Optional[float] = field(default=None, metadata=field_metadata)
-    long_exposure: Optional[float] = field(default=None, metadata=field_metadata)
-    short_exposure: Optional[float] = field(default=None, metadata=field_metadata)
-    tracking_error: Optional[float] = field(default=None, metadata=field_metadata)
-    correlation: Optional[float] = field(default=None, metadata=field_metadata)
-    exposure_overlap_with_target: Optional[float] = field(default=None, metadata=field_metadata)
-    total_pnl: Optional[float] = field(default=None, metadata=field_metadata)
-    turnover_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    beta_exposure: float | None = None
+    daily_va_r: float | None = None
+    factor_exposures: FactorExposures | None = None
+    specific_exposure: float | None = None
+    systematic_exposure: float | None = None
+    total_risk: float | None = None
+    volatility: float | None = None
+    net_exposure: float | None = None
+    constituents: tuple[HedgeConstituent | None, ...] | None = None
+    number_of_positions: float | None = None
+    cumulative_pnl: tuple[tuple[Date | float | None, ...] | None, ...] | None = None
+    transaction_cost: float | None = None
+    borrow_cost_bps: float | None = None
+    max_drawdown: float | None = None
+    gross_exposure: float | None = None
+    long_exposure: float | None = None
+    short_exposure: float | None = None
+    tracking_error: float | None = None
+    correlation: float | None = None
+    exposure_overlap_with_target: float | None = None
+    total_pnl: float | None = None
+    turnover_percentage: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgeBenchmark(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    cumulative_pnl: Optional[tuple[tuple[Union[datetime.date, float], ...], ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    cumulative_pnl: tuple[tuple[Date | float | None, ...] | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgeGetManyRequestPathSchema(Base):
-    limit: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    offset: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    scroll: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    scroll_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    order_by: Optional[tuple[Union[DictBase, str], ...]] = field(default=None, metadata=field_metadata)
-    hedge_tracking_error: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    hedge_volatility: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    target_notional: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    hedge_annualized_volatility: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    description: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    id_: Optional[tuple[str, ...]] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    objective: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    hedge_notional: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
+    limit: tuple[str, ...] | None = None
+    offset: tuple[str, ...] | None = None
+    scroll: tuple[str, ...] | None = None
+    scroll_id: tuple[str, ...] | None = None
+    ids: tuple[str, ...] | None = None
+    order_by: tuple[DictLike | str, ...] | None = None
+    hedge_tracking_error: tuple[float, ...] | None = None
+    hedge_volatility: tuple[float, ...] | None = None
+    tags: tuple[str, ...] | None = None
+    last_updated_by_id: tuple[str, ...] | None = None
+    created_by_id: tuple[str, ...] | None = None
+    target_notional: tuple[float, ...] | None = None
+    owner_id: tuple[str, ...] | None = None
+    hedge_annualized_volatility: tuple[float, ...] | None = None
+    name: tuple[str, ...] | None = None
+    description: tuple[str, ...] | None = None
+    id_: tuple[str, ...] | None = renamed('id')
+    objective: tuple[str, ...] | None = None
+    hedge_notional: tuple[float, ...] | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PerformanceHedgeResult(Base):
-    target: DictBase = field(default=None, metadata=field_metadata)
-    hedge: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    hedged_target: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    benchmarks: Optional[tuple[DictBase, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    target: DictLike | None = None
+    hedge: DictLike | None = None
+    hedged_target: DictLike | None = None
+    benchmarks: tuple[DictLike | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorHedgeResult(Base):
-    hedge: FactorHedgerResultPositions = field(default=None, metadata=field_metadata)
-    hedged_target: FactorHedgerResultPositions = field(default=None, metadata=field_metadata)
-    target: Optional[FactorHedgerResultPositions] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    hedge: FactorHedgerResultPositions | None = None
+    hedged_target: FactorHedgerResultPositions | None = None
+    target: FactorHedgerResultPositions | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HedgerComparison(Base):
-    entity_id: str = field(default=None, metadata=field_metadata)
-    entity_type: HedgerComparisonType = field(default=None, metadata=field_metadata)
-    hedge_properties: HedgerComparisonProperties = field(default=None, metadata=field_metadata)
-    result: Optional[Union[FactorHedgeResult, PerformanceHedgeResult]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    entity_id: str | None = None
+    entity_type: HedgerComparisonType | None = None
+    hedge_properties: HedgerComparisonProperties | None = None
+    result: FactorHedgeResult | PerformanceHedgeResult | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Target(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    tags: Optional[tuple[PositionTag, ...]] = field(default=None, metadata=field_metadata)
-    parent_sts_id: Optional[str] = field(default=None, metadata=field_metadata)
-    positions: Optional[tuple[Position, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    tags: tuple[PositionTag | None, ...] | None = None
+    parent_sts_id: str | None = None
+    positions: tuple[Position | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FactorHedgeParameters(Base):
-    risk_model: str = field(default=None, metadata=field_metadata)
-    target_notional: float = field(default=None, metadata=field_metadata)
-    hedge_target: Target = field(default=None, metadata=field_metadata)
-    hedge_universe: FactorHedgeUniverse = field(default=None, metadata=field_metadata)
-    hedge_date: datetime.date = field(default=None, metadata=field_metadata)
-    backtest_start_date: datetime.date = field(default=None, metadata=field_metadata)
-    backtest_end_date: datetime.date = field(default=None, metadata=field_metadata)
-    target_net_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    hedge_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    aum_source: Optional[RiskAumSource] = field(default=None, metadata=field_metadata)
-    custom_aum_value: Optional[float] = field(default=None, metadata=field_metadata)
-    fx_hedged: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_target_assets: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_corporate_actions: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_corporate_actions_types: Optional[tuple[CorporateActionsTypes, ...]] = field(default=None, metadata=field_metadata)
-    exclude_hard_to_borrow_assets: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_restricted_assets: Optional[bool] = field(default=None, metadata=field_metadata)
-    max_adv_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    explode_universe: Optional[bool] = field(default=None, metadata=field_metadata)
-    min_names: Optional[float] = field(default=None, metadata=field_metadata)
-    max_names: Optional[float] = field(default=None, metadata=field_metadata)
-    max_trades: Optional[float] = field(default=None, metadata=field_metadata)
-    min_weight: Optional[float] = field(default=None, metadata=field_metadata)
-    max_weight: Optional[float] = field(default=None, metadata=field_metadata)
-    min_market_cap: Optional[float] = field(default=None, metadata=field_metadata)
-    max_market_cap: Optional[float] = field(default=None, metadata=field_metadata)
-    max_factor_mctr: Optional[float] = field(default=None, metadata=config(field_name='maxFactorMCTR', exclude=exclude_none))
-    max_factor_mctr_by_group: Optional[tuple[FactorMCTRByGroupConstraint, ...]] = field(default=None, metadata=config(field_name='maxFactorMCTRByGroup', exclude=exclude_none))
-    market_participation_rate: Optional[float] = field(default=10, metadata=field_metadata)
-    asset_constraints: Optional[tuple[AssetConstraint, ...]] = field(default=None, metadata=field_metadata)
-    constrain_assets_by_notional: Optional[bool] = field(default=None, metadata=field_metadata)
-    allow_long_short: Optional[bool] = field(default=None, metadata=field_metadata)
-    only_reweight_target_composition: Optional[bool] = field(default=None, metadata=field_metadata)
-    factor_constraints: Optional[tuple[FactorConstraint, ...]] = field(default=None, metadata=field_metadata)
-    classification_constraints: Optional[tuple[ClassificationConstraint, ...]] = field(default=None, metadata=field_metadata)
-    esg_constraints: Optional[tuple[ESGConstraint, ...]] = field(default=None, metadata=field_metadata)
-    constraint_priority_settings: Optional[FactorHedgerConstraintPrioritySettings] = field(default=None, metadata=field_metadata)
-    comparisons: Optional[tuple[HedgerComparison, ...]] = field(default=None, metadata=field_metadata)
-    turnover_portfolio_id: Optional[str] = field(default=None, metadata=field_metadata)
-    turnover_tags: Optional[tuple[PositionTag, ...]] = field(default=None, metadata=field_metadata)
-    max_turnover_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    turnover_notional_type: Optional[str] = field(default=None, metadata=field_metadata)
-    return_type: Optional[ReturnType] = field(default=None, metadata=field_metadata)
-    is_best_basket: Optional[bool] = field(default=None, metadata=field_metadata)
-    is_sector_etf: Optional[bool] = field(default=None, metadata=config(field_name='isSectorETF', exclude=exclude_none))
-    is_sts: Optional[bool] = field(default=None, metadata=config(field_name='isSTS', exclude=exclude_none))
-    hedge_objective_parameters: Optional[HedgeObjectiveParameters] = field(default=None, metadata=field_metadata)
-    gross_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    net_notional: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    risk_model: str | None = None
+    target_notional: float | None = None
+    hedge_target: Target | None = None
+    hedge_universe: FactorHedgeUniverse | None = None
+    hedge_date: Date | None = None
+    backtest_start_date: Date | None = None
+    backtest_end_date: Date | None = None
+    target_net_notional: float | None = None
+    hedge_notional: float | None = None
+    aum_source: RiskAumSource | None = None
+    custom_aum_value: float | None = None
+    fx_hedged: bool | None = None
+    exclude_target_assets: bool | None = None
+    exclude_corporate_actions: bool | None = None
+    exclude_corporate_actions_types: tuple[CorporateActionsTypes | None, ...] | None = None
+    exclude_hard_to_borrow_assets: bool | None = None
+    exclude_restricted_assets: bool | None = None
+    max_adv_percentage: float | None = None
+    explode_universe: bool | None = None
+    min_names: float | None = None
+    max_names: float | None = None
+    max_trades: float | None = None
+    min_weight: float | None = None
+    max_weight: float | None = None
+    min_market_cap: float | None = None
+    max_market_cap: float | None = None
+    max_factor_mctr: float | None = renamed('maxFactorMCTR')
+    max_factor_mctr_by_group: tuple[FactorMCTRByGroupConstraint | None, ...] | None = renamed('maxFactorMCTRByGroup')
+    market_participation_rate: float | None = 10
+    asset_constraints: tuple[AssetConstraint | None, ...] | None = None
+    constrain_assets_by_notional: bool | None = None
+    allow_long_short: bool | None = None
+    only_reweight_target_composition: bool | None = None
+    factor_constraints: tuple[FactorConstraint | None, ...] | None = None
+    classification_constraints: tuple[ClassificationConstraint | None, ...] | None = None
+    esg_constraints: tuple[ESGConstraint | None, ...] | None = None
+    constraint_priority_settings: FactorHedgerConstraintPrioritySettings | None = None
+    comparisons: tuple[HedgerComparison | None, ...] | None = None
+    turnover_portfolio_id: str | None = None
+    turnover_tags: tuple[PositionTag | None, ...] | None = None
+    max_turnover_percentage: float | None = None
+    turnover_notional_type: str | None = None
+    return_type: ReturnType | None = None
+    is_best_basket: bool | None = None
+    is_sector_etf: bool | None = renamed('isSectorETF')
+    is_sts: bool | None = renamed('isSTS')
+    hedge_objective_parameters: HedgeObjectiveParameters | None = None
+    gross_notional: float | None = None
+    net_notional: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class PerformanceHedgeParameters(Base):
-    hedge_target: Target = field(default=None, metadata=field_metadata)
-    universe: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    notional: float = field(default=None, metadata=field_metadata)
-    observation_start_date: datetime.date = field(default=None, metadata=field_metadata)
-    observation_end_date: datetime.date = field(default=None, metadata=field_metadata)
-    backtest_start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    backtest_end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    sampling_period: Optional[SamplingPeriod] = field(default=SamplingPeriod.Weekly, metadata=field_metadata)
-    aum_source: Optional[RiskAumSource] = field(default=None, metadata=field_metadata)
-    custom_aum_value: Optional[float] = field(default=None, metadata=field_metadata)
-    max_leverage: Optional[float] = field(default=None, metadata=field_metadata)
-    percentage_in_cash: Optional[float] = field(default=None, metadata=field_metadata)
-    explode_universe: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_target_assets: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_corporate_actions: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_corporate_actions_types: Optional[tuple[CorporateActionsTypes, ...]] = field(default=None, metadata=field_metadata)
-    exclude_hard_to_borrow_assets: Optional[bool] = field(default=None, metadata=field_metadata)
-    exclude_restricted_assets: Optional[bool] = field(default=None, metadata=field_metadata)
-    max_adv_percentage: Optional[float] = field(default=None, metadata=field_metadata)
-    max_return_deviation: Optional[float] = field(default=None, metadata=field_metadata)
-    max_weight: Optional[float] = field(default=None, metadata=field_metadata)
-    min_weight: Optional[float] = field(default=None, metadata=field_metadata)
-    min_names: Optional[float] = field(default=None, metadata=field_metadata)
-    max_names: Optional[float] = field(default=None, metadata=field_metadata)
-    min_market_cap: Optional[float] = field(default=None, metadata=field_metadata)
-    max_market_cap: Optional[float] = field(default=None, metadata=field_metadata)
-    market_participation_rate: Optional[float] = field(default=10, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_constraints: Optional[tuple[AssetConstraint, ...]] = field(default=None, metadata=field_metadata)
-    classification_constraints: Optional[tuple[ClassificationConstraint, ...]] = field(default=None, metadata=field_metadata)
-    esg_constraints: Optional[tuple[ESGConstraint, ...]] = field(default=None, metadata=field_metadata)
-    benchmarks: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    use_machine_learning: Optional[bool] = field(default=False, metadata=field_metadata)
-    lasso_weight: Optional[float] = field(default=None, metadata=field_metadata)
-    ridge_weight: Optional[float] = field(default=None, metadata=field_metadata)
-    return_type: Optional[ReturnType] = field(default=None, metadata=field_metadata)
-    is_sts: Optional[bool] = field(default=None, metadata=config(field_name='isSTS', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    hedge_target: Target | None = None
+    universe: tuple[str | None, ...] | None = None
+    notional: float | None = None
+    observation_start_date: Date | None = None
+    observation_end_date: Date | None = None
+    backtest_start_date: Date | None = None
+    backtest_end_date: Date | None = None
+    sampling_period: SamplingPeriod | None = SamplingPeriod.Weekly
+    aum_source: RiskAumSource | None = None
+    custom_aum_value: float | None = None
+    max_leverage: float | None = None
+    percentage_in_cash: float | None = None
+    explode_universe: bool | None = None
+    exclude_target_assets: bool | None = None
+    exclude_corporate_actions: bool | None = None
+    exclude_corporate_actions_types: tuple[CorporateActionsTypes | None, ...] | None = None
+    exclude_hard_to_borrow_assets: bool | None = None
+    exclude_restricted_assets: bool | None = None
+    max_adv_percentage: float | None = None
+    max_return_deviation: float | None = None
+    max_weight: float | None = None
+    min_weight: float | None = None
+    min_names: float | None = None
+    max_names: float | None = None
+    min_market_cap: float | None = None
+    max_market_cap: float | None = None
+    market_participation_rate: float | None = 10
+    currency: str | None = None
+    asset_constraints: tuple[AssetConstraint | None, ...] | None = None
+    classification_constraints: tuple[ClassificationConstraint | None, ...] | None = None
+    esg_constraints: tuple[ESGConstraint | None, ...] | None = None
+    benchmarks: tuple[str | None, ...] | None = None
+    use_machine_learning: bool | None = False
+    lasso_weight: float | None = None
+    ridge_weight: float | None = None
+    return_type: ReturnType | None = None
+    is_sts: bool | None = renamed('isSTS')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Hedge(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    parameters: Union[FactorHedgeParameters, PerformanceHedgeParameters] = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    objective: Optional[HedgeObjective] = field(default=None, metadata=field_metadata)
-    result: Optional[Union[FactorHedgeResult, PerformanceHedgeResult]] = field(default=None, metadata=field_metadata)
-    comparison_results: Optional[tuple[HedgerComparison, ...]] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    parameters: FactorHedgeParameters | PerformanceHedgeParameters | None = None
+    id_: str | None = renamed('id')
+    owner_id: str | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    entitlements: Entitlements | None = None
+    tags: tuple[str | None, ...] | None = None
+    description: str | None = None
+    objective: HedgeObjective | None = None
+    result: FactorHedgeResult | PerformanceHedgeResult | None = None
+    comparison_results: tuple[HedgerComparison | None, ...] | None = None

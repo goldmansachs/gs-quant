@@ -19,14 +19,13 @@ import itertools
 from abc import ABCMeta, abstractmethod
 from concurrent.futures import Future
 from copy import copy
-from dataclasses import dataclass, fields
+from dataclasses import fields
 from typing import Callable, Iterable, Optional, Union
 
 import pandas as pd
-from dataclasses_json import dataclass_json
 
 import gs_quant
-from gs_quant.base import RiskKey
+from gs_quant.base import RiskKey, _KeepsNones, gs_dataclass
 from gs_quant.config import DisplayOptions
 from gs_quant.datetime import point_sort_order
 
@@ -467,28 +466,26 @@ class DataFrameWithInfo(pd.DataFrame, ResultInfo):
         return df
 
 
-@dataclass_json
-@dataclass
-class MQVSValidationTarget:
-    env: Optional[str] = None
-    operator: Optional[str] = None
-    mqGroups: Optional[tuple[str, ...]] = None
-    users: Optional[tuple[str, ...]] = None
-    assetClasses: Optional[tuple[str, ...]] = None
-    assets: Optional[tuple[str, ...]] = None
-    legTypes: Optional[tuple[str, ...]] = None
-    legFields: Optional[dict[str, str]] = None
+@gs_dataclass(alias_generator=None, repr=True)
+class MQVSValidationTarget(_KeepsNones):
+    env: str | None = None
+    operator: str | None = None
+    mqGroups: tuple[str | None, ...] | None = None
+    users: tuple[str | None, ...] | None = None
+    assetClasses: tuple[str | None, ...] | None = None
+    assets: tuple[str | None, ...] | None = None
+    legTypes: tuple[str | None, ...] | None = None
+    legFields: dict[str, str] | None = None
 
 
-@dataclass_json
-@dataclass
-class MQVSValidatorDefn:
-    validatorType: str
-    targets: tuple[MQVSValidationTarget, ...]
-    args: dict[str, str]
-    groupId: Optional[str] = None
-    groupIndex: Optional[int] = None
-    groupMethod: Optional[str] = None
+@gs_dataclass(alias_generator=None, repr=True)
+class MQVSValidatorDefn(_KeepsNones):
+    validatorType: str | None
+    targets: tuple[MQVSValidationTarget, ...] | None
+    args: dict[str, str] | None
+    groupId: str | None = None
+    groupIndex: int | None = None
+    groupMethod: str | None = None
 
 
 class MQVSValidatorDefnsWithInfo(ResultInfo):

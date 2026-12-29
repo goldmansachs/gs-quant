@@ -14,26 +14,23 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
+from __future__ import annotations
+
 from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from gs_quant.base import Base, gs_dataclass, renamed
+from gs_quant.json_convertors import DateTime
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AnalyticsScreen(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    filter_parameters: FilterRequest = field(default=None, metadata=field_metadata)
-    base_screener: str = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    hidden_columns: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    filter_parameters: FilterRequest | None = None
+    base_screener: str | None = None
+    id_: str | None = renamed('id')
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    created_by_id: str | None = None
+    last_updated_by_id: str | None = None
+    owner_id: str | None = None
+    description: str | None = None
+    hidden_columns: tuple[str | None, ...] | None = None

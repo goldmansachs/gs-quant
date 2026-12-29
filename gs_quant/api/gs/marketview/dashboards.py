@@ -22,6 +22,7 @@ from gs_quant.api.gs.marketview.types import (
     DashboardCreateRequest,
     DashboardEntitlements,
     DashboardSection,
+    DashboardSectionUpdate,
     DashboardUpdateRequest,
     SectionChildrenRequest,
     SectionCopyRequest,
@@ -62,8 +63,9 @@ class GsMarketviewDashboardsApi:
         """
         Search / list dashboards with optional filters.
 
-        :param ids: Filter by a list of dashboard IDs. Cannot be combined with ``query``.
-        :param query: Full-text search string. Cannot be combined with ``ids``.
+        :param ids: Filter by a list of dashboard IDs. When set, ``query``, ``view_as``,
+            ``dashboard_type`` and ``author`` are ignored.
+        :param query: Full-text search string.
         :param size: Number of results to return per page (default 100).
         :param page: 1-based page number (default 1).
         :param order_by: Sort expression, e.g. ``'>lastUpdatedTime'`` (default).
@@ -72,17 +74,18 @@ class GsMarketviewDashboardsApi:
         :param author: Filter by author GUID(s).
         :return: dict containing ``results`` and ``totalResults``.
         """
-        url = f'{API}?size={size}&page={page}&orderBy={order_by}'
+        url = f'{API}?size={size}&page={page}&order_by={order_by}'
         if ids:
-            url += ''.join(f'&id={i}' for i in ids)
-        if query:
-            url += f'&query={query}'
-        if view_as:
-            url += f'&viewAs={view_as}'
-        if dashboard_type:
-            url += ''.join(f'&type={t}' for t in dashboard_type)
-        if author:
-            url += ''.join(f'&author={a}' for a in author)
+            url += ''.join(f'&ids={i}' for i in ids)
+        else:
+            if query:
+                url += f'&query={query}'
+            if view_as:
+                url += f'&view_as={view_as}'
+            if dashboard_type:
+                url += ''.join(f'&type={t}' for t in dashboard_type)
+            if author:
+                url += ''.join(f'&author={a}' for a in author)
         return GsSession.current.sync.get(url)
 
     @classmethod
@@ -442,26 +445,38 @@ class GsMarketviewDashboardsApi:
         return GsSession.current.sync.post(f'{API}/{dashboard_id}/sections', section.to_dict())
 
     @classmethod
-    def update_section(cls, dashboard_id: str, section_id: str, section: DashboardSection) -> dict:
+    def update_section(
+        cls,
+        dashboard_id: str,
+        section_id: str,
+        section: Union[DashboardSection, DashboardSectionUpdate],
+    ) -> dict:
         """
         Update a single section within a dashboard.
 
         :param dashboard_id: Dashboard ID.
         :param section_id: ID of the section to update.
-        :param section: :class:`~gs_quant.api.gs.marketview.types.DashboardSection`
-            with the updated fields.
+        :param section: :class:`~gs_quant.api.gs.marketview.types.DashboardSectionUpdate`
+            to change only the fields it sets, or a full
+            :class:`~gs_quant.api.gs.marketview.types.DashboardSection`, which also
+            replaces the section's children.
         :return: Updated dashboard document as a dict.
         """
         return GsSession.current.sync.put(f'{API}/{dashboard_id}/sections/{section_id}', section.to_dict())
 
     @classmethod
-    def update_sections(cls, dashboard_id: str, sections: list[DashboardSection]) -> dict:
+    def update_sections(
+        cls,
+        dashboard_id: str,
+        sections: list[Union[DashboardSection, DashboardSectionUpdate]],
+    ) -> dict:
         """
         Bulk-update multiple sections within a dashboard in a single request.
 
         :param dashboard_id: Dashboard ID.
-        :param sections: List of :class:`~gs_quant.api.gs.marketview.types.DashboardSection`
-            objects. Each must have ``id`` set to identify which section to update.
+        :param sections: List of :class:`~gs_quant.api.gs.marketview.types.DashboardSectionUpdate`
+            or :class:`~gs_quant.api.gs.marketview.types.DashboardSection` objects. Each must have
+            ``id`` set to identify which section to update.
         :return: Updated dashboard document as a dict.
         """
         return GsSession.current.sync.put(f'{API}/{dashboard_id}/sections', [s.to_dict() for s in sections])

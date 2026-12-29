@@ -14,12 +14,12 @@ specific language governing permissions and limitations
 under the License.
 """
 
+import dataclasses
 import datetime as dt
-from dataclasses import dataclass, field
 from enum import Enum
-from typing import ClassVar, Iterable, Optional, Union
+from typing import Annotated, ClassVar, Optional, Union
 
-from dataclasses_json import config, dataclass_json
+from pydantic import field_validator
 
 from gs_quant.backtests.actions import (
     Action,
@@ -31,15 +31,20 @@ from gs_quant.backtests.actions import (
     HedgeActionInfo,
 )
 from gs_quant.backtests.backtest_objects import BackTest, PredefinedAssetBacktest
-from gs_quant.backtests.backtest_utils import CalcType, make_list
+from gs_quant.backtests.backtest_utils import (
+    CalcType,
+    DatesOrDateTimes,
+    Listed,
+    RiskMeasureCodec,
+    TransformerCodec,
+    _BacktestFamily,
+    make_list,
+)
 from gs_quant.backtests.data_sources import DataSource, GsDataSource
-from gs_quant.base import exclude_none, field_metadata, static_field
+from gs_quant.base import Polymorphic, _subclasses_breadth_first, gs_dataclass, static
 from gs_quant.data import Dataset
 from gs_quant.datetime.relative_date import RelativeDateSchedule
-from gs_quant.json_convertors import dc_decode, decode_date_tuple, decode_iso_date_or_datetime
-from gs_quant.json_convertors_common import decode_risk_measure, encode_risk_measure
-from gs_quant.risk import RiskMeasure
-from gs_quant.risk.transform import Transformer
+from gs_quant.json_convertors import Date, Time
 
 
 class TriggerDirection(Enum):
@@ -53,18 +58,13 @@ class AggType(Enum):
     ANY_OF = 2
 
 
-@dataclass_json
-@dataclass
-class TriggerRequirements:
-    __sub_classes: ClassVar[list[type]] = []
-
-    def __init_subclass__(cls, **kwargs):
-        super().__init_subclass__(**kwargs)
-        TriggerRequirements.__sub_classes.append(cls)
+@gs_dataclass(alias_generator=None, repr=True)
+class TriggerRequirements(_BacktestFamily):
+    _discriminator = {'class_type': 'class_type'}
 
     @staticmethod
     def sub_classes():
-        return tuple(TriggerRequirements.__sub_classes)
+        return tuple(_subclasses_breadth_first(TriggerRequirements))
 
     def get_trigger_times(self):
         return []
@@ -74,8 +74,7 @@ class TriggerRequirements:
         return CalcType.simple
 
 
-@dataclass_json
-@dataclass
+@dataclasses.dataclass
 class TriggerInfo(object):
     triggered: bool
     info_dict: Optional[dict] = None
@@ -100,17 +99,15 @@ def check_barrier(direction, test_value, trigger_level) -> TriggerInfo:
     return TriggerInfo(False)
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class PeriodicTriggerRequirements(TriggerRequirements):
-    start_date: Optional[dt.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[dt.date] = field(default=None, metadata=field_metadata)
-    frequency: Optional[str] = field(default=None, metadata=field_metadata)
-    calendar: Optional[Iterable[dt.date]] = field(
-        default=None, metadata=config(exclude=exclude_none, decoder=decode_date_tuple)
-    )
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'start_date', 'end_date', 'frequency', 'calendar'})
+    start_date: Date | None = None
+    end_date: Date | None = None
+    frequency: str | None = None
+    calendar: tuple[Date, ...] | None = None
     trigger_dates = []
-    class_type: str = static_field('periodic_trigger_requirements')
+    class_type: str | None = static('periodic_trigger_requirements')
 
     def get_trigger_times(self) -> [dt.date]:
         if not self.trigger_dates:
@@ -137,13 +134,13 @@ class PeriodicTriggerRequirements(TriggerRequirements):
         return TriggerInfo(False)
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class IntradayTriggerRequirements(TriggerRequirements):
-    start_time: Optional[dt.time] = field(default=None, metadata=field_metadata)
-    end_time: Optional[dt.time] = field(default=None, metadata=field_metadata)
-    frequency: Optional[float] = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('intraday_trigger_requirements')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'start_time', 'end_time', 'frequency'})
+    start_time: Time | None = None
+    end_time: Time | None = None
+    frequency: float | None = None
+    class_type: str | None = static('intraday_trigger_requirements')
 
     def __post_init__(self):
         # generate all the trigger times
@@ -160,15 +157,13 @@ class IntradayTriggerRequirements(TriggerRequirements):
         return TriggerInfo(state.time() in self._trigger_times)
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class MktTriggerRequirements(TriggerRequirements):
-    data_source: DataSource = field(
-        default=None, metadata=config(decoder=dc_decode(*DataSource.sub_classes(), allow_missing=True))
-    )
-    trigger_level: float = field(default=None, metadata=field_metadata)
-    direction: TriggerDirection = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('mkt_trigger_requirements')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'trigger_level', 'direction'})
+    data_source: Polymorphic[DataSource] | None = None
+    trigger_level: float | None = None
+    direction: TriggerDirection | None = None
+    class_type: str | None = static('mkt_trigger_requirements')
 
     def has_triggered(self, state: dt.date, backtest: BackTest = None) -> TriggerInfo:
         data_value = self.data_source.get_data(state)
@@ -179,14 +174,14 @@ class MktTriggerRequirements(TriggerRequirements):
         return triggered
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class RiskTriggerRequirements(TriggerRequirements):
-    risk: RiskMeasure = field(default=None, metadata=config(decoder=decode_risk_measure, encoder=encode_risk_measure))
-    trigger_level: float = field(default=None, metadata=field_metadata)
-    direction: TriggerDirection = field(default=None, metadata=field_metadata)
-    risk_transformation: Optional[Transformer] = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('risk_trigger_requirements')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'trigger_level', 'direction', 'risk_transformation'})
+    risk: RiskMeasureCodec | None = None
+    trigger_level: float | None = None
+    direction: TriggerDirection | None = None
+    risk_transformation: TransformerCodec | None = None
+    class_type: str | None = static('risk_trigger_requirements')
 
     def has_triggered(self, state: dt.date, backtest: BackTest = None) -> TriggerInfo:
         if state not in backtest.results:
@@ -206,18 +201,19 @@ class RiskTriggerRequirements(TriggerRequirements):
         return CalcType.path_dependent
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class AggregateTriggerRequirements(TriggerRequirements):
-    triggers: Iterable[TriggerRequirements] = field(default=None, metadata=field_metadata)
-    aggregate_type: AggType = field(default=AggType.ALL_OF, metadata=field_metadata)
-    class_type: str = static_field('aggregate_trigger_requirements')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'aggregate_type'})
+    triggers: tuple[Polymorphic[TriggerRequirements], ...] | None = None
+    aggregate_type: AggType | None = AggType.ALL_OF
+    class_type: str | None = static('aggregate_trigger_requirements')
 
-    def __setattr__(self, key, value):
-        if key == 'triggers':
-            if all([isinstance(v, Trigger) for v in value]):
-                value = tuple(v.trigger_requirements for v in value)
-        super().__setattr__(key, value)
+    @field_validator('triggers', mode='before')
+    @classmethod
+    def _requirements_of_triggers(cls, value):
+        if value is not None and all(isinstance(v, Trigger) for v in value):
+            return tuple(v.trigger_requirements for v in value)
+        return value
 
     def has_triggered(self, state: dt.date, backtest: BackTest = None) -> TriggerInfo:
         info_dict = {}
@@ -256,17 +252,15 @@ class AggregateTriggerRequirements(TriggerRequirements):
             return CalcType.simple
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class NotTriggerRequirements(TriggerRequirements):
-    trigger: TriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('not_trigger_requirements')
+    trigger: Polymorphic[TriggerRequirements] | None = None
+    class_type: str | None = static('not_trigger_requirements')
 
-    def __setattr__(self, key, value):
-        if key == 'trigger':
-            if isinstance(value, Trigger):
-                value = value.trigger_requirements
-            super().__setattr__(key, value)
+    @field_validator('trigger', mode='before')
+    @classmethod
+    def _requirements_of_trigger(cls, value):
+        return value.trigger_requirements if isinstance(value, Trigger) else value
 
     def has_triggered(self, state: dt.date, backtest: BackTest = None) -> TriggerInfo:
         t_info = self.trigger.has_triggered(state, backtest)
@@ -276,14 +270,12 @@ class NotTriggerRequirements(TriggerRequirements):
             return TriggerInfo(True)
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class DateTriggerRequirements(TriggerRequirements):
-    dates: Iterable[Union[dt.datetime, dt.date]] = field(
-        default=None, metadata=config(exclude=exclude_none, decoder=decode_iso_date_or_datetime)
-    )
-    entire_day: bool = field(default=False, metadata=field_metadata)
-    class_type: str = static_field('date_trigger_requirements')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'dates', 'entire_day'})
+    dates: DatesOrDateTimes | None = None
+    entire_day: bool | None = False
+    class_type: str | None = static('date_trigger_requirements')
     dates_from_datetimes = []
 
     def __post_init__(self):
@@ -316,13 +308,13 @@ class DateTriggerRequirements(TriggerRequirements):
         return self.dates_from_datetimes or self.dates
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class PortfolioTriggerRequirements(TriggerRequirements):
-    data_source: str = field(default=None, metadata=field_metadata)
-    trigger_level: float = field(default=None, metadata=field_metadata)
-    direction: TriggerDirection = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('portfolio_trigger_requirements')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'data_source', 'trigger_level', 'direction'})
+    data_source: str | None = None
+    trigger_level: float | None = None
+    direction: TriggerDirection | None = None
+    class_type: str | None = static('portfolio_trigger_requirements')
 
     def has_triggered(self, state: dt.date, backtest: BackTest = None) -> TriggerInfo:
         if self.data_source == 'len':
@@ -339,17 +331,15 @@ class PortfolioTriggerRequirements(TriggerRequirements):
         return TriggerInfo(False)
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class MeanReversionTriggerRequirements(TriggerRequirements):
-    data_source: DataSource = field(
-        default=None, metadata=config(decoder=dc_decode(*DataSource.sub_classes(), allow_missing=True))
-    )
-    z_score_bound: float = field(default=None, metadata=field_metadata)
-    rolling_mean_window: int = field(default=None, metadata=field_metadata)
-    rolling_std_window: int = field(default=None, metadata=field_metadata)
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'z_score_bound', 'rolling_mean_window', 'rolling_std_window'})
+    data_source: Polymorphic[DataSource] | None = None
+    z_score_bound: float | None = None
+    rolling_mean_window: int | None = None
+    rolling_std_window: int | None = None
     current_position = 0
-    class_type: str = static_field('mean_reversion_trigger_requirements')
+    class_type: str | None = static('mean_reversion_trigger_requirements')
 
     def has_triggered(self, state: dt.date, backtest: BackTest = None) -> TriggerInfo:
         rolling_mean = self.data_source.get_data_range(state, self.rolling_mean_window).mean()
@@ -376,12 +366,12 @@ class MeanReversionTriggerRequirements(TriggerRequirements):
         return TriggerInfo(False)
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class TradeCountTriggerRequirements(TriggerRequirements):
-    trade_count: float = field(default=None, metadata=field_metadata)
-    direction: TriggerDirection = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('trade_count_requirements')
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'trade_count', 'direction'})
+    trade_count: float | None = None
+    direction: TriggerDirection | None = None
+    class_type: str | None = static('trade_count_requirements')
 
     def has_triggered(self, state: dt.date, backtest: BackTest = None) -> TriggerInfo:
         value = len(backtest.portfolio_dict.get(state, []))
@@ -401,24 +391,22 @@ class TradeCountTriggerRequirements(TriggerRequirements):
         return CalcType.path_dependent
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class EventTriggerRequirements(TriggerRequirements):
-    event_name: str = field(default=None, metadata=field_metadata)
-    offset_days: int = 0
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'event_name', 'country', 'currency', 'source', 'start', 'end'})
+    event_name: str | None = None
+    offset_days: int | None = 0
     # Calendar filters. All optional so historical single-arg callers still
     # work, but strongly recommended: shared eventNames like 'CPI' or
     # 'Interest Rate Decision' repeat across regions/sources, and an
     # unfiltered scan of MACRO_EVENTS_CALENDAR from 2000-01-01 times out.
-    country: Optional[str] = field(default=None, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    source: Optional[str] = field(default=None, metadata=field_metadata)
-    start: Optional[dt.date] = field(default=None, metadata=field_metadata)
-    end: Optional[dt.date] = field(default=None, metadata=field_metadata)
-    data_source: DataSource = field(
-        default=None, metadata=config(decoder=dc_decode(*DataSource.sub_classes(), allow_missing=True))
-    )
-    class_type: str = static_field('event_requirements')
+    country: str | None = None
+    currency: str | None = None
+    source: str | tuple[str, ...] | None = None
+    start: Date | None = None
+    end: Date | None = None
+    data_source: Polymorphic[DataSource] | None = None
+    class_type: str | None = static('event_requirements')
     trigger_dates = []
 
     def __post_init__(self):
@@ -468,22 +456,16 @@ class EventTriggerRequirements(TriggerRequirements):
         return dataset.get_data(start, end, **kwargs)['eventName'].unique()
 
 
-@dataclass_json
-@dataclass
-class Trigger:
-    trigger_requirements: Optional[TriggerRequirements] = field(default=None, metadata=field_metadata)
-    actions: Union[Action, Iterable[Action]] = field(
-        default=None, metadata=config(decoder=dc_decode(*Action.sub_classes(), allow_missing=True))
-    )
-    __sub_classes: ClassVar[list[type]] = []
-
-    def __init_subclass__(cls, **kwargs):
-        super().__init_subclass__(**kwargs)
-        Trigger.__sub_classes.append(cls)
+@gs_dataclass(alias_generator=None, repr=True)
+class Trigger(_BacktestFamily):
+    _discriminator = {'class_type': 'class_type'}
+    _drops_none: ClassVar[frozenset[str]] = frozenset({'trigger_requirements'})
+    trigger_requirements: Polymorphic[TriggerRequirements] | None = None
+    actions: Annotated[tuple[Polymorphic[Action], ...], Listed] | None = None
 
     @staticmethod
     def sub_classes():
-        return tuple(Trigger.__sub_classes)
+        return tuple(_subclasses_breadth_first(Trigger))
 
     def __post_init__(self):
         self.actions = make_list(self.actions)
@@ -511,90 +493,78 @@ class Trigger:
         return [x.risk for x in make_list(self.actions) if x.risk is not None]
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class PeriodicTrigger(Trigger):
-    trigger_requirements: PeriodicTriggerRequirements = field(default=None, metadata=field_metadata)
+    trigger_requirements: PeriodicTriggerRequirements | None = None
     _trigger_dates = None
-    class_type: str = static_field('periodic_trigger')
+    class_type: str | None = static('periodic_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class IntradayPeriodicTrigger(Trigger):
-    trigger_requirements: IntradayTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('intraday_periodic_trigger')
+    trigger_requirements: IntradayTriggerRequirements | None = None
+    class_type: str | None = static('intraday_periodic_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class MktTrigger(Trigger):
-    trigger_requirements: MktTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('mkt_trigger')
+    trigger_requirements: MktTriggerRequirements | None = None
+    class_type: str | None = static('mkt_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class StrategyRiskTrigger(Trigger):
-    trigger_requirements: RiskTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('strategy_risk_trigger')
+    trigger_requirements: RiskTriggerRequirements | None = None
+    class_type: str | None = static('strategy_risk_trigger')
 
     @property
     def risks(self):
         return [x.risk for x in make_list(self.actions) if x.risk is not None] + [self.trigger_requirements.risk]
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class AggregateTrigger(Trigger):
-    trigger_requirements: AggregateTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('aggregate_trigger')
+    trigger_requirements: AggregateTriggerRequirements | None = None
+    class_type: str | None = static('aggregate_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class NotTrigger(Trigger):
-    trigger_requirements: NotTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('not_trigger')
+    trigger_requirements: NotTriggerRequirements | None = None
+    class_type: str | None = static('not_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class DateTrigger(Trigger):
-    trigger_requirements: DateTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('date_trigger')
+    trigger_requirements: DateTriggerRequirements | None = None
+    class_type: str | None = static('date_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class PortfolioTrigger(Trigger):
-    trigger_requirements: PortfolioTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('portfolio_trigger')
+    trigger_requirements: PortfolioTriggerRequirements | None = None
+    class_type: str | None = static('portfolio_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class MeanReversionTrigger(Trigger):
-    trigger_requirements: MeanReversionTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('mean_reversion_trigger')
+    trigger_requirements: MeanReversionTriggerRequirements | None = None
+    class_type: str | None = static('mean_reversion_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class TradeCountTrigger(Trigger):
-    trigger_requirements: TradeCountTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('trade_count_trigger')
+    trigger_requirements: TradeCountTriggerRequirements | None = None
+    class_type: str | None = static('trade_count_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class EventTrigger(Trigger):
-    trigger_requirements: EventTriggerRequirements = field(default=None, metadata=field_metadata)
-    class_type: str = static_field('event_trigger')
+    trigger_requirements: EventTriggerRequirements | None = None
+    class_type: str | None = static('event_trigger')
 
 
-@dataclass_json
-@dataclass
+@gs_dataclass(alias_generator=None, repr=True)
 class OrdersGeneratorTrigger(Trigger):
     """Base class for triggers used with the PredefinedAssetEngine."""
 
@@ -631,11 +601,3 @@ class OrdersGeneratorTrigger(Trigger):
         else:
             orders = self.generate_orders(state, backtest)
             return TriggerInfo(True, {type(a): orders for a in self.actions}) if len(orders) else TriggerInfo(False)
-
-
-# These special trigger requirements have a special dependency on other trigger types
-triggers_field = AggregateTriggerRequirements.__dataclass_fields__['triggers']
-triggers_field.metadata = config(decoder=dc_decode(*TriggerRequirements.sub_classes(), allow_missing=True))
-
-trigger_field = NotTriggerRequirements.__dataclass_fields__['trigger']
-trigger_field.metadata = config(decoder=dc_decode(*TriggerRequirements.sub_classes(), allow_missing=True))

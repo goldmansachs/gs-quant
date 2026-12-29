@@ -19,7 +19,7 @@
             "strikePrice": "ATMF",
             "optionType": "Call",
             "optionStyle": "European",
-            "numberOfOptions": 10,
+            "numberOfOptions": 10.0,
             "premium": 0.0,
             "assetClass": "Equity",
             "type": "Option"

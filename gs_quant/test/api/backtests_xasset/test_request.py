@@ -14,11 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
+import copy
 import dataclasses
 import datetime as dt
 import json
 
 import pandas as pd
+import pytest
 
 from gs_quant.api.gs.backtests_xasset.request import (
     BasicBacktestRequest,
@@ -26,7 +28,11 @@ from gs_quant.api.gs.backtests_xasset.request import (
     GenericBacktestRequest,
     RiskRequest,
 )
+from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import RiskProviderEnum
+from gs_quant.instrument import IRSwap
 from gs_quant.json_convertors import decode_optional_date_or_time
+from gs_quant.risk import Price
+from gs_quant.test import dataclass_test_utils as utils
 
 
 def test_request_types():
@@ -80,3 +86,33 @@ def test_include_live_last_point_round_trip():
         'includeLiveLastPoint': True,
     }
     assert RiskRequest.from_dict(payload).include_live_last_point is True
+
+
+@pytest.mark.filterwarnings('ignore:.*value of non-optional type:RuntimeWarning')
+def test_generic_request_decoding_leaves_its_payload_untouched():
+    payload = GenericBacktestRequest(
+        strategy=utils.eleven_trigger_strategy(), dates=(dt.date(2023, 4, 11),), measures=(Price,)
+    ).to_dict(encode_json=True)
+    sent = copy.deepcopy(payload)
+    decoded = GenericBacktestRequest.from_dict(payload)
+    assert payload == sent, 'D-29: decoders that nest instruments no longer mutate their input'
+    assert decoded.dates == (dt.date(2023, 4, 11),)
+    assert decoded.measures == (Price,)
+
+
+def test_risk_request_names_legs_only_when_decoding():
+    swap = IRSwap('Pay', '10y', 'USD')
+    request = RiskRequest(legs=(swap,), measures=(Price,))
+    assert request.legs[0] is swap and swap.name is None
+    assert request.to_dict()['legs'] == [swap.to_dict()]
+    decoded = RiskRequest.from_dict(request.to_dict())
+    assert [leg.name for leg in decoded.legs] == ['leg_0']
+    assert decoded.measures == (Price,)
+
+
+def test_basic_request_risk_provider():
+    dates = DateConfig(dt.date(2024, 1, 1))
+    request = BasicBacktestRequest(dates=dates, trades=(), measures=(), risk_provider='eqvolriskprovider')
+    assert request.risk_provider is RiskProviderEnum.EqVolRiskProvider
+    assert BasicBacktestRequest.from_dict({**request.to_dict(), 'riskProvider': 'null'}).risk_provider is None
+    assert 'riskProvider' not in BasicBacktestRequest(dates=dates, trades=(), measures=()).to_dict()

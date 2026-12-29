@@ -1031,12 +1031,15 @@ def percentiles(x: pd.Series, y: Optional[pd.Series] = None, w: Union[Window, in
             res.loc[idx] = percentileofscore(sample, val, kind='mean')
     elif not y.empty:
         min_periods = 0 if isinstance(w.r, pd.DateOffset) else w.r
-        rolling_window = x[: y.index[-1]].rolling(w.w, min_periods)
-        percentile_on_x_index = rolling_window.apply(
-            lambda a: percentileofscore(a, y[a.index[-1] :].iloc[0], kind="mean")
-        )
-        joined_index = pd.concat([x, y], axis=1).index
-        res = percentile_on_x_index.reindex(joined_index, method="ffill")[y.index]
+        if min_periods > w.w:
+            raise ValueError(f'Ramp value {min_periods} must not exceed the window size {w.w}.')
+        x_values = x.to_numpy(dtype=float, na_value=np.nan)
+        ranks = []
+        for window_end, val in zip(x.index.searchsorted(y.index, side='right'), y):
+            sample = x_values[max(window_end - w.w, 0) : window_end]
+            has_min_periods = np.count_nonzero(~np.isnan(sample)) >= max(min_periods, 1)
+            ranks.append(percentileofscore(sample, val, kind='mean') if has_min_periods else np.nan)
+        res = pd.Series(ranks, index=y.index, dtype=np.dtype(float))
     return apply_ramp(res, w)
 
 

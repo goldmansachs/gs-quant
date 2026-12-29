@@ -26,7 +26,6 @@
       ~Priceable.properties
       ~Priceable.properties_init
       ~Priceable.resolve
-      ~Priceable.schema
       ~Priceable.to_dict
       ~Priceable.to_json
    

@@ -63,16 +63,19 @@ def map_result_to_datatype(data: Any) -> type[RiskResultWithData]:
 
 
 def decode_risk_result_with_data(r: dict) -> RiskResultWithData:
-    return _type_to_datatype_map[r['type']].from_dict(r)
+    return RiskResultWithData.from_dict(r)
+
+
+def _decode_result_key(key: str | dt.date) -> dt.date:
+    if isinstance(key, dt.date):
+        return key
+    return dt.datetime.fromisoformat(key) if len(key) > 10 else dt.date.fromisoformat(key)
 
 
 def decode_risk_result(d: dict) -> RiskResults:
     refs = {RefType(k): v for k, v in d['refs'].items()}
     if 'result' in d:
-        result = {
-            (dt.datetime.fromisoformat(k) if len(k) > 10 else dt.date.fromisoformat(k)): decode_risk_result_with_data(v)
-            for k, v in d['result'].items()
-        }
+        result = {_decode_result_key(k): decode_risk_result_with_data(v) for k, v in d['result'].items()}
         return RiskResultsByDate(refs, result)
     else:
-        return RiskResultsError(refs, d['error'], d['trace_id'])
+        return RiskResultsError(refs, d['error'], d['trace_id'] if 'trace_id' in d else d['traceId'])

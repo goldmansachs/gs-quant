@@ -14,13 +14,14 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+from typing import Any
+
+from gs_quant.common import *
+from gs_quant.base import Base, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import DateTime
 
 
 class Division(EnumBase, Enum):    
@@ -245,229 +246,190 @@ class QueryableStatus(EnumBase, Enum):
     Replaced = 'Replaced'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChannelMetadata(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    channel_visibility: Optional[object] = field(default=None, metadata=field_metadata)
-    restricted: Optional[bool] = field(default=None, metadata=field_metadata)
-    streaming: Optional[bool] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    channel_visibility: Any | None = None
+    restricted: bool | None = None
+    streaming: bool | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Content(Base):
-    body: str = field(default=None, metadata=field_metadata)
-    mime_type: object = field(default=None, metadata=field_metadata)
-    encoding: object = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    body: str | None = None
+    mime_type: Any | None = None
+    encoding: Any | None = None
+    name: str | None = name_field()
 
 
-class Object(DictBase):
-    pass
+Object = dict
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Author(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    division: Optional[Division] = field(default=None, metadata=field_metadata)
-    email: Optional[str] = field(default=None, metadata=field_metadata)
-    title: Optional[str] = field(default=None, metadata=field_metadata)
-    kerberos: Optional[str] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    name: str | None = None
+    division: Division | None = None
+    email: str | None = None
+    title: str | None = None
+    kerberos: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BulkDeleteContentResponse(Base):
-    status: Optional[int] = field(default=None, metadata=field_metadata)
-    message: Optional[str] = field(default=None, metadata=field_metadata)
-    data: Optional[Tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    status: int | None = None
+    message: str | None = None
+    data: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Certification(Base):
-    submission_id: str = field(default=None, metadata=field_metadata)
-    version: str = field(default=None, metadata=field_metadata)
-    submission_state: object = field(default=None, metadata=field_metadata)
-    allowed_distribution: Tuple[Object, ...] = field(default=None, metadata=field_metadata)
-    etask_process_instance_id: Optional[str] = field(default=None, metadata=field_metadata)
-    tags: Optional[Tuple[None, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    submission_id: str | None = None
+    version: str | None = None
+    submission_state: Any | None = None
+    allowed_distribution: tuple[Object, ...] | None = None
+    etask_process_instance_id: str | None = None
+    tags: tuple[None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DeleteContentResponse(Base):
-    status: Optional[int] = field(default=None, metadata=field_metadata)
-    message: Optional[str] = field(default=None, metadata=field_metadata)
-    data: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    status: int | None = None
+    message: str | None = None
+    data: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class InvestmentRecommendationAsset(Base):
-    asset_id: str = field(default=None, metadata=field_metadata)
-    direction: Optional[InvestmentRecommendationDirection] = field(default=None, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    price: Optional[float] = field(default=None, metadata=field_metadata)
-    price_target: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_id: str | None = None
+    direction: InvestmentRecommendationDirection | None = None
+    currency: str | None = None
+    price: float | None = None
+    price_target: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class InvestmentRecommendationCustomAsset(Base):
-    asset_name: str = field(default=None, metadata=field_metadata)
-    direction: Optional[InvestmentRecommendationDirection] = field(default=None, metadata=field_metadata)
-    currency: Optional[str] = field(default=None, metadata=field_metadata)
-    price: Optional[float] = field(default=None, metadata=field_metadata)
-    price_target: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_name: str | None = None
+    direction: InvestmentRecommendationDirection | None = None
+    currency: str | None = None
+    price: float | None = None
+    price_target: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContentResponse(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    version: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    channels: Optional[Tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    content: Optional[Content] = field(default=None, metadata=field_metadata)
-    language: Optional[Language] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    version: str | None = None
+    name: str | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    channels: tuple[str | None, ...] | None = None
+    content: Content | None = None
+    language: Language | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContentUpdateRequest(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    content: Optional[Content] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    content: Content | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class InvestmentRecommendations(Base):
-    assets: Tuple[InvestmentRecommendationAsset, ...] = field(default=None, metadata=field_metadata)
-    custom_assets: Optional[Tuple[InvestmentRecommendationCustomAsset, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    assets: tuple[InvestmentRecommendationAsset, ...] | None = None
+    custom_assets: tuple[InvestmentRecommendationCustomAsset, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BulkContentUpdateRequestItem(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    update: Optional[ContentUpdateRequest] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    update: ContentUpdateRequest | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContentAuditFields(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    version: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    authors: Optional[Tuple[Author, ...]] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    version: str | None = None
+    name: str | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    created_by_id: str | None = None
+    authors: tuple[Author | None, ...] | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContentParameters(Base):
-    author_ids: Tuple[str, ...] = field(default=None, metadata=field_metadata)
-    language: Language = field(default=None, metadata=field_metadata)
-    status: Optional[object] = field(default=None, metadata=field_metadata)
-    source: Optional[Division] = field(default=None, metadata=field_metadata)
-    tags: Optional[Tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    slug: Optional[str] = field(default=None, metadata=field_metadata)
-    attachments: Optional[Tuple[Content, ...]] = field(default=None, metadata=field_metadata)
-    certification: Optional[Certification] = field(default=None, metadata=field_metadata)
-    certification_type: Optional[object] = field(default=None, metadata=field_metadata)
-    asset_ids: Optional[Tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    origin: Optional[Origin] = field(default=None, metadata=field_metadata)
-    investment_recommendations: Optional[InvestmentRecommendations] = field(default=None, metadata=field_metadata)
-    is_flow: Optional[bool] = field(default=None, metadata=field_metadata)
-    is_research_summary: Optional[bool] = field(default=None, metadata=field_metadata)
-    is_restricted: Optional[bool] = field(default=None, metadata=field_metadata)
-    post_sharing_type: Optional[object] = field(default=None, metadata=field_metadata)
-    channels_metadata: Optional[Tuple[ChannelMetadata, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    author_ids: tuple[str, ...] | None = None
+    language: Language | None = None
+    status: Any | None = None
+    source: Division | None = None
+    tags: tuple[str, ...] | None = None
+    slug: str | None = None
+    attachments: tuple[Content, ...] | None = None
+    certification: Certification | None = None
+    certification_type: Any | None = None
+    asset_ids: tuple[str, ...] | None = None
+    origin: Origin | None = None
+    investment_recommendations: InvestmentRecommendations | None = None
+    is_flow: bool | None = None
+    is_research_summary: bool | None = None
+    is_restricted: bool | None = None
+    post_sharing_type: Any | None = None
+    channels_metadata: tuple[ChannelMetadata, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class GetManyContentsResponse(Base):
-    status: Optional[int] = field(default=None, metadata=field_metadata)
-    message: Optional[str] = field(default=None, metadata=field_metadata)
-    data: Optional[Tuple[ContentResponse, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    status: int | None = None
+    message: str | None = None
+    data: tuple[ContentResponse | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class BulkContentUpdateResponse(Base):
-    status: Optional[int] = field(default=None, metadata=field_metadata)
-    message: Optional[str] = field(default=None, metadata=field_metadata)
-    data: Optional[Tuple[ContentAuditFields, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    status: int | None = None
+    message: str | None = None
+    data: tuple[ContentAuditFields | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContentCreateRequest(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    entitlements: Entitlements = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: EntitlementExclusions = field(default=None, metadata=field_metadata)
-    content: Content = field(default=None, metadata=field_metadata)
-    parameters: ContentParameters = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    content: Content | None = None
+    parameters: ContentParameters | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContentCreateResponse(Base):
-    status: Optional[int] = field(default=None, metadata=field_metadata)
-    message: Optional[str] = field(default=None, metadata=field_metadata)
-    data: Optional[ContentAuditFields] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    status: int | None = None
+    message: str | None = None
+    data: ContentAuditFields | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ContentUpdateResponse(Base):
-    status: Optional[int] = field(default=None, metadata=field_metadata)
-    message: Optional[str] = field(default=None, metadata=field_metadata)
-    data: Optional[ContentAuditFields] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    status: int | None = None
+    message: str | None = None
+    data: ContentAuditFields | None = None
+    name: str | None = name_field()

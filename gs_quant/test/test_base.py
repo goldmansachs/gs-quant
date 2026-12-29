@@ -14,12 +14,12 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional, Union
 
-import gs_quant.base as base
-from gs_quant.base import Base, EnumBase, handle_camel_case_args
+import pytest
+from pydantic import ValidationError
+
+from gs_quant.base import Base, EnumBase, HashableDict, gs_dataclass
 from gs_quant.instrument.core import Security
 
 
@@ -28,41 +28,44 @@ class TestEnum(EnumBase, Enum):
     Enum_2 = 'Enum_2'
 
 
-@handle_camel_case_args
-@dataclass
+@gs_dataclass
 class BaseSubclass(Base):
-    instance_attr: str = field(default=None)
-    attr_1: Optional[str] = field(default=None)
-    attr_2: tuple[Union[float, str], ...] = field(default=())
-    attr_3: Union[tuple[Optional[str], ...], str] = field(default=None)
-    attr_4: tuple[int] = field(default=None)
-    attr_5: tuple[int, str] = field(default=None)
-    attr_6: TestEnum = field(default=None)
+    instance_attr: str | None = None
+    attr_1: str | None = None
+    attr_2: tuple[float | str, ...] | None = ()
+    attr_3: tuple[str | None, ...] | str | None = None
+    attr_4: tuple[int] | None = None
+    attr_5: tuple[int, str] | None = None
+    attr_6: TestEnum | None = None
 
 
-def test_handle_camel_case_args():
-    # Handling camelcase args on init
+def test_camel_case_args():
     obj = BaseSubclass(instanceAttr="test")
     assert obj.instance_attr == "test"
+
+
+def test_hashable_dict_keys_ignore_item_order():
+    first = HashableDict({'shocks': {'1y': 5.0, '5y': -2.0}, 'currency': 'USD'})
+    reordered = HashableDict({'currency': 'USD', 'shocks': {'5y': -2.0, '1y': 5.0}})
+
+    assert first == reordered
+    assert {first: 'price'}[reordered] == 'price'
 
 
 def test_base_getter():
     obj = BaseSubclass(instance_attr="test")
 
-    # Handling camelcase getter
     assert obj.instanceAttr == "test"
 
 
 def test_base_setter():
     obj = BaseSubclass()
 
-    # Handling camelcase setter
     obj.instanceAttr = "test"
     assert obj.instance_attr == "test"
 
 
 def test_setter_coercion():
-    base._is_supported_generic_cache = {}
     obj = BaseSubclass(
         instance_attr='test',
         attr_1=None,
@@ -72,26 +75,23 @@ def test_setter_coercion():
         attr_5=(3, 'test'),
         attr_6=TestEnum.Enum_1,
     )
-    obj.attr_1 = 'test'
-    # str with type hint str is unchanged
+    assert obj.attr_2 == ('test', 1.0, 1.0)
     obj.attr_1 = 'Enum_1'
     assert isinstance(obj.attr_1, str)
-    # Enum with type hint str is unchanged
     obj.attr_1 = TestEnum.Enum_1
-    assert isinstance(obj.attr_1, TestEnum)
-    obj.attr_2 = (1, 2, 3)
-    obj.attr_3 = (None, 'test', None)
-    obj.attr_4 = (1, 1, 1)
-    obj.attr_5 = (0, 'test')
-    # Enum with type hint Enum is unchanged
+    assert obj.attr_1 == 'Enum_1' and isinstance(obj.attr_1, str)
+    obj.attr_2 = [1, 2, 3]
+    assert obj.attr_2 == (1.0, 2.0, 3.0)
+    obj.attr_3 = [None, 'test', None]
+    assert obj.attr_3 == (None, 'test', None)
+    obj.attr_5 = [0, 'test']
+    assert obj.attr_5 == (0, 'test')
     obj.attr_6 = TestEnum.Enum_2
-    assert isinstance(obj.attr_6, TestEnum)
-    # all handled as type matches, we do not get to the generic coercion/default case
-    assert not base._is_supported_generic_cache
-    # str with type hint Enum gets cast to Enum
-    obj.attr_6 = 'Enum_1'
-    assert isinstance(obj.attr_6, TestEnum)
-    assert TestEnum in base._is_supported_generic_cache
+    assert obj.attr_6 is TestEnum.Enum_2
+    obj.attr_6 = 'enum_1'
+    assert obj.attr_6 is TestEnum.Enum_1
+    with pytest.raises(ValidationError):
+        obj.attr_4 = (1, 1, 1)
 
 
 def test_security_from_dict():

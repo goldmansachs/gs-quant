@@ -17,12 +17,12 @@ under the License.
 import datetime as dt
 import importlib
 import re
-from dataclasses import MISSING, fields
-from typing import Any, Iterable, Optional, Union
+from typing import Annotated, Any, Iterable, Optional, Union
 
+import numpy as np
 import pandas as pd
-from dataclasses_json import config
 from dateutil.parser import isoparse
+from pydantic import BeforeValidator, PlainSerializer
 
 __valid_date_formats = (
     '%Y-%m-%d',  # '2020-07-28'
@@ -136,8 +136,10 @@ def optional_to_isodatetime(datetime: Optional[dt.datetime]):
     return f'{dt.datetime.isoformat(datetime, timespec="seconds")}Z' if datetime is not None else None
 
 
-optional_datetime_config = config(encoder=optional_to_isodatetime, decoder=optional_from_isodatetime)
-optional_date_config = config(encoder=encode_date_or_str, decoder=decode_optional_date)
+optional_datetime_config = {
+    'dataclasses_json': {'encoder': optional_to_isodatetime, 'decoder': optional_from_isodatetime}
+}
+optional_date_config = {'dataclasses_json': {'encoder': encode_date_or_str, 'decoder': decode_optional_date}}
 
 
 def decode_dict_date_key(value):
@@ -338,52 +340,6 @@ def encode_named_dictable(o):
     return d
 
 
-def _get_dc_type(cls, name_field: str, allow_missing: bool):
-    type_field = list(filter(lambda f: f.name in (name_field, f'{name_field}_'), fields(cls)))
-    if len(type_field) == 0:
-        if allow_missing:
-            return None
-        raise ValueError(f'Class {cls} has no "{name_field}" property')
-    def_value = type_field[0].default
-    if def_value == MISSING or def_value is None:
-        raise ValueError('No default value for "class_type" field on class')
-    return def_value
-
-
-def _value_decoder(type_to_cls_map, explicit_cls=None, str_mapper=None):
-    def decode_value(value):
-        if value is None or 'null' == value:
-            return None
-        if isinstance(value, (list, tuple)):
-            return tuple(decode_value(v) for v in value)
-        if isinstance(value, str):
-            return str_mapper(value) if str_mapper is not None else value
-        if isinstance(value, (float, int, dt.date)):
-            return value
-        if not isinstance(value, dict):
-            raise TypeError(f'Cannot decode object of type: {type(value)}')
-        if explicit_cls is not None:
-            return explicit_cls.from_dict(value)
-        else:
-            if 'class_type' not in value:
-                raise ValueError(f'Object has no "class_type" property {value}')
-            obj_type = value['class_type']
-            if obj_type not in type_to_cls_map:
-                raise ValueError(f'No class mapping for object type: "{obj_type}"')
-            try:
-                return type_to_cls_map[obj_type].from_dict(value)
-            except Exception as e:
-                raise ValueError(f'Failed to de-serialise {type_to_cls_map[obj_type]} from value {value}') from e
-
-    return decode_value
-
-
-def dc_decode(*classes, name_field='class_type', allow_missing=False):
-    mappings = ((_get_dc_type(cls, name_field, allow_missing), cls) for cls in classes)
-    type_to_cls_map = dict((k, v) for k, v in mappings if k is not None)
-    return _value_decoder(type_to_cls_map, None)
-
-
 def encode_timedelta(value: Optional[dt.timedelta]) -> Optional[str]:
     if value is None or isinstance(value, str):
         return value
@@ -472,3 +428,32 @@ def decode_callable(value):
     for attr in value['qualname'].split('.'):
         obj = getattr(obj, attr)
     return obj
+
+
+def _validator(decode):
+    def validate(value):
+        try:
+            return decode(value.item() if isinstance(value, np.generic) else value)
+        except TypeError as e:
+            raise ValueError(str(e)) from e
+
+    return BeforeValidator(validate)
+
+
+def _date_or_tenor(value):
+    # Every supported date format ends in a number, so anything else is a tenor and skips the strptime attempts
+    if isinstance(value, str) and not value[-1:].isdecimal():
+        return value
+    return decode_date_or_str(value)
+
+
+DateOrTenor = Annotated[dt.date | str, _validator(_date_or_tenor), PlainSerializer(encode_date_or_str)]
+FloatOrStr = Annotated[float | str, _validator(decode_float_or_str)]
+Date = Annotated[dt.date, _validator(decode_optional_date), PlainSerializer(dt.date.isoformat)]
+DateTime = Annotated[dt.datetime, _validator(decode_datetime), PlainSerializer(encode_datetime)]
+# Rebinds the plain alias above, which decode_iso_date_or_datetime's annotation was evaluated against
+DateOrDateTime = Annotated[
+    dt.date | dt.datetime, _validator(decode_optional_date_or_time), PlainSerializer(encode_date_or_time)
+]
+Time = Annotated[dt.time, _validator(decode_optional_time), PlainSerializer(encode_optional_time)]
+Frequency = Annotated[str | dt.timedelta, _validator(decode_frequency), PlainSerializer(encode_frequency)]

@@ -14,11 +14,11 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from dataclasses import dataclass, field
 from typing import Optional
 
 from aenum import Enum, extend_enum
-from dataclasses_json import LetterCase, dataclass_json
+
+from gs_quant.base import _KeepsNones, gs_dataclass
 
 
 class DataMeasure(Enum):
@@ -157,9 +157,8 @@ for enum in DataDimension:
     extend_enum(Fields, enum.name, enum.value)
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(frozen=True)
-class AssetMeasure:
-    dataset_field: str = field(default=None)
-    frequency: str = field(default=None)
-    type: str = field(default=None)
+@gs_dataclass(frozen=True, repr=True)
+class AssetMeasure(_KeepsNones):
+    dataset_field: str | None = None
+    frequency: str | None = None
+    type: str | None = None

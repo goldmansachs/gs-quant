@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, DictLike, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import DateTime, FloatOrStr
 
 
 class ParameterPeriod(EnumBase, Enum):    
@@ -53,63 +53,53 @@ class RateIds(EnumBase, Enum):
     AUD = 'AUD'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Historical(Base):
-    value: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    value: FloatOrStr | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MonitorResponseData(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    result: DictBase = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    result: DictLike | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RateRow(Base):
-    period: ParameterPeriod = field(default=None, metadata=field_metadata)
-    last: float = field(default=None, metadata=field_metadata)
-    change: float = field(default=None, metadata=field_metadata)
-    std: float = field(default=None, metadata=field_metadata)
-    slope: float = field(default=None, metadata=field_metadata)
-    historical: Optional[Historical] = field(default=None, metadata=field_metadata)
-    percentage_change: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    period: ParameterPeriod | None = None
+    last: float | None = None
+    change: float | None = None
+    std: float | None = None
+    slope: float | None = None
+    historical: Historical | None = None
+    percentage_change: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RatesResponseData(Base):
-    name: RateIds = field(default=None, metadata=field_metadata)
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    rows: tuple[RateRow, ...] = field(default=None, metadata=field_metadata)
-    libor_id: Optional[str] = field(default=None, metadata=config(field_name='libor_id', exclude=exclude_none))
+    name: RateIds | None = None
+    id_: str | None = renamed('id')
+    rows: tuple[RateRow | None, ...] | None = None
+    libor_id: str | None = renamed('libor_id')
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Monitor(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    type_: EntitiesSupported = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    parameters: Optional[MonitorParameters] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    folder_name: Optional[str] = field(default=None, metadata=field_metadata)
-    polling_time: Optional[float] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    show_staleness_indicator: Optional[bool] = field(default=None, metadata=field_metadata)
-    staleness_threshold: Optional[float] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    type_: EntitiesSupported | None = renamed('type')
+    id_: str | None = renamed('id')
+    parameters: MonitorParameters | None = None
+    created_time: DateTime | None = None
+    last_updated_time: DateTime | None = None
+    created_by_id: str | None = None
+    last_updated_by_id: str | None = None
+    owner_id: str | None = None
+    entitlements: Entitlements | None = None
+    folder_name: str | None = None
+    polling_time: float | None = None
+    tags: tuple[str | None, ...] | None = None
+    show_staleness_indicator: bool | None = None
+    staleness_threshold: float | None = None

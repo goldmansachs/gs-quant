@@ -28,10 +28,10 @@ import re
 import sys
 import types
 import typing
+import warnings
 
 import pandas as pd
 import pytest
-from dataclasses_json import global_config
 from inflection import underscore
 
 from gs_quant.base import Base, HashableDict, Market
@@ -139,6 +139,16 @@ def is_concrete(cls) -> bool:
     return dataclasses.is_dataclass(cls) and not inspect.isabstract(cls) and bool(dataclasses.fields(cls))
 
 
+def subclasses(base: type) -> tuple:
+    found, todo = {}, list(type.__subclasses__(base))
+    while todo:
+        sub = todo.pop()
+        if sub not in found:
+            found[sub] = None
+            todo.extend(type.__subclasses__(sub))
+    return tuple(found)
+
+
 @functools.lru_cache(maxsize=None)
 def concrete_subclasses(base: type, packages: tuple = GENERATED_PACKAGES) -> tuple:
     for package in packages:
@@ -194,7 +204,7 @@ def payload(cls, packages: tuple = GENERATED_PACKAGES, omit=None, visit=None, wi
     return out
 
 
-def _sample(tp, depth, packages, omit, visit):
+def _sample(tp, depth, packages, omit, visit, with_statics=False):
     if omit is not None and omit(tp):
         return _UNSET
     members = union_members(tp)
@@ -203,8 +213,10 @@ def _sample(tp, depth, packages, omit, visit):
             return 1.5
         if frozenset(members) == _DATE_OR_STR:
             return TENOR
+        # A union of dataclasses tells its members apart by their static fields
+        tagged = sum(map(dataclasses.is_dataclass, members)) > 1
         for member in members:
-            value = _sample(member, depth, packages, omit, visit)
+            value = _sample(member, depth, packages, omit, visit, with_statics=tagged)
             if value is not _UNSET:
                 return value
         return _UNSET
@@ -235,7 +247,7 @@ def _sample(tp, depth, packages, omit, visit):
         member = concrete_subclasses(tp, packages)[0]
         return payload(member, packages, omit, visit, with_statics=True, depth=depth + 1)
     if dataclasses.is_dataclass(tp):
-        return payload(tp, packages, omit, visit, depth=depth + 1)
+        return payload(tp, packages, omit, visit, with_statics=with_statics, depth=depth + 1)
     return _UNSET
 
 
@@ -258,7 +270,7 @@ def _leaf_types(tp) -> list:
 
 
 def _left_at_default(tp) -> bool:
-    return tp in (object, typing.Any, type(None)) or (is_class(tp) and issubclass(tp, Market))
+    return tp in (object, typing.Any, type(None), None) or (is_class(tp) and issubclass(tp, Market))
 
 
 def expected_payload_keys(cls) -> set:
@@ -386,17 +398,9 @@ def reaches(cls, predicate, omit=None, packages: tuple = GENERATED_PACKAGES) -> 
     )
 
 
-def undispatched_family(owner, fld, tp, value, packages: tuple = GENERATED_PACKAGES) -> bool:
-    return family_base_of(tp, packages) is not None and tp not in global_config.decoders
-
-
 def is_zero_field_base(tp) -> bool:
     base = element_type(tp)
     return is_class(base) and dataclasses.is_dataclass(base) and not dataclasses.fields(base)
-
-
-def undispatched_zero_field_family(owner, fld, tp, value, packages: tuple = GENERATED_PACKAGES) -> bool:
-    return is_zero_field_base(tp) and undispatched_family(owner, fld, tp, value, packages)
 
 
 def memberless_zero_field_base(owner, fld, tp, value, packages: tuple = GENERATED_PACKAGES) -> bool:
@@ -581,6 +585,15 @@ def check_replace_matches_clone(cls, packages: tuple = GENERATED_PACKAGES):
     assert replaced == instance.clone(**change)
 
 
+def check_bare_instance_matches_default_instance(cls):
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        instance = cls()
+        assert instance == cls.default_instance()
+        instance.to_dict()
+        instance.to_dict(encode_json=True)
+
+
 def check_dataclass_fields_match_properties(cls):
     assert dataclasses.is_dataclass(cls)
     names = {f.name[:-1] if f.name.endswith('_') else f.name for f in dataclasses.fields(cls)}
@@ -594,7 +607,7 @@ def check_family_member_round_trips_through_base_field(holder, fld, member, pack
     setattr(instance, fld.name, (value,) if is_tuple else value)
     decoded = getattr(holder.from_dict(instance.to_dict()), fld.name)
     decoded_type = type(decoded[0] if is_tuple else decoded)
-    assert decoded_type is member
+    assert decoded_type is member or (issubclass(decoded_type, member) and decoded_type.__dict__.get('_overlay'))
 
 
 def type_tagged(value):

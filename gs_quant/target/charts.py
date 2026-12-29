@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, DictLike, EnumBase, gs_dataclass, name_field, renamed
+from gs_quant.json_convertors import Date, DateTime, FloatOrStr
 
 
 class ChartAnnotationFontStyle(EnumBase, Enum):    
@@ -147,243 +147,215 @@ class ChartType(EnumBase, Enum):
     scatter = 'scatter'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartDisplaySettings(Base):
-    scatter_fill: Optional[bool] = field(default=None, metadata=field_metadata)
-    bar_chart_type: Optional[str] = field(default=None, metadata=field_metadata)
-    bar_padding: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    scatter_fill: bool | None = None
+    bar_chart_type: str | None = None
+    bar_padding: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartLabelSettings(Base):
-    hide_last_value_labels: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    hide_last_value_labels: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartProperties(Base):
-    x: Optional[str] = field(default=None, metadata=field_metadata)
-    x_label: Optional[str] = field(default=None, metadata=field_metadata)
-    y: Optional[str] = field(default=None, metadata=field_metadata)
-    y_label: Optional[str] = field(default=None, metadata=field_metadata)
-    color: Optional[str] = field(default=None, metadata=field_metadata)
-    shape: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    x: str | None = None
+    x_label: str | None = None
+    y: str | None = None
+    y_label: str | None = None
+    color: str | None = None
+    shape: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartShare(Base):
-    guids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    version: Optional[int] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    guids: tuple[str, ...] | None = None
+    version: int | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartTime(Base):
-    start: Optional[str] = field(default=None, metadata=field_metadata)
-    end: Optional[str] = field(default=None, metadata=field_metadata)
-    relative_start: Optional[str] = field(default=None, metadata=field_metadata)
-    relative_end: Optional[str] = field(default=None, metadata=field_metadata)
-    timezone: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start: str | None = None
+    end: str | None = None
+    relative_start: str | None = None
+    relative_end: str | None = None
+    timezone: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ParameterField(Base):
-    field_: str = field(default=None, metadata=config(field_name='field', exclude=exclude_none))
-    values: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    field_: str | None = renamed('field')
+    values: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class XAxisSettings(Base):
-    auto_fit_range_to_data: Optional[bool] = field(default=None, metadata=field_metadata)
-    label: Optional[str] = field(default=None, metadata=field_metadata)
-    show_grid_lines: Optional[bool] = field(default=None, metadata=field_metadata)
-    ignore_nil_date: Optional[bool] = field(default=None, metadata=field_metadata)
-    x_axis_date_format: Optional[str] = field(default=None, metadata=field_metadata)
-    decimal_precision: Optional[int] = field(default=None, metadata=field_metadata)
-    label_format: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    auto_fit_range_to_data: bool | None = None
+    label: str | None = None
+    show_grid_lines: bool | None = None
+    ignore_nil_date: bool | None = None
+    x_axis_date_format: str | None = None
+    decimal_precision: int | None = None
+    label_format: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class YAxisSettings(Base):
-    decimal_precision: Optional[int] = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    label: Optional[str] = field(default=None, metadata=field_metadata)
-    label_format: Optional[str] = field(default=None, metadata=field_metadata)
-    max_: Optional[float] = field(default=None, metadata=config(field_name='max', exclude=exclude_none))
-    min_: Optional[float] = field(default=None, metadata=config(field_name='min', exclude=exclude_none))
-    show_grid_lines: Optional[bool] = field(default=None, metadata=field_metadata)
-    hide: Optional[bool] = field(default=None, metadata=field_metadata)
-    invert_axis: Optional[bool] = field(default=None, metadata=field_metadata)
-    show_label: Optional[bool] = field(default=None, metadata=field_metadata)
-    is_enable_gradient_coloring: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    decimal_precision: int | None = None
+    id_: str | None = renamed('id')
+    label: str | None = None
+    label_format: str | None = None
+    max_: float | None = renamed('max')
+    min_: float | None = renamed('min')
+    show_grid_lines: bool | None = None
+    hide: bool | None = None
+    invert_axis: bool | None = None
+    show_label: bool | None = None
+    is_enable_gradient_coloring: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartAnnotation(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    type_: Optional[ChartAnnotationType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    chart_type: Optional[ChartType] = field(default=None, metadata=field_metadata)
-    start_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    end_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    start_value: Optional[str] = field(default=None, metadata=field_metadata)
-    end_value: Optional[str] = field(default=None, metadata=field_metadata)
-    color: Optional[str] = field(default=None, metadata=field_metadata)
-    is_proportional: Optional[bool] = field(default=False, metadata=field_metadata)
-    fill_color: Optional[str] = field(default=None, metadata=field_metadata)
-    font_size: Optional[float] = field(default=None, metadata=field_metadata)
-    font_style: Optional[ChartAnnotationFontStyle] = field(default=None, metadata=field_metadata)
-    font_weight: Optional[ChartAnnotationFontWeight] = field(default=None, metadata=field_metadata)
-    label: Optional[str] = field(default=None, metadata=field_metadata)
-    line_height: Optional[float] = field(default=None, metadata=field_metadata)
-    line_type: Optional[ChartAnnotationLineType] = field(default=None, metadata=field_metadata)
-    line_width: Optional[float] = field(default=None, metadata=field_metadata)
-    radius: Optional[float] = field(default=None, metadata=field_metadata)
-    range_label_type: Optional[ChartAnnotationRangeLabelType] = field(default=None, metadata=field_metadata)
-    text_align: Optional[ChartAnnotationTextAlign] = field(default=None, metadata=field_metadata)
-    text_decoration: Optional[ChartAnnotationTextDecoration] = field(default=None, metadata=field_metadata)
-    text_width: Optional[float] = field(default=None, metadata=field_metadata)
-    text_height: Optional[float] = field(default=None, metadata=field_metadata)
-    y_axis_index: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    type_: ChartAnnotationType | None = renamed('type')
+    chart_type: ChartType | None = None
+    start_time: DateTime | None = None
+    end_time: DateTime | None = None
+    start_value: str | None = None
+    end_value: str | None = None
+    color: str | None = None
+    is_proportional: bool | None = False
+    fill_color: str | None = None
+    font_size: float | None = None
+    font_style: ChartAnnotationFontStyle | None = None
+    font_weight: ChartAnnotationFontWeight | None = None
+    label: str | None = None
+    line_height: float | None = None
+    line_type: ChartAnnotationLineType | None = None
+    line_width: float | None = None
+    radius: float | None = None
+    range_label_type: ChartAnnotationRangeLabelType | None = None
+    text_align: ChartAnnotationTextAlign | None = None
+    text_decoration: ChartAnnotationTextDecoration | None = None
+    text_width: float | None = None
+    text_height: float | None = None
+    y_axis_index: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartExpression(Base):
-    axis: Optional[str] = field(default=None, metadata=field_metadata)
-    color: Optional[str] = field(default=None, metadata=field_metadata)
-    delete_gap: Optional[bool] = field(default=None, metadata=field_metadata)
-    delete_weekends: Optional[bool] = field(default=None, metadata=field_metadata)
-    digits: Optional[float] = field(default=None, metadata=field_metadata)
-    disable: Optional[bool] = field(default=None, metadata=field_metadata)
-    fill: Optional[ChartFill] = field(default=None, metadata=field_metadata)
-    has_x_grid: Optional[bool] = field(default=None, metadata=field_metadata)
-    has_y_grid: Optional[bool] = field(default=None, metadata=field_metadata)
-    show_statistics: Optional[bool] = field(default=None, metadata=field_metadata)
-    hide: Optional[bool] = field(default=None, metadata=field_metadata)
-    label: Optional[str] = field(default=None, metadata=field_metadata)
-    line_type: Optional[ChartLineType] = field(default=None, metadata=field_metadata)
-    line_draw_type: Optional[ChartLineDrawType] = field(default=None, metadata=field_metadata)
-    line_transparency: Optional[float] = field(default=None, metadata=field_metadata)
-    line_width: Optional[float] = field(default=None, metadata=field_metadata)
-    x_label: Optional[str] = field(default=None, metadata=field_metadata)
-    y_label: Optional[str] = field(default=None, metadata=field_metadata)
-    default_gradient: Optional[bool] = field(default=None, metadata=field_metadata)
-    hide_last_value_label: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    axis: str | None = None
+    color: str | None = None
+    delete_gap: bool | None = None
+    delete_weekends: bool | None = None
+    digits: float | None = None
+    disable: bool | None = None
+    fill: ChartFill | None = None
+    has_x_grid: bool | None = None
+    has_y_grid: bool | None = None
+    show_statistics: bool | None = None
+    hide: bool | None = None
+    label: str | None = None
+    line_type: ChartLineType | None = None
+    line_draw_type: ChartLineDrawType | None = None
+    line_transparency: float | None = None
+    line_width: float | None = None
+    x_label: str | None = None
+    y_label: str | None = None
+    default_gradient: bool | None = None
+    hide_last_value_label: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ChartRegression(Base):
-    type_: Optional[ChartRegressionType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    line_data_index: Optional[int] = field(default=None, metadata=field_metadata)
-    is_visible: Optional[bool] = field(default=None, metadata=field_metadata)
-    show_statistical_info: Optional[bool] = field(default=None, metadata=field_metadata)
-    stroke_color: Optional[str] = field(default=None, metadata=field_metadata)
-    stroke_type: Optional[ChartRegressionStrokeType] = field(default=None, metadata=field_metadata)
-    stroke_width: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    type_: ChartRegressionType | None = renamed('type')
+    line_data_index: int | None = None
+    is_visible: bool | None = None
+    show_statistical_info: bool | None = None
+    stroke_color: str | None = None
+    stroke_type: ChartRegressionStrokeType | None = None
+    stroke_width: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ConstructorParameter(Base):
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    values: Optional[tuple[ParameterField, ...]] = field(default=None, metadata=field_metadata)
-    options: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    type_: str | None = renamed('type')
+    values: tuple[ParameterField | None, ...] | None = None
+    options: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class TemplateVariable(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    display_name: str = field(default=None, metadata=field_metadata)
-    constructor_type: str = field(default=None, metadata=field_metadata)
-    parameters: ConstructorParameter = field(default=None, metadata=field_metadata)
-    default_value: Optional[Union[float, str]] = field(default=None, metadata=field_metadata)
-    hide: Optional[bool] = field(default=False, metadata=field_metadata)
-    tooltip: Optional[str] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    display_name: str | None = None
+    constructor_type: str | None = None
+    parameters: ConstructorParameter | None = None
+    default_value: FloatOrStr | None = None
+    hide: bool | None = False
+    tooltip: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class Chart(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    owner_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    entitlement_exclusions: Optional[EntitlementExclusions] = field(default=None, metadata=field_metadata)
-    title: Optional[str] = field(default=None, metadata=field_metadata)
-    subtitle: Optional[str] = field(default=None, metadata=field_metadata)
-    rank: Optional[int] = field(default=None, metadata=field_metadata)
-    folder_name: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    description_history: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    expressions: Optional[tuple[ChartExpression, ...]] = field(default=None, metadata=field_metadata)
-    chart_type: Optional[ChartType] = field(default=None, metadata=field_metadata)
-    chart_properties: Optional[tuple[ChartProperties, ...]] = field(default=None, metadata=field_metadata)
-    regression_properties: Optional[tuple[ChartRegression, ...]] = field(default=None, metadata=field_metadata)
-    real_time: Optional[bool] = field(default=None, metadata=field_metadata)
-    conversation_id: Optional[str] = field(default=None, metadata=field_metadata)
-    show_controls_toolbar: Optional[bool] = field(default=None, metadata=field_metadata)
-    interval: Optional[str] = field(default=None, metadata=field_metadata)
-    relative_start_date: Optional[str] = field(default=None, metadata=field_metadata)
-    relative_end_date: Optional[str] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    start_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    end_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    auto_tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    show_statistics: Optional[bool] = field(default=None, metadata=field_metadata)
-    copy_from_id: Optional[str] = field(default=None, metadata=field_metadata)
-    style_id: Optional[str] = field(default=None, metadata=field_metadata)
-    version: Optional[int] = field(default=None, metadata=field_metadata)
-    draft_view_id: Optional[str] = field(default=None, metadata=field_metadata)
-    label_settings: Optional[ChartLabelSettings] = field(default=None, metadata=field_metadata)
-    time_settings: Optional[ChartTime] = field(default=None, metadata=field_metadata)
-    x_axis_settings: Optional[XAxisSettings] = field(default=None, metadata=field_metadata)
-    display_settings: Optional[ChartDisplaySettings] = field(default=None, metadata=field_metadata)
-    y_axes_settings: Optional[tuple[YAxisSettings, ...]] = field(default=None, metadata=field_metadata)
-    y_axes_settings_bar: Optional[tuple[YAxisSettings, ...]] = field(default=None, metadata=field_metadata)
-    annotations: Optional[tuple[ChartAnnotation, ...]] = field(default=None, metadata=field_metadata)
-    template_variables: Optional[DictBase] = field(default=None, metadata=field_metadata)
-    parameters: Optional[dict] = field(default=None, metadata=field_metadata)
-    controls: Optional[tuple[Union[dict, bool, float, str], ...]] = field(default=None, metadata=field_metadata)
-    ai: Optional[str] = field(default=None, metadata=field_metadata)
-    ai_user_prompt: Optional[str] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    id_: str | None = renamed('id')
+    owner_id: str | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    entitlements: Entitlements | None = None
+    entitlement_exclusions: EntitlementExclusions | None = None
+    title: str | None = None
+    subtitle: str | None = None
+    rank: int | None = None
+    folder_name: str | None = None
+    description: str | None = None
+    description_history: tuple[str | None, ...] | None = None
+    expressions: tuple[ChartExpression | None, ...] | None = None
+    chart_type: ChartType | None = None
+    chart_properties: tuple[ChartProperties | None, ...] | None = None
+    regression_properties: tuple[ChartRegression | None, ...] | None = None
+    real_time: bool | None = None
+    conversation_id: str | None = None
+    show_controls_toolbar: bool | None = None
+    interval: str | None = None
+    relative_start_date: str | None = None
+    relative_end_date: str | None = None
+    start_date: Date | None = None
+    end_date: Date | None = None
+    start_time: DateTime | None = None
+    end_time: DateTime | None = None
+    tags: tuple[str | None, ...] | None = None
+    auto_tags: tuple[str | None, ...] | None = None
+    show_statistics: bool | None = None
+    copy_from_id: str | None = None
+    style_id: str | None = None
+    version: int | None = None
+    draft_view_id: str | None = None
+    label_settings: ChartLabelSettings | None = None
+    time_settings: ChartTime | None = None
+    x_axis_settings: XAxisSettings | None = None
+    display_settings: ChartDisplaySettings | None = None
+    y_axes_settings: tuple[YAxisSettings | None, ...] | None = None
+    y_axes_settings_bar: tuple[YAxisSettings | None, ...] | None = None
+    annotations: tuple[ChartAnnotation | None, ...] | None = None
+    template_variables: DictLike | None = None
+    parameters: dict | None = None
+    controls: tuple[dict | bool | float | str | None, ...] | None = None
+    ai: str | None = None
+    ai_user_prompt: str | None = None

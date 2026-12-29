@@ -15,8 +15,10 @@ under the License.
 """
 
 import dataclasses
+import datetime as dt
 
 import pytest
+from pydantic import ValidationError
 
 from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes import (
     AdditionalResults,
@@ -25,12 +27,18 @@ from gs_quant.api.gs.backtests_xasset.response_datatypes.backtest_datatypes impo
     CostAggregationType,
     DateConfig,
     FixedCostModel,
+    Model,
     ScaledCostModel,
     Trade,
+    TradingCosts,
     Transaction,
     TransactionCostConfig,
     TransactionCostScalingType,
+    basic_tc_tuple_decoder,
+    tcm_decoder,
 )
+from gs_quant.common import Currency, CurrencyName
+from gs_quant.instrument import EqOption
 
 
 def test_request_types():
@@ -62,3 +70,94 @@ def test_model_addition():
         s1 + AggregateCostModel((f1,), CostAggregationType.Sum)
     with pytest.raises(TypeError):
         AggregateCostModel((f1, s1), CostAggregationType.Min) + AggregateCostModel((f2, s2), CostAggregationType.Max)
+
+
+@pytest.mark.parametrize('tag', ('ScaledCostModel', 'scaled_cost_model', 'scaledcostmodel', 'SCALEDCOSTMODEL'))
+def test_cost_model_tags_through_trading_costs(tag):
+    costs = TradingCosts.from_dict({'entry': {'scalingLevel': 2, 'scalingQuantityType': 'Vega', 'type': tag}})
+    assert costs.entry == ScaledCostModel(2.0, TransactionCostScalingType.Vega)
+    assert costs.to_dict()['entry']['type'] == 'ScaledCostModel'
+
+
+def test_cost_model_alias_spellings_are_exact():
+    with pytest.raises(ValidationError, match='No Model subclass'):
+        TradingCosts.from_dict({'entry': {'type': 'Fixed_Cost_Model'}})
+
+
+def test_model_needs_a_tag():
+    with pytest.raises(ValueError, match='No Model subclass'):
+        Model.from_dict({})
+    with pytest.raises(TypeError):
+        Model()
+
+
+def test_aggregate_nested_in_aggregate_decodes():
+    inner = {
+        'models': [{'cost': 1, 'type': 'fixed_cost_model'}],
+        'aggregationType': 'Max',
+        'type': 'AggregateCostModel',
+    }
+    outer = AggregateCostModel.from_dict({'models': [inner], 'aggregationType': 'Sum'})
+    assert outer.models == (AggregateCostModel((FixedCostModel(1.0),), CostAggregationType.Max),)
+    assert AggregateCostModel.from_dict(outer.to_dict()) == outer
+
+
+def test_cost_model_decoders_wrap_family_dispatch():
+    assert tcm_decoder(None) is None
+    assert tcm_decoder({'type': 'aggregate_cost_model', 'models': [], 'aggregationType': 'Sum'}) == AggregateCostModel(
+        (), CostAggregationType.Sum
+    )
+    assert basic_tc_tuple_decoder([{'cost': 1, 'type': 'FixedCostModel'}, ScaledCostModel(2)]) == (
+        FixedCostModel(1),
+        ScaledCostModel(2),
+    )
+    assert basic_tc_tuple_decoder(None) is None
+
+
+def test_cost_model_static_type():
+    assert FixedCostModel().type == 'FixedCostModel'
+    with pytest.raises(TypeError):
+        ScaledCostModel(type='FixedCostModel')
+    with pytest.raises(TypeError):
+        FixedCostModel(1.0, 'FixedCostModel')
+    with pytest.raises(ValueError, match='cannot be set'):
+        AggregateCostModel((), CostAggregationType.Sum).type = 'FixedCostModel'
+
+
+def test_cost_model_algebra_keeps_replace_and_hashing():
+    model = ScaledCostModel(1, TransactionCostScalingType.Vega)
+    assert dataclasses.replace(model, scaling_level=2) == ScaledCostModel(2.0, TransactionCostScalingType.Vega)
+    assert hash(model) == hash(ScaledCostModel(1.0, TransactionCostScalingType.Vega))
+    model.set_scaling_property('3')
+    assert model.scaling_level == 3.0
+    with pytest.raises(ValidationError):
+        model.set_scaling_property('lots')
+    assert len({FixedCostModel(1), FixedCostModel(1.0), FixedCostModel(2)}) == 2
+
+
+def test_trade_names_legs_only_when_decoding():
+    option = EqOption('.SPX', '3m', 'ATMF', 'Call', 'European')
+    trade = Trade(legs=(option,))
+    assert trade.legs[0] is option and option.name is None
+    decoded = Trade.from_dict({'legs': [option.to_dict(), {**option.to_dict(), 'name': 'leg_0'}]})
+    assert [leg.name for leg in decoded.legs] == ['leg_1', 'leg_0']
+    assert decoded.legs == (option.clone(name='leg_1'), option.clone(name='leg_0'))
+
+
+def test_trade_quantity_by_date():
+    trade = Trade.from_dict({'quantity': {'2021-03-04': 2}})
+    assert trade.quantity == {dt.date(2021, 3, 4): 2.0}
+    assert Trade(quantity=trade.quantity).quantity == trade.quantity
+    assert Trade.from_dict({'quantity': '1.5'}).quantity == 1.5
+
+
+def test_transaction_currency_decodes_left_to_right():
+    assert Transaction((), currency='USD').currency is Currency.USD
+    assert Transaction((), currency=CurrencyName.Euro.value).currency is CurrencyName.Euro
+    assert Transaction((), currency='not a currency').currency == 'not a currency'
+
+
+def test_date_config_frequency():
+    assert DateConfig(frequency=dt.timedelta(hours=1)).to_dict()['frequency'] == 3600
+    assert DateConfig.from_dict({'frequency': 3600}).frequency == dt.timedelta(hours=1)
+    assert DateConfig.from_dict({'frequency': '1m'}).frequency == '1m'

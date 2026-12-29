@@ -15,11 +15,9 @@ under the License.
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import Any, Callable, Generic, Iterable, Optional, Sequence, TypeVar, Union
+from typing import Any, Callable, Generic, Iterable, Sequence, TypeVar, Union
 
-from dataclasses_json import dataclass_json
-
+from gs_quant.base import _KeepsNones, gs_dataclass
 from gs_quant.risk.core import DataFrameWithInfo, FloatWithInfo, ResultType, SeriesWithInfo
 
 _InputT = TypeVar('_InputT')
@@ -40,11 +38,10 @@ class GenericResultWithInfoTransformer(Transformer[ResultType, ResultType]):
         return self.__fn(data, *args, **kwargs)
 
 
-@dataclass_json
-@dataclass
-class ResultWithInfoAggregator(Transformer[Iterable[ResultType], FloatWithInfo]):
-    risk_col: str = 'value'
-    filter_coord: Optional[object] = None
+@gs_dataclass(alias_generator=None, repr=True)
+class ResultWithInfoAggregator(_KeepsNones, Transformer[Iterable[ResultType], FloatWithInfo]):
+    risk_col: str | None = 'value'
+    filter_coord: Any = None
 
     def apply(
         self, results: Iterable[Union[float, FloatWithInfo, SeriesWithInfo, DataFrameWithInfo]], *args, **kwargs

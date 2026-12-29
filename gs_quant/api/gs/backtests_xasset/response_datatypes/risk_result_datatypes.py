@@ -14,26 +14,51 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from dataclasses import dataclass, field
-from typing import Optional
+from collections.abc import Mapping
+from typing import Annotated, Any
 
+import numpy as np
 import pandas as pd
-from dataclasses_json import LetterCase, config, dataclass_json
+import pydantic_core
+from pydantic import PlainSerializer, SerializationInfo
 
-from gs_quant.api.gs.backtests_xasset.json_encoders.response_datatypes.generic_datatype_encoders import decode_inst
 from gs_quant.api.gs.backtests_xasset.json_encoders.response_datatypes.risk_result_datatype_encoders import (
     decode_dataframe_result,
     decode_series_result,
     encode_dataframe_result,
     encode_series_result,
 )
+from gs_quant.base import Polymorphic, _KeepsNones, gs_dataclass, static
+from gs_quant.json_convertors import _validator
 from gs_quant.priceable import PriceableImpl
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
-class RiskResultWithData:
-    unit: Optional[str] = None
+def _decoding_mappings(decode):
+    def validate(value: Any) -> Any:
+        return decode(value) if isinstance(value, Mapping) else value
+
+    return _validator(validate)
+
+
+def _numpy_item(value: Any) -> Any:
+    if isinstance(value, np.generic):
+        return value.item()
+    raise TypeError(f'Type is not JSON serializable: {type(value).__name__}')
+
+
+def _encoding(encode):
+    def serialize(value: Any, info: SerializationInfo) -> Any:
+        out = encode(value)
+        return pydantic_core.to_jsonable_python(out, fallback=_numpy_item) if info.mode == 'json' else out
+
+    return PlainSerializer(serialize)
+
+
+@gs_dataclass(repr=True)
+class RiskResultWithData(_KeepsNones):
+    _discriminator = {'type': 'type'}
+
+    unit: str | dict | None = None
 
     def check_can_aggregate(self, other):
         if isinstance(other, RiskResultWithData):
@@ -74,47 +99,41 @@ class RiskResultWithData:
         return type(self)(unit=self.unit, result=self.result / other_operand)
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class FloatWithData(RiskResultWithData):
-    result: Optional[float] = None
-    type: str = 'float'
+    result: float | None = None
+    type: str | None = static('float')
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class StringWithData(RiskResultWithData):
-    result: Optional[str] = None
-    type: str = 'string'
+    result: str | None = None
+    type: str | None = static('string')
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class VectorWithData(RiskResultWithData):
-    result: Optional[pd.Series] = field(
-        default=None, metadata=config(encoder=encode_series_result, decoder=decode_series_result)
+    result: Annotated[pd.Series, _decoding_mappings(decode_series_result), _encoding(encode_series_result)] | None = (
+        None
     )
-    type: str = 'vector'
+    type: str | None = static('vector')
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class MatrixWithData(RiskResultWithData):
-    result: pd.DataFrame = field(
-        default=None, metadata=config(encoder=encode_dataframe_result, decoder=decode_dataframe_result)
-    )
-    type: str = 'matrix'
+    result: (
+        Annotated[pd.DataFrame, _decoding_mappings(decode_dataframe_result), _encoding(encode_dataframe_result)] | None
+    ) = None
+    type: str | None = static('matrix')
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class DefnValuesWithData(RiskResultWithData):
-    result: Optional[PriceableImpl] = field(default=None, metadata=config(decoder=decode_inst))
-    type: str = 'defn'
+    result: Polymorphic[PriceableImpl] | None = None
+    type: str | None = static('defn')
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass
+@gs_dataclass(repr=True)
 class DictsWithData(RiskResultWithData):
-    result: Optional[dict] = None
-    type: str = 'dict'
+    result: dict | None = None
+    type: str | None = static('dict')

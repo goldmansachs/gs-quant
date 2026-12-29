@@ -14,13 +14,13 @@ specific language governing permissions and limitations
 under the License.
 """
 
-from gs_quant.base import *
-from gs_quant.common import *
-import datetime
-from typing import Dict, Optional, Tuple, Union
-from dataclasses import dataclass, field
-from dataclasses_json import LetterCase, config, dataclass_json
+from __future__ import annotations
+
 from enum import Enum
+
+from gs_quant.common import *
+from gs_quant.base import Base, DictLike, EnumBase, gs_dataclass, name_field, renamed, static
+from gs_quant.json_convertors import Date, DateTime
 
 
 class DataSetType(EnumBase, Enum):    
@@ -83,674 +83,576 @@ class MeasureEntityType(EnumBase, Enum):
     RISK_MODEL = 'RISK_MODEL'    
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AdvancedFilter(Base):
-    column: str = field(default=None, metadata=field_metadata)
-    operator: str = field(default=None, metadata=field_metadata)
-    value: Optional[float] = field(default=None, metadata=field_metadata)
-    values: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    format_: Optional[str] = field(default=None, metadata=config(field_name='format', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    column: str | None = None
+    operator: str | None = None
+    value: float | None = None
+    values: tuple[str | None, ...] | None = None
+    format_: str | None = renamed('format')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AlloyService(Base):
-    base_url: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    base_url: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ColumnEnumPair(Base):
-    column: Optional[str] = field(default=None, metadata=field_metadata)
-    enum_key: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    column: str | None = None
+    enum_key: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetCondition(Base):
-    column: str = field(default=None, metadata=field_metadata)
-    operator: str = field(default=None, metadata=field_metadata)
-    value: Optional[float] = field(default=None, metadata=field_metadata)
-    values: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    column: str | None = None
+    operator: str | None = None
+    value: float | None = None
+    values: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetDefaults(Base):
-    start_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    end_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    delay_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    start_seconds: float | None = None
+    end_seconds: float | None = None
+    delay_seconds: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetFieldEntityAttributes(Base):
-    in_code: Optional[bool] = field(default=None, metadata=field_metadata)
-    is_entity: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    in_code: bool | None = None
+    is_entity: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetFieldEntityClassifications(Base):
-    groups: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    data_set_id: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    groups: tuple[str | None, ...] | None = None
+    data_set_id: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetFieldEntityNumberParameters(Base):
-    maximum: Optional[int] = field(default=None, metadata=field_metadata)
-    minimum: Optional[int] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    maximum: int | None = None
+    minimum: int | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetTrial(Base):
-    bundle: Optional[str] = field(default=None, metadata=field_metadata)
-    type_: Optional[str] = field(init=False, default='display', metadata=config(field_name='type', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    bundle: str | None = None
+    type_: str | None = static('display', alias='type')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EntityMetadata(Base):
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ErrorInfo(Base):
-    status_code: int = field(default=None, metadata=field_metadata)
-    reason_phrase: str = field(default=None, metadata=field_metadata)
-    title: Optional[str] = field(default=None, metadata=field_metadata)
-    messages: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    status_code: int | None = None
+    reason_phrase: str | None = None
+    title: str | None = None
+    messages: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FieldLinkSelector(Base):
-    field_selector: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    display_name: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    field_selector: str | None = None
+    description: str | None = None
+    display_name: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MDAPI(Base):
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    quoting_styles: tuple[DictBase, ...] = field(default=None, metadata=field_metadata)
-    class_: Optional[str] = field(default=None, metadata=config(field_name='class', exclude=exclude_none))
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    type_: str | None = renamed('type')
+    quoting_styles: tuple[DictLike | None, ...] | None = None
+    class_: str | None = renamed('class')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketDataField(Base):
-    name: Optional[str] = field(default=None, metadata=field_metadata)
-    mapping: Optional[str] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    mapping: str | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketDataFilteredField(Base):
-    field_: Optional[str] = field(default=None, metadata=config(field_name='field', exclude=exclude_none))
-    default_value: Optional[str] = field(default=None, metadata=field_metadata)
-    default_numerical_value: Optional[float] = field(default=None, metadata=field_metadata)
-    default_boolean_value: Optional[bool] = field(default=None, metadata=field_metadata)
-    numerical_values: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    values: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    multi_measure: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    field_: str | None = renamed('field')
+    default_value: str | None = None
+    default_numerical_value: float | None = None
+    default_boolean_value: bool | None = None
+    numerical_values: tuple[float | None, ...] | None = None
+    values: tuple[str | None, ...] | None = None
+    multi_measure: bool | None = None
+    name: str | None = name_field()
 
 
-@dataclass
+@gs_dataclass
 class MeasureBacktest(Base):
     pass
 
 
-@dataclass
+@gs_dataclass
 class MeasureKpi(Base):
     pass
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MidPrice(Base):
-    bid_column: Optional[str] = field(default=None, metadata=field_metadata)
-    ask_column: Optional[str] = field(default=None, metadata=field_metadata)
-    mid_column: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    bid_column: str | None = None
+    ask_column: str | None = None
+    mid_column: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ParserEntity(Base):
-    only_normalized_fields: Optional[bool] = field(default=None, metadata=field_metadata)
-    quotes: Optional[bool] = field(default=None, metadata=field_metadata)
-    trades: Optional[bool] = field(default=None, metadata=field_metadata)
-    only_mqtick_fields: Optional[bool] = field(default=None, metadata=field_metadata)
-    include_trd_flg_proc: Optional[bool] = field(default=None, metadata=field_metadata)
-    keep_raw_fields: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    include_mmt: Optional[bool] = field(default=None, metadata=field_metadata)
-    include_currency: Optional[bool] = field(default=None, metadata=field_metadata)
-    separate_quote_exchange_codes: Optional[bool] = field(default=None, metadata=field_metadata)
-    trade_ids: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    only_normalized_fields: bool | None = None
+    quotes: bool | None = None
+    trades: bool | None = None
+    only_mqtick_fields: bool | None = None
+    include_trd_flg_proc: bool | None = None
+    keep_raw_fields: tuple[str | None, ...] | None = None
+    include_mmt: bool | None = None
+    include_currency: bool | None = None
+    separate_quote_exchange_codes: bool | None = None
+    trade_ids: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class QueryProcessor(Base):
-    processor_name: Optional[str] = field(default=None, metadata=field_metadata)
-    manual_processor_name: Optional[str] = field(default=None, metadata=field_metadata)
-    params: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    processor_name: str | None = None
+    manual_processor_name: str | None = None
+    params: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class RemapFieldPair(Base):
-    field_: Optional[str] = field(default=None, metadata=config(field_name='field', exclude=exclude_none))
-    remap_to: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    field_: str | None = renamed('field')
+    remap_to: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ResponseInfo(Base):
-    request_id: Optional[str] = field(default=None, metadata=field_metadata)
-    messages: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    request_id: str | None = None
+    messages: tuple[str | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SnowflakeConfig(Base):
-    db: Optional[str] = field(default=None, metadata=field_metadata)
-    drg_id: Optional[str] = field(default=None, metadata=field_metadata)
-    id_column: Optional[str] = field(default=None, metadata=config(field_name='IdColumn', exclude=exclude_none))
-    date_time_column: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    db: str | None = None
+    drg_id: str | None = None
+    id_column: str | None = renamed('IdColumn')
+    date_time_column: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class StoredEntity(Base):
-    stored_processor_name: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    stored_processor_name: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SymbolFilterLink(Base):
-    entity_field: Optional[str] = field(default=None, metadata=field_metadata)
-    entity_type: Optional[str] = field(init=False, default='MktCoordinate', metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    entity_field: str | None = None
+    entity_type: str | None = static('MktCoordinate')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class AlloyConfig(Base):
-    data_service: Optional[AlloyService] = field(default=None, metadata=field_metadata)
-    coverage_service: Optional[AlloyService] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    data_service: AlloyService | None = None
+    coverage_service: AlloyService | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataFilter(Base):
-    field_: str = field(default=None, metadata=config(field_name='field', exclude=exclude_none))
-    values: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    column: Optional[str] = field(default=None, metadata=field_metadata)
-    where: Optional[DataSetCondition] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    field_: str | None = renamed('field')
+    values: tuple[str | None, ...] | None = None
+    column: str | None = None
+    where: DataSetCondition | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetCoverageProperties(Base):
-    prefixes: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    prefix_type: Optional[str] = field(default=None, metadata=field_metadata)
-    asset_classes: Optional[tuple[AssetClass, ...]] = field(default=None, metadata=field_metadata)
-    asset_types: Optional[tuple[AssetType, ...]] = field(default=None, metadata=field_metadata)
-    entity_types: Optional[tuple[MeasureEntityType, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    prefixes: tuple[str | None, ...] | None = None
+    prefix_type: str | None = None
+    asset_classes: tuple[AssetClass | None, ...] | None = None
+    asset_types: tuple[AssetType | None, ...] | None = None
+    entity_types: tuple[MeasureEntityType | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetDelay(Base):
-    until_seconds: float = field(default=None, metadata=field_metadata)
-    at_time_zone: str = field(default=None, metadata=field_metadata)
-    when: Optional[tuple[DelayExclusionType, ...]] = field(default=None, metadata=field_metadata)
-    history_up_to_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    history_up_to_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    history_up_to_months: Optional[float] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    until_seconds: float | None = None
+    at_time_zone: str | None = None
+    when: tuple[DelayExclusionType | None, ...] | None = None
+    history_up_to_seconds: float | None = None
+    history_up_to_time: DateTime | None = None
+    history_up_to_months: float | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetFieldEntityStringParameters(Base):
-    enum: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    format_: Optional[FieldFormat] = field(default=None, metadata=config(field_name='format', exclude=exclude_none))
-    pattern: Optional[str] = field(default=r'^[\w ]{1,256}$', metadata=field_metadata)
-    max_length: Optional[int] = field(default=None, metadata=field_metadata)
-    min_length: Optional[int] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    enum: tuple[str | None, ...] | None = None
+    format_: FieldFormat | None = renamed('format')
+    pattern: str | None = r'^[\w ]{1,256}$'
+    max_length: int | None = None
+    min_length: int | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetTransforms(Base):
-    redact_columns: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    round_columns: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    remap_fields: Optional[tuple[RemapFieldPair, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    redact_columns: tuple[str | None, ...] | None = None
+    round_columns: tuple[str | None, ...] | None = None
+    remap_fields: tuple[RemapFieldPair | None, ...] | None = None
+    name: str | None = name_field()
 
 
 FieldFilterMapDataQuery = dict
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FieldLink(Base):
-    entity_identifier: Optional[str] = field(default=None, metadata=field_metadata)
-    prefix: Optional[str] = field(default=None, metadata=field_metadata)
-    additional_entity_fields: Optional[tuple[FieldLinkSelector, ...]] = field(default=None, metadata=field_metadata)
-    entity_type: Optional[str] = field(init=False, default='Asset', metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    entity_identifier: str | None = None
+    prefix: str | None = None
+    additional_entity_fields: tuple[FieldLinkSelector | None, ...] | None = None
+    entity_type: str | None = static('Asset')
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class MarketDataMapping(Base):
-    asset_class: Optional[AssetClass] = field(default=None, metadata=field_metadata)
-    query_type: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    scale: Optional[float] = field(default=None, metadata=field_metadata)
-    frequency: Optional[MarketDataFrequency] = field(default=None, metadata=field_metadata)
-    measures: Optional[tuple[MarketDataMeasure, ...]] = field(default=None, metadata=field_metadata)
-    data_set: Optional[str] = field(default=None, metadata=field_metadata)
-    vendor: Optional[MarketDataVendor] = field(default=None, metadata=field_metadata)
-    fields: Optional[tuple[MarketDataField, ...]] = field(default=None, metadata=field_metadata)
-    rank: Optional[float] = field(default=None, metadata=field_metadata)
-    filtered_fields: Optional[tuple[MarketDataFilteredField, ...]] = field(default=None, metadata=field_metadata)
-    asset_types: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    entity_type: Optional[MeasureEntityType] = field(default=None, metadata=field_metadata)
-    backtest_entity: Optional[MeasureBacktest] = field(default=None, metadata=field_metadata)
-    kpi_entity: Optional[MeasureKpi] = field(default=None, metadata=field_metadata)
-    multi_measure: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    asset_class: AssetClass | None = None
+    query_type: str | None = None
+    description: str | None = None
+    scale: float | None = None
+    frequency: MarketDataFrequency | None = None
+    measures: tuple[MarketDataMeasure | None, ...] | None = None
+    data_set: str | None = None
+    vendor: MarketDataVendor | None = None
+    fields: tuple[MarketDataField | None, ...] | None = None
+    rank: float | None = None
+    filtered_fields: tuple[MarketDataFilteredField | None, ...] | None = None
+    asset_types: tuple[str | None, ...] | None = None
+    entity_type: MeasureEntityType | None = None
+    backtest_entity: MeasureBacktest | None = None
+    kpi_entity: MeasureKpi | None = None
+    multi_measure: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ProcessorEntity(Base):
-    filters: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    parsers: Optional[tuple[ParserEntity, ...]] = field(default=None, metadata=field_metadata)
-    deduplicate: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    enum_type: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    enums: Optional[tuple[ColumnEnumPair, ...]] = field(default=None, metadata=field_metadata)
-    fill_fwd: Optional[str] = field(default=None, metadata=field_metadata)
-    stored: Optional[tuple[StoredEntity, ...]] = field(default=None, metadata=field_metadata)
-    additional_processors: Optional[tuple[QueryProcessor, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    filters: tuple[str | None, ...] | None = None
+    parsers: tuple[ParserEntity | None, ...] | None = None
+    deduplicate: tuple[str | None, ...] | None = None
+    enum_type: tuple[str | None, ...] | None = None
+    enums: tuple[ColumnEnumPair | None, ...] | None = None
+    fill_fwd: str | None = None
+    stored: tuple[StoredEntity | None, ...] | None = None
+    additional_processors: tuple[QueryProcessor | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class SymbolFilterDimension(Base):
-    field_: Optional[str] = field(default=None, metadata=config(field_name='field', exclude=exclude_none))
-    field_description: Optional[str] = field(default=None, metadata=field_metadata)
-    symbol_filter_link: Optional[SymbolFilterLink] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    field_: str | None = renamed('field')
+    field_description: str | None = None
+    symbol_filter_link: SymbolFilterLink | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class ComplexFilter(Base):
-    operator: str = field(default=None, metadata=field_metadata)
-    simple_filters: tuple[DataFilter, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    operator: str | None = None
+    simple_filters: tuple[DataFilter | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataGroup(Base):
-    context: Optional[FieldValueMap] = field(default=None, metadata=field_metadata)
-    data: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    context: FieldValueMap | None = None
+    data: tuple[FieldValueMap | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataQuery(Base):
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    data_set_id: Optional[str] = field(default=None, metadata=field_metadata)
-    format_: Optional[Format] = field(default=None, metadata=config(field_name='format', exclude=exclude_none))
-    where: Optional[FieldFilterMapDataQuery] = field(default=None, metadata=field_metadata)
-    vendor: Optional[MarketDataVendor] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    end_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    start_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    page: Optional[int] = field(default=None, metadata=field_metadata)
-    page_size: Optional[int] = field(default=None, metadata=field_metadata)
-    end_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    relative_start_date: Optional[str] = field(default=None, metadata=field_metadata)
-    relative_end_date: Optional[str] = field(default=None, metadata=field_metadata)
-    adjust_as_of: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    as_of_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    id_as_of_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    use_temporal_x_ref: Optional[bool] = field(default=False, metadata=field_metadata)
-    restrict_secondary_identifier: Optional[bool] = field(default=False, metadata=field_metadata)
-    since: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    dates: Optional[tuple[datetime.date, ...]] = field(default=None, metadata=field_metadata)
-    times: Optional[tuple[datetime.datetime, ...]] = field(default=None, metadata=field_metadata)
-    delay: Optional[int] = field(default=None, metadata=field_metadata)
-    intervals: Optional[int] = field(default=None, metadata=field_metadata)
-    samples: Optional[int] = field(default=None, metadata=field_metadata)
-    limit: Optional[int] = field(default=None, metadata=field_metadata)
-    polling_interval: Optional[int] = field(default=None, metadata=field_metadata)
-    group_by: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    grouped: Optional[bool] = field(default=None, metadata=field_metadata)
-    fields: Optional[tuple[Union[DictBase, str], ...]] = field(default=None, metadata=field_metadata)
-    restrict_fields: Optional[bool] = field(default=False, metadata=field_metadata)
-    entity_filter: Optional[FieldFilterMapDataQuery] = field(default=None, metadata=field_metadata)
-    interval: Optional[str] = field(default=None, metadata=field_metadata)
-    distinct_consecutive: Optional[bool] = field(default=False, metadata=field_metadata)
-    time_filter: Optional[TimeFilter] = field(default=None, metadata=field_metadata)
-    use_field_alias: Optional[bool] = field(default=False, metadata=field_metadata)
-    remap_schema_to_alias: Optional[bool] = field(default=False, metadata=field_metadata)
-    show_linked_dimensions: Optional[bool] = field(default=True, metadata=field_metadata)
-    use_project_processor: Optional[bool] = field(default=False, metadata=field_metadata)
-    snapshot: Optional[bool] = field(default=False, metadata=field_metadata)
-    search_until: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    markout: Optional[tuple[float, ...]] = field(default=None, metadata=field_metadata)
-    offset_to_exchange_open: Optional[str] = field(default=None, metadata=field_metadata)
-    offset_to_exchange_close: Optional[str] = field(default=None, metadata=field_metadata)
-    multi_trading_session: Optional[bool] = field(default=None, metadata=field_metadata)
-    multi_session: Optional[bool] = field(default=None, metadata=field_metadata)
-    quote_consolidation: Optional[bool] = field(default=None, metadata=field_metadata)
-    consolidation: Optional[bool] = field(default=None, metadata=field_metadata)
-    primary: Optional[bool] = field(default=None, metadata=field_metadata)
-    time_index: Optional[str] = field(default=None, metadata=field_metadata)
-    empty_intervals: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    id_: str | None = renamed('id')
+    data_set_id: str | None = None
+    format_: Format | None = renamed('format')
+    where: FieldFilterMapDataQuery | None = None
+    vendor: MarketDataVendor | None = None
+    start_date: Date | None = None
+    end_date: Date | None = None
+    start_time: DateTime | None = None
+    page: int | None = None
+    page_size: int | None = None
+    end_time: DateTime | None = None
+    relative_start_date: str | None = None
+    relative_end_date: str | None = None
+    adjust_as_of: DateTime | None = None
+    as_of_time: DateTime | None = None
+    id_as_of_date: Date | None = None
+    use_temporal_x_ref: bool | None = False
+    restrict_secondary_identifier: bool | None = False
+    since: DateTime | None = None
+    dates: tuple[Date, ...] | None = None
+    times: tuple[DateTime, ...] | None = None
+    delay: int | None = None
+    intervals: int | None = None
+    samples: int | None = None
+    limit: int | None = None
+    polling_interval: int | None = None
+    group_by: tuple[str, ...] | None = None
+    grouped: bool | None = None
+    fields: tuple[DictLike | str, ...] | None = None
+    restrict_fields: bool | None = False
+    entity_filter: FieldFilterMapDataQuery | None = None
+    interval: str | None = None
+    distinct_consecutive: bool | None = False
+    time_filter: TimeFilter | None = None
+    use_field_alias: bool | None = False
+    remap_schema_to_alias: bool | None = False
+    show_linked_dimensions: bool | None = True
+    use_project_processor: bool | None = False
+    snapshot: bool | None = False
+    search_until: DateTime | None = None
+    markout: tuple[float, ...] | None = None
+    offset_to_exchange_open: str | None = None
+    offset_to_exchange_close: str | None = None
+    multi_trading_session: bool | None = None
+    multi_session: bool | None = None
+    quote_consolidation: bool | None = None
+    consolidation: bool | None = None
+    primary: bool | None = None
+    time_index: str | None = None
+    empty_intervals: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetFieldEntity(Base):
-    name: str = field(default=None, metadata=field_metadata)
-    description: str = field(default=None, metadata=field_metadata)
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    classifications: Optional[DataSetFieldEntityClassifications] = field(default=None, metadata=field_metadata)
-    unique: Optional[bool] = field(default=False, metadata=field_metadata)
-    field_java_type: Optional[str] = field(default=None, metadata=field_metadata)
-    parameters: Optional[Union[DataSetFieldEntityNumberParameters, DataSetFieldEntityStringParameters]] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    metadata: Optional[EntityMetadata] = field(default=None, metadata=field_metadata)
-    attributes: Optional[DataSetFieldEntityAttributes] = field(default=None, metadata=field_metadata)
+    name: str | None = None
+    description: str | None = None
+    type_: str | None = renamed('type')
+    id_: str | None = renamed('id')
+    classifications: DataSetFieldEntityClassifications | None = None
+    unique: bool | None = False
+    field_java_type: str | None = None
+    parameters: DataSetFieldEntityNumberParameters | DataSetFieldEntityStringParameters | None = None
+    entitlements: Entitlements | None = None
+    metadata: EntityMetadata | None = None
+    attributes: DataSetFieldEntityAttributes | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetParameters(Base):
-    frequency: str = field(default=None, metadata=field_metadata)
-    category: Optional[str] = field(default=None, metadata=field_metadata)
-    sub_category: Optional[str] = field(default=None, metadata=field_metadata)
-    methodology: Optional[str] = field(default=None, metadata=field_metadata)
-    coverage: Optional[str] = field(default=None, metadata=field_metadata)
-    coverages: Optional[tuple[AssetType, ...]] = field(default=None, metadata=field_metadata)
-    notes: Optional[str] = field(default=None, metadata=field_metadata)
-    history: Optional[str] = field(default=None, metadata=field_metadata)
-    sample_start: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    sample_end: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    published_date: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    history_date: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    asset_class: Optional[AssetClass] = field(default=None, metadata=field_metadata)
-    owner_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    support_ids: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    support_distribution_list: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    apply_market_data_entitlements: Optional[bool] = field(default=None, metadata=field_metadata)
-    upload_data_policy: Optional[str] = field(default=None, metadata=field_metadata)
-    logical_db: Optional[str] = field(default=None, metadata=field_metadata)
-    snowflake_db: Optional[str] = field(default=None, metadata=field_metadata)
-    symbol_strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    sub_symbol_strategy: Optional[str] = field(default=None, metadata=field_metadata)
-    trials: Optional[tuple[DataSetTrial, ...]] = field(default=None, metadata=field_metadata)
-    underlying_data_set_id: Optional[str] = field(default=None, metadata=field_metadata)
-    immutable: Optional[bool] = field(default=None, metadata=field_metadata)
-    include_in_catalog: Optional[bool] = field(default=False, metadata=field_metadata)
-    coverage_enabled: Optional[bool] = field(default=True, metadata=field_metadata)
-    use_created_time_for_upload: Optional[bool] = field(default=None, metadata=field_metadata)
-    apply_entity_entitlements: Optional[bool] = field(default=None, metadata=field_metadata)
-    development_status: Optional[DevelopmentStatus] = field(default=None, metadata=field_metadata)
-    internal_owned: Optional[bool] = field(default=None, metadata=field_metadata)
-    cr_limit_read: Optional[int] = field(default=None, metadata=field_metadata)
-    cr_limit_write: Optional[int] = field(default=None, metadata=field_metadata)
-    alloy_config: Optional[AlloyConfig] = field(default=None, metadata=field_metadata)
-    external_distribution: Optional[bool] = field(default=None, metadata=field_metadata)
-    snowflake_config: Optional[SnowflakeConfig] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    frequency: str | None = None
+    category: str | None = None
+    sub_category: str | None = None
+    methodology: str | None = None
+    coverage: str | None = None
+    coverages: tuple[AssetType | None, ...] | None = None
+    notes: str | None = None
+    history: str | None = None
+    sample_start: DateTime | None = None
+    sample_end: DateTime | None = None
+    published_date: DateTime | None = None
+    history_date: DateTime | None = None
+    asset_class: AssetClass | None = None
+    owner_ids: tuple[str | None, ...] | None = None
+    support_ids: tuple[str | None, ...] | None = None
+    support_distribution_list: tuple[str | None, ...] | None = None
+    apply_market_data_entitlements: bool | None = None
+    upload_data_policy: str | None = None
+    logical_db: str | None = None
+    snowflake_db: str | None = None
+    symbol_strategy: str | None = None
+    sub_symbol_strategy: str | None = None
+    trials: tuple[DataSetTrial | None, ...] | None = None
+    underlying_data_set_id: str | None = None
+    immutable: bool | None = None
+    include_in_catalog: bool | None = False
+    coverage_enabled: bool | None = True
+    use_created_time_for_upload: bool | None = None
+    apply_entity_entitlements: bool | None = None
+    development_status: DevelopmentStatus | None = None
+    internal_owned: bool | None = None
+    cr_limit_read: int | None = None
+    cr_limit_write: int | None = None
+    alloy_config: AlloyConfig | None = None
+    external_distribution: bool | None = None
+    snowflake_config: SnowflakeConfig | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetTransformation(Base):
-    transforms: DataSetTransforms = field(default=None, metadata=field_metadata)
-    condition: Optional[DataSetCondition] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    transforms: DataSetTransforms | None = None
+    condition: DataSetCondition | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DeleteCoverageQuery(Base):
-    where: Optional[FieldFilterMapDataQuery] = field(default=None, metadata=field_metadata)
-    delete_all: Optional[bool] = field(default=False, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    where: FieldFilterMapDataQuery | None = None
+    delete_all: bool | None = False
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class FieldColumnPair(Base):
-    field_: Optional[str] = field(default=None, metadata=config(field_name='field', exclude=exclude_none))
-    column: Optional[str] = field(default=None, metadata=field_metadata)
-    field_description: Optional[str] = field(default=None, metadata=field_metadata)
-    link: Optional[FieldLink] = field(default=None, metadata=field_metadata)
-    aliases: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    display_alias: Optional[str] = field(default=None, metadata=field_metadata)
-    resolvable: Optional[bool] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    field_: str | None = renamed('field')
+    column: str | None = None
+    field_description: str | None = None
+    link: FieldLink | None = None
+    aliases: tuple[str | None, ...] | None = None
+    display_alias: str | None = None
+    resolvable: bool | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class HistoryFilter(Base):
-    absolute_start: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    absolute_end: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    relative_start_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    relative_end_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    delay: Optional[Union[DataSetDelay, tuple[DataSetDelay, ...]]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    absolute_start: DateTime | None = None
+    absolute_end: DateTime | None = None
+    relative_start_seconds: float | None = None
+    relative_end_seconds: float | None = None
+    delay: DataSetDelay | tuple[DataSetDelay | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataQueryResponse(Base):
-    type_: str = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
-    request_id: Optional[str] = field(default=None, metadata=field_metadata)
-    error_message: Optional[str] = field(default=None, metadata=field_metadata)
-    id_: Optional[str] = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    total_pages: Optional[int] = field(default=None, metadata=field_metadata)
-    data_set_id: Optional[str] = field(default=None, metadata=field_metadata)
-    entity_type: Optional[MeasureEntityType] = field(default=None, metadata=field_metadata)
-    delay: Optional[int] = field(default=None, metadata=field_metadata)
-    data: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    groups: Optional[tuple[DataGroup, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    type_: str | None = renamed('type')
+    request_id: str | None = None
+    error_message: str | None = None
+    id_: str | None = renamed('id')
+    total_pages: int | None = None
+    data_set_id: str | None = None
+    entity_type: MeasureEntityType | None = None
+    delay: int | None = None
+    data: tuple[FieldValueMap | None, ...] | None = None
+    groups: tuple[DataGroup | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetCatalogEntry(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    vendor: str = field(default=None, metadata=field_metadata)
-    fields: DictBase = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    short_description: Optional[str] = field(default=None, metadata=field_metadata)
-    data_product: Optional[str] = field(default=None, metadata=field_metadata)
-    terms: Optional[str] = field(default=None, metadata=field_metadata)
-    internal_only: Optional[bool] = field(default=None, metadata=field_metadata)
-    actions: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    default_start_seconds: Optional[float] = field(default=None, metadata=field_metadata)
-    identifier_mapper_name: Optional[str] = field(default=None, metadata=field_metadata)
-    identifier_updater_name: Optional[str] = field(default=None, metadata=field_metadata)
-    default_delay_minutes: Optional[float] = field(default=None, metadata=field_metadata)
-    apply_market_data_entitlements: Optional[bool] = field(default=None, metadata=field_metadata)
-    sample: Optional[tuple[FieldValueMap, ...]] = field(default=None, metadata=field_metadata)
-    parameters: Optional[DataSetParameters] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    created_time: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[str] = field(default=None, metadata=field_metadata)
-    start_date: Optional[datetime.date] = field(default=None, metadata=field_metadata)
-    mdapi: Optional[MDAPI] = field(default=None, metadata=field_metadata)
+    id_: str | None = renamed('id')
+    name: str | None = None
+    vendor: str | None = None
+    fields: DictLike | None = None
+    description: str | None = None
+    short_description: str | None = None
+    data_product: str | None = None
+    terms: str | None = None
+    internal_only: bool | None = None
+    actions: tuple[str | None, ...] | None = None
+    default_start_seconds: float | None = None
+    identifier_mapper_name: str | None = None
+    identifier_updater_name: str | None = None
+    default_delay_minutes: float | None = None
+    apply_market_data_entitlements: bool | None = None
+    sample: tuple[FieldValueMap | None, ...] | None = None
+    parameters: DataSetParameters | None = None
+    tags: tuple[str | None, ...] | None = None
+    created_time: str | None = None
+    last_updated_time: str | None = None
+    start_date: Date | None = None
+    mdapi: MDAPI | None = None
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetDimensions(Base):
-    time_field: str = field(default=None, metadata=field_metadata)
-    symbol_dimensions: tuple[str, ...] = field(default=None, metadata=field_metadata)
-    transaction_time_field: Optional[str] = field(default=None, metadata=field_metadata)
-    symbol_dimension_properties: Optional[tuple[FieldColumnPair, ...]] = field(default=None, metadata=field_metadata)
-    non_symbol_dimensions: Optional[tuple[FieldColumnPair, ...]] = field(default=None, metadata=field_metadata)
-    symbol_dimension_link: Optional[FieldLink] = field(default=None, metadata=field_metadata)
-    linked_dimensions: Optional[tuple[FieldLinkSelector, ...]] = field(default=None, metadata=field_metadata)
-    symbol_filter_dimensions: Optional[tuple[SymbolFilterDimension, ...]] = field(default=None, metadata=field_metadata)
-    key_dimensions: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    measures: Optional[tuple[FieldColumnPair, ...]] = field(default=None, metadata=field_metadata)
-    entity_dimension: Optional[str] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    time_field: str | None = None
+    symbol_dimensions: tuple[str | None, ...] | None = None
+    transaction_time_field: str | None = None
+    symbol_dimension_properties: tuple[FieldColumnPair | None, ...] | None = None
+    non_symbol_dimensions: tuple[FieldColumnPair | None, ...] | None = None
+    symbol_dimension_link: FieldLink | None = None
+    linked_dimensions: tuple[FieldLinkSelector | None, ...] | None = None
+    symbol_filter_dimensions: tuple[SymbolFilterDimension | None, ...] | None = None
+    key_dimensions: tuple[str | None, ...] | None = None
+    measures: tuple[FieldColumnPair | None, ...] | None = None
+    entity_dimension: str | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetFieldEntityBulkRequest(Base):
-    fields: tuple[DataSetFieldEntity, ...] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    fields: tuple[DataSetFieldEntity, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class EntityFilter(Base):
-    operator: Optional[str] = field(default=None, metadata=field_metadata)
-    simple_filters: Optional[tuple[DataFilter, ...]] = field(default=None, metadata=field_metadata)
-    complex_filters: Optional[tuple[ComplexFilter, ...]] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    operator: str | None = None
+    simple_filters: tuple[DataFilter | None, ...] | None = None
+    complex_filters: tuple[ComplexFilter | None, ...] | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetFilters(Base):
-    entity_filter: Optional[EntityFilter] = field(default=None, metadata=field_metadata)
-    row_filters: Optional[tuple[DataFilter, ...]] = field(default=None, metadata=field_metadata)
-    advanced_filters: Optional[tuple[AdvancedFilter, ...]] = field(default=None, metadata=field_metadata)
-    history_filter: Optional[HistoryFilter] = field(default=None, metadata=field_metadata)
-    time_filter: Optional[TimeFilter] = field(default=None, metadata=field_metadata)
-    name: Optional[str] = field(default=None, metadata=name_metadata)
+    entity_filter: EntityFilter | None = None
+    row_filters: tuple[DataFilter | None, ...] | None = None
+    advanced_filters: tuple[AdvancedFilter | None, ...] | None = None
+    history_filter: HistoryFilter | None = None
+    time_filter: TimeFilter | None = None
+    name: str | None = name_field()
 
 
-@handle_camel_case_args
-@dataclass_json(letter_case=LetterCase.CAMEL)
-@dataclass(unsafe_hash=True, repr=False)
+@gs_dataclass
 class DataSetEntity(Base):
-    id_: str = field(default=None, metadata=config(field_name='id', exclude=exclude_none))
-    name: str = field(default=None, metadata=field_metadata)
-    organization_id: Optional[str] = field(default=None, metadata=field_metadata)
-    description: Optional[str] = field(default=None, metadata=field_metadata)
-    short_description: Optional[str] = field(default=None, metadata=field_metadata)
-    mappings: Optional[tuple[MarketDataMapping, ...]] = field(default=None, metadata=field_metadata)
-    vendor: Optional[MarketDataVendor] = field(default=None, metadata=field_metadata)
-    mdapi: Optional[MDAPI] = field(default=None, metadata=field_metadata)
-    data_product: Optional[str] = field(default=None, metadata=field_metadata)
-    entitlements: Optional[Entitlements] = field(default=None, metadata=field_metadata)
-    query_processors: Optional[ProcessorEntity] = field(default=None, metadata=field_metadata)
-    parameters: Optional[DataSetParameters] = field(default=None, metadata=field_metadata)
-    dimensions: Optional[DataSetDimensions] = field(default=None, metadata=field_metadata)
-    coverage_properties: Optional[DataSetCoverageProperties] = field(default=None, metadata=field_metadata)
-    defaults: Optional[DataSetDefaults] = field(default=None, metadata=field_metadata)
-    filters: Optional[DataSetFilters] = field(default=None, metadata=field_metadata)
-    transformations: Optional[tuple[DataSetTransformation, ...]] = field(default=None, metadata=field_metadata)
-    created_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    created_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    last_updated_by_id: Optional[str] = field(default=None, metadata=field_metadata)
-    last_updated_time: Optional[datetime.datetime] = field(default=None, metadata=field_metadata)
-    tags: Optional[tuple[str, ...]] = field(default=None, metadata=field_metadata)
-    type_: Optional[DataSetType] = field(default=None, metadata=config(field_name='type', exclude=exclude_none))
+    id_: str | None = renamed('id')
+    name: str | None = None
+    organization_id: str | None = None
+    description: str | None = None
+    short_description: str | None = None
+    mappings: tuple[MarketDataMapping | None, ...] | None = None
+    vendor: MarketDataVendor | None = None
+    mdapi: MDAPI | None = None
+    data_product: str | None = None
+    entitlements: Entitlements | None = None
+    query_processors: ProcessorEntity | None = None
+    parameters: DataSetParameters | None = None
+    dimensions: DataSetDimensions | None = None
+    coverage_properties: DataSetCoverageProperties | None = None
+    defaults: DataSetDefaults | None = None
+    filters: DataSetFilters | None = None
+    transformations: tuple[DataSetTransformation | None, ...] | None = None
+    created_by_id: str | None = None
+    created_time: DateTime | None = None
+    last_updated_by_id: str | None = None
+    last_updated_time: DateTime | None = None
+    tags: tuple[str | None, ...] | None = None
+    type_: DataSetType | None = renamed('type')
