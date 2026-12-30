@@ -9,6 +9,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+# Portions copyright Anton Tuzov. Licensed under Apache 2.0 license
 #
 #
 # Chart Service will attempt to make public functions (not prefixed with _) from this module available. Such functions
@@ -295,7 +296,6 @@ def interpolate(
     if method == Interpolate.NAN:
         return x.align(align_series, 'right')[0]
     if method == Interpolate.ZERO:
-        align_series = pd.Series(0.0, dates)
         return x.align(align_series, 'right', fill_value=0)[0]
     if method == Interpolate.STEP:
         return __interpolate_step(x, align_series)
