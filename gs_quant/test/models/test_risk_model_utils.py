@@ -13,14 +13,20 @@ KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
 """
+# Portions copyright Rajdeep Bandyopadhaya. Licensed under Apache 2.0 license
 
 import datetime as dt
+import time
 from unittest import mock
 from unittest.mock import ANY
 
 import pytest
 
-from gs_quant.models.risk_model_utils import _upload_factor_data_if_present, get_closest_date_index
+from gs_quant.models.risk_model_utils import (
+    _upload_factor_data_if_present,
+    batch_and_upload_coverage_data,
+    get_closest_date_index,
+)
 from gs_quant.session import Environment, GsSession
 
 
@@ -178,3 +184,21 @@ class TestGetClosestDateIndex:
         assert start_idx == 0
         assert end_idx == 2
         assert calendar_dates[start_idx : end_idx + 1] == calendar_dates
+
+
+@pytest.mark.skipif(not hasattr(time, 'tzset'), reason='needs time.tzset')
+def test_batch_and_upload_coverage_data_sends_update_time_in_utc(mocker, monkeypatch):
+    upload = mocker.patch('gs_quant.models.risk_model_utils.GsDataApi.upload_data')
+    monkeypatch.setenv('TZ', 'Etc/GMT+8')  # local clock eight hours behind UTC
+    time.tzset()
+    try:
+        before = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+        batch_and_upload_coverage_data(dt.date(2024, 3, 28), ['1'], 'MODEL', batch_size=10)
+        after = dt.datetime.now(dt.timezone.utc)
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+    request = upload.call_args.kwargs['data'][0]
+    update_time = dt.datetime.strptime(request['updateTime'], '%Y-%m-%dT%H:%M:%S%z')
+    assert before <= update_time <= after
