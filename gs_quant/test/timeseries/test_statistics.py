@@ -167,6 +167,24 @@ def test_min():
     _rolling_1m_test(min_, 'min')
 
 
+def test_min_max_of_constant_series_only():
+    dates = pd.date_range('2025-01-01', periods=3)
+    low = pd.Series([1.0, 1.0, 1.0], index=dates)
+    high = pd.Series([2.0, 2.0, 2.0], index=dates)
+
+    assert_series_equal(min_([low, high]), pd.Series([1.0, 1.0, 1.0], index=dates), obj="Minimum of constants")
+    assert_series_equal(max_([low, high]), pd.Series([2.0, 2.0, 2.0], index=dates), obj="Maximum of constants")
+
+    # a single constant series in a list, and a window
+    assert_series_equal(max_([high], 2), pd.Series([2.0], index=dates[2:]), obj="Maximum of one constant")
+
+    # the dates come from the series themselves when they differ
+    shorter = pd.Series([0.0, 0.0], index=dates[1:])
+    result = min_([high, shorter])
+    expected = pd.Series([2.0, 0.0, 0.0], index=dates)
+    assert_series_equal(result, expected, obj="Minimum of constants on different dates")
+
+
 def test_max():
     dates = [
         dt.date(2019, 1, 1),

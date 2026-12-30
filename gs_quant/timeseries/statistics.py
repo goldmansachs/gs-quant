@@ -88,6 +88,9 @@ def _concat_series(series: list[pd.Series]):
         else:
             constants[f'temp{k}'] = s.min()
             k += 1
+    if not curves:
+        # every series is constant, so there is no other series to take the dates from
+        return pd.concat(series, axis=1)
     return pd.concat(curves, axis=1).assign(**constants)
 
 
