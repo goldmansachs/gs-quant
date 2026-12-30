@@ -13,6 +13,7 @@ KIND, either express or implied.  See the License for the
 specific language governing permissions and limitations
 under the License.
 """
+# Portions copyright Xamit Kadirbekov and Daniyal Kadirbekov. Licensed under Apache 2.0 license
 
 import copy
 import datetime as dt
@@ -1575,7 +1576,12 @@ def test_correlation():
         pd.Timestamp('2020-01-07'): 0.032,
     }
 
-    timeseries = {pd.Timestamp('2020-01-06 00:00:00'): 0.21846, pd.Timestamp('2020-01-07 00:00:00'): 0.40573}
+    # Independent Pearson calculation on P&L / prior-day AUM and daily benchmark returns.
+    timeseries = {
+        pd.Timestamp('2020-01-05'): 0.3778471379807562,
+        pd.Timestamp('2020-01-06'): 0.5818678056532279,
+        pd.Timestamp('2020-01-07'): 0.5819121585413801,
+    }
 
     mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
     mock.return_value = aum_data
@@ -1600,10 +1606,10 @@ def test_correlation():
     mock.return_value = PerformanceReport()
 
     expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 7)):
         returned = mp.portfolio_correlation("test", "test", 4)
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
     replace.restore()
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
 
 
 def test_r_squared():
@@ -1641,7 +1647,12 @@ def test_r_squared():
         pd.Timestamp('2020-01-07'): 0.032,
     }
 
-    timeseries = {pd.Timestamp('2020-01-05 00:00:00'): 0.04772, pd.Timestamp('2020-01-06 00:00:00'): 0.16462}
+    # Squares of the independent P&L-return Pearson correlations in test_correlation.
+    timeseries = {
+        pd.Timestamp('2020-01-05'): 0.14276845968024862,
+        pd.Timestamp('2020-01-06'): 0.3385701432557026,
+        pd.Timestamp('2020-01-07'): 0.33862176025828833,
+    }
 
     mock = replace('gs_quant.markets.report.PerformanceReport.get_aum', Mock())
     mock.return_value = aum_data
@@ -1666,10 +1677,10 @@ def test_r_squared():
     mock.return_value = PerformanceReport()
 
     expected = pd.Series(timeseries)
-    with DataContext(dt.date(2020, 1, 1), dt.date(2019, 1, 2)):
+    with DataContext(dt.date(2020, 1, 1), dt.date(2020, 1, 7)):
         returned = mp.portfolio_r_squared("test", "test", 4)
-        assert np.allclose(expected.dropna(), returned.dropna(), atol=1e-5)
     replace.restore()
+    pd.testing.assert_series_equal(returned.dropna(), expected, check_names=False, check_freq=False)
 
 
 def test_capture_ratio():
